@@ -540,11 +540,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const targetId = this.getAttribute('data-section');
             const targetElement = document.getElementById(targetId);
             if (targetElement) {
+                if (targetElement.matches('details')) {
+                    targetElement.open = true;
+                    targetElement.querySelector('summary').focus({ preventScroll: true });
+                }
                 const navHeight = 48; // Height of top nav
                 const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - navHeight;
                 window.scrollTo({
                     top: targetPosition,
-                    behavior: 'smooth'
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
                 });
             }
         });

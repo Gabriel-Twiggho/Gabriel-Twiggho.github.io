@@ -60,7 +60,7 @@
     <link rel="stylesheet" href="css/base.css?v=20260810-2">
     <link rel="stylesheet" href="css/home.css?v=20260904-1">
     <link rel="stylesheet" href="css/projects.css?v=20260810-2">
-    <link rel="stylesheet" href="css/project-themes.css?v=20261117-2">
+    <link rel="stylesheet" href="css/project-themes.css?v=20261206-1">
 </head>
 <body>
     <nav>
@@ -524,97 +524,123 @@
 
         <!-- Project 2: Online Task Scheduling -->
         <section id="task-scheduling" class="page project-page project-page--light">
-            <!-- Sidebar Navigation -->
-            <nav class="project-nav" data-project="2">
+            <nav class="project-nav" data-project="2" aria-label="Task scheduling sections">
                 <a href="#task-scheduling" class="project-nav-item active" data-section="task-scheduling">
                     <span class="project-nav-line"></span>
                     <span class="project-nav-text">Overview</span>
                 </a>
                 <a href="#p2-publication" class="project-nav-item" data-section="p2-publication">
                     <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Publication</span>
+                    <span class="project-nav-text">2025 paper</span>
+                </a>
+                <a href="#conditional-paper" class="project-nav-item" data-section="conditional-paper">
+                    <span class="project-nav-line"></span>
+                    <span class="project-nav-text">2026 paper</span>
                 </a>
                 <a href="#p2-links" class="project-nav-item" data-section="p2-links">
                     <span class="project-nav-line"></span>
                     <span class="project-nav-text">Research</span>
                 </a>
             </nav>
-
             <div class="project2-content project-shell">
                 <div class="project2-inner project-inner">
                     <header class="project-editorial-header project-header">
-                        <p class="project2-subtitle project-kicker">SC '25 Workshops Publication &middot; SAGA Framework</p>
-                        <h1 class="project-title">Online Task Scheduling under Uncertainty</h1>
+                        <p class="project2-subtitle project-kicker">SAGA Framework &middot; Research with Jared Coleman</p>
+                        <h1 class="project-title">Task Scheduling Research</h1>
                     </header>
-                    
-                    <div class="project2-paragraphs project-copy" id="p2-publication">
+                    <div class="project2-paragraphs">
                         <p>
-                            During my exchange semester at Loyola Marymount University in Los Angeles, 
-                            I was invited by Professor Jared Coleman to join his research team. Even after returning 
-                            home to Australia after the exchange I still work remotely with Professor Jared and his 
+                            During my exchange semester at Loyola Marymount University in Los Angeles,
+                            I was invited by Professor Jared Coleman to join his research team. Even after returning
+                            home to Australia after the exchange I still work remotely with Professor Jared and his
                             team helping where I can.
                         </p>
-                        <p>
-                            The research we do focuses on the question, <em>"How do you schedule tasks on a supercomputer 
-                            when you don't know how long they will take?"</em>
-                        </p>
-                        <p>
-                            Specifically the research linked below was focused on creating an automated framework for 
-                            the SAGA Python library that adapts offline heuristics (like HEFT and CPoP) 
-                            for online execution. By simulating a feedback loop that re-calibrates the schedule as tasks 
-                            finish, we enabled static algorithms to handle runtime uncertainty dynamically.
-                        </p>
                     </div>
-
-                    <div class="project2-buttons">
-                        <a href="https://dl.acm.org/doi/10.1145/3731599.3767581" target="_blank" class="project2-btn primary">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                            </svg>
-                            Read the Publication
-                        </a>
-                        <a href="documents/Adapting%20Classic%20Scheduling%20Heuristics%20for%20Online%20Execution%20under%20Uncertainty.pdf" download class="project2-btn secondary">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Download PDF
-                        </a>
-                    </div>
-
-                    <!-- Task Scheduling Visualization -->
                     <div class="project2-research-section project-section" id="p2-research">
-                        <div class="project2-diagram project-media">
-                            <img src="Pictures/Task_Scheduling.png" alt="Directed task graph showing dependencies between computational tasks in the scheduling research" />
-                            <p class="diagram-caption project-caption">Task graph visualization from our publication showing computational dependencies and scheduling complexity</p>
-                        </div>
-
+                        <figure class="project2-diagram project-media">
+                            <img src="Pictures/task-scheduling-graph.png" alt="Directed task graph showing dependencies between computational tasks in the scheduling research" />
+                            <figcaption class="diagram-caption project-caption">From the first paper. A two-machine network with estimated and actual task costs.</figcaption>
+                        </figure>
                         <div class="project2-about-research">
-                            <h3 class="project-section-title">Understanding the Task Scheduling Problem</h3>
-                            <p>
-                                Task scheduling aims to assign computational tasks to machines to minimize execution time 
-                                while respecting dependencies. Traditional algorithms assume known task durations, but real-world 
-                                systems face uncertainty from hardware variations, network conditions and workload unpredictability. 
-                                Our research <strong>adapts classic scheduling heuristics to handle this uncertainty in real-time</strong>, 
-                                making offline algorithms work effectively in dynamic, online environments.
-                            </p>
+                            <h3 class="project-section-title">Problem</h3>
+                            <p>Task scheduling assigns computational tasks to machines while respecting their dependencies. Our SAGA research adapts classic scheduling heuristics to two sources of uncertainty. The first paper handles task durations that differ from their estimates by updating schedules during execution. The second handles conditional branches, where only some tasks run, and investigates how branch probabilities and computation costs affect scheduling.</p>
                         </div>
-
-                        <div class="project2-research-links" id="p2-links">
-                            <h3 class="project-section-title">Learn More About This Research</h3>
-                            <div class="research-links-grid">
-                                <a href="https://research.kubishi.com/" target="_blank" class="research-link-btn">
+                    </div>
+                    <details class="publication-section" id="p2-publication">
+                        <summary>
+                            <h2 class="publication-title">Paper 1 — Online Execution under Uncertainty</h2>
+                        </summary>
+                        <div class="publication-body">
+                            <div class="project2-paragraphs">
+                                <p>
+                                    This research focused on creating an automated framework for
+                                    the SAGA Python library that adapts offline heuristics (like HEFT and CPoP)
+                                    for online execution. By simulating a feedback loop that re-calibrates the schedule as tasks
+                                    finish, we enabled static algorithms to handle runtime uncertainty dynamically.
+                                </p>
+                                <p>
+                                    The research we do focuses on the question, <em>"How do you schedule tasks on a supercomputer
+                                    when you don't know how long they will take?"</em>
+                                </p>
+                            </div>
+                            <div class="publication-reference">
+                                <h3 class="paper-full-title">Adapting Classic Scheduling Heuristics for Online Execution under Uncertainty</h3>
+                                <p class="project-kicker publication-meta">SC '25 Workshops &middot; 2025</p>
+                            </div>
+                            <div class="project2-buttons">
+                                <a href="https://dl.acm.org/doi/10.1145/3731599.3767581" target="_blank" rel="noopener noreferrer" class="project2-btn primary">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                                     </svg>
-                                    Kubishi Research Group
+                                    Read publication
                                 </a>
-                                <a href="https://research.kubishi.com/Posts/Task-Scheduling-Algorithms" target="_blank" class="research-link-btn">
+                                <a href="documents/Adapting%20Classic%20Scheduling%20Heuristics%20for%20Online%20Execution%20under%20Uncertainty.pdf" download class="project2-btn secondary">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
-                                    Task Scheduling Deep Dive
+                                    Download PDF
                                 </a>
                             </div>
+                        </div>
+                    </details>
+                    <details class="publication-section" id="conditional-paper">
+                        <summary>
+                            <h2 class="publication-title">Paper 2 — Conditional Task Graphs</h2>
+                        </summary>
+                        <div class="publication-body">
+                            <div class="project2-paragraphs">
+                                <p>I led this continuation of our SAGA research as first author, working with Jared Coleman and the team. We adapted HEFT and CPoP for task graphs with mutually exclusive branches, where some tasks only run when a particular branch is taken.</p>
+                                <p>We investigated how branch probabilities and computation costs affect scheduling, allowing mutually exclusive tasks to share scheduled time and accounting for how likely each task is to run.</p>
+                            </div>
+                            <div class="publication-reference">
+                                <h3 class="paper-full-title">Adapting Classic List-Scheduling Heuristics for Conditional Task Graphs</h3>
+                                <p class="project-kicker publication-meta">WORKS at SC26 &middot; 2026</p>
+                            </div>
+                            <div class="project2-buttons">
+                                <a class="project2-btn primary" href="https://www.computer.org/csdl/proceedings-article/sc-w/2026/122100a551/2lkuE9LcRnG" target="_blank" rel="noopener noreferrer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                    </svg>
+                                    Read publication
+                                </a>
+                                <a class="project2-btn secondary" href="documents/Adapting%20Classic%20List-Scheduling%20Heuristics%20for%20Conditional%20Task%20Graphs.pdf" download>
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    Download PDF
+                                </a>
+                            </div>
+                        </div>
+                    </details>
+                    <div class="project2-research-links" id="p2-links">
+                        <h3 class="project-section-title">Learn More About This Research</h3>
+                        <div class="research-links-grid">
+                            <a href="https://research.kubishi.com/" target="_blank" rel="noopener noreferrer" class="research-link-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
+                                Kubishi Research Group
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -1937,6 +1963,6 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261117-1"></script>
+    <script src="js/main.js?v=20261206-1"></script>
 </body>
 </html>

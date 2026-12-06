@@ -1732,6 +1732,169 @@
     color: var(--project-ink);
 }
 
+
+/* Task scheduling: shared problem, expandable papers and separate research links. */
+#task-scheduling .project-editorial-header {
+    padding-top: clamp(4rem, 5vw, 5rem);
+    padding-bottom: 28px;
+}
+
+#task-scheduling .project2-paragraphs {
+    margin-bottom: 28px;
+}
+
+#task-scheduling .project2-research-section {
+    display: block;
+    padding: 0 0 40px;
+    border-top: 0;
+}
+
+#task-scheduling .project2-diagram {
+    width: 100%;
+    max-width: 700px;
+    margin: 0 0 28px;
+}
+
+#task-scheduling .project2-about-research {
+    margin-bottom: 0;
+}
+
+#task-scheduling .project2-about-research h3 {
+    font-size: clamp(1.35rem, 2.5vw, 1.5rem);
+    line-height: 1.25;
+    margin-bottom: 14px;
+}
+
+#task-scheduling .publication-section,
+#task-scheduling .project2-research-links {
+    max-width: 760px;
+}
+
+#task-scheduling .publication-section {
+    border-top: 1px solid var(--project-line);
+    padding: 0;
+    scroll-margin-top: 64px;
+}
+
+#task-scheduling .publication-section summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 96px;
+    padding: 30px 0;
+    gap: 24px;
+    cursor: pointer;
+    list-style: none;
+}
+
+#task-scheduling .publication-section summary::-webkit-details-marker {
+    display: none;
+}
+
+#task-scheduling .publication-section summary::after {
+    content: "+";
+    flex: 0 0 20px;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--project-accent);
+}
+
+#task-scheduling .publication-section[open] > summary::after {
+    content: "−";
+}
+
+#task-scheduling .publication-title {
+    margin: 0;
+    color: var(--project-ink);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+}
+
+#task-scheduling .publication-section summary:hover .publication-title {
+    color: var(--project-accent);
+}
+
+#task-scheduling .publication-section summary:focus-visible,
+#task-scheduling .project2-btn:focus-visible,
+#task-scheduling .research-link-btn:focus-visible {
+    outline: 2px solid var(--project-accent);
+    outline-offset: 5px;
+}
+
+#task-scheduling .publication-body {
+    padding: 0 0 36px;
+}
+
+#task-scheduling .publication-body .project2-paragraphs,
+#task-scheduling .publication-section .project2-buttons {
+    margin-bottom: 0;
+}
+
+#task-scheduling .publication-reference {
+    max-width: 760px;
+    margin: 28px 0 20px;
+}
+
+#task-scheduling .paper-full-title {
+    margin: 0 0 8px;
+    color: var(--project-muted);
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+#task-scheduling .publication-meta {
+    margin: 0;
+    color: var(--project-muted);
+    font-size: 0.76rem;
+}
+
+#task-scheduling #conditional-paper {
+    border-bottom: 1px solid var(--project-line);
+}
+
+#task-scheduling .project2-research-links {
+    margin: 64px 0;
+    padding: 28px 0 0;
+    border-top: 1px solid var(--project-line);
+}
+
+#task-scheduling .project2-research-links h3 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+    text-transform: none;
+}
+
+@media (max-width: 600px) {
+    #task-scheduling .project-editorial-header {
+        padding-top: 64px;
+        padding-bottom: 24px;
+    }
+
+    #task-scheduling .project2-diagram {
+        margin-bottom: 24px;
+    }
+
+    #task-scheduling .publication-title {
+        font-size: 1.125rem;
+    }
+
+    #task-scheduling .publication-section summary {
+        padding: 26px 0;
+        gap: 20px;
+    }
+
+    #task-scheduling .project2-research-links {
+        margin-top: 48px;
+    }
+}
+
 #co2-prediction {
     --project-bg: #f2f5f8;
     --project-surface: #ffffff;
