@@ -197,7 +197,7 @@
                         <!-- Project 6: Thermal Vacuum Chamber Control -->
                         <a class="project-card" href="#thermal-vacuum-control" onclick="showPage('thermal-vacuum-control'); return false;">
                             <div class="card-media">
-                                <video loop muted playsinline preload="metadata" poster="Pictures/tvac/entire_tvac_bench_testing_sideview.webp" data-page-video aria-label="TVAC functional prototype operating on the laboratory bench">
+                                <video loop muted playsinline preload="none" poster="Pictures/tvac/entire_tvac_bench_testing_sideview.webp" data-page-video aria-label="TVAC functional prototype operating on the laboratory bench">
                                     <source src="videos/tvac/tvac-functional-prototype-360p.web.mp4" type="video/mp4">
                                 </video>
                             </div>
@@ -223,7 +223,7 @@
                         </a>
                         <a class="project-card" href="#go2-sar-phase-2" onclick="showPage('go2-sar-phase-2'); return false;">
                             <div class="card-media">
-                                <video loop muted playsinline preload="none" poster="Pictures/go2-sar/competition-arena.webp" data-page-video data-respect-reduced-motion aria-label="Unitree Go2 navigating the competition arena">
+                                <video loop muted playsinline preload="none" poster="Pictures/go2-sar/competition-arena.webp" data-page-video data-respect-reduced-motion data-prefetch-video aria-label="Unitree Go2 navigating the competition arena">
                                     <source src="videos/go2-competition-day-card.web.mp4" type="video/mp4">
                                 </video>
                             </div>
@@ -338,7 +338,7 @@
                 <p class="project-kicker">Robotics Research &middot; Autonomous Systems</p>
                 <h1 class="project-title">How can a swarm of slow drones maintain persistent contact with a target moving twice their speed?</h1>
                 <div class="video-container" id="video-container">
-                    <video loop muted playsinline preload="none" poster="Pictures/swarm-tracking-poster.jpg" data-page-video oncanplay="document.getElementById('video-container').classList.add('loaded')">
+                    <video loop muted playsinline preload="none" poster="Pictures/swarm-tracking-poster.jpg" data-page-video data-prefetch-video oncanplay="document.getElementById('video-container').classList.add('loaded')">
                         <source src="videos/swarm-tracking-demo.web.mp4" type="video/mp4">
                     </video>
                 </div>
@@ -1177,7 +1177,7 @@
                     </header>
 
                     <figure class="tvac-hero project-media">
-                        <video autoplay loop muted playsinline controls preload="metadata" data-page-video>
+                        <video loop muted playsinline controls preload="none" data-page-video data-prefetch-video>
                             <source src="videos/tvac/tvac-functional-prototype-cropped.web.mp4" type="video/mp4">
                             Your browser does not support the project video.
                         </video>
@@ -1501,7 +1501,7 @@
                         <div class="sar-robot-stage">
                             <div class="sar-robot-scene">
                                 <div class="sar-robot-footage">
-                                    <video class="sar-robot-video" muted playsinline preload="none" poster="Pictures/SAR/rosbot-entrance-poster.jpg" data-src="videos/sar-rosbot-smooth.web.mp4" aria-hidden="true"></video>
+                                    <video class="sar-robot-video" muted playsinline preload="none" poster="Pictures/SAR/rosbot-entrance-poster.jpg" data-src="videos/sar-rosbot-smooth.web.mp4" data-prefetch-video aria-hidden="true"></video>
                                 </div>
                                 <svg class="sar-sensor-lines" viewBox="0 0 1000 416.667" fill="none" aria-hidden="true">
                                     <defs><marker id="sar-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" /></marker></defs>
@@ -1950,7 +1950,7 @@
                             <h3>Watch the full project walkthrough</h3>
                             <p>Our final presentation explains the processor architecture, PID specific extensions, validation workflow and the variants we compared, this was our final submission for this Hackathon.</p>
                             <figure class="hackathon-video project-media">
-                                <video controls playsinline preload="metadata" poster="Pictures/microcontroller_hackathon/winning-team-with-judges.webp" data-seekable-video>
+                                <video controls playsinline preload="none" poster="Pictures/microcontroller_hackathon/winning-team-with-judges.webp" data-seekable-video>
                                     <source src="videos/Wolf_brigade_Hackathon_720p.mp4" type="video/mp4">
                                     Your browser does not support the presentation video.
                                 </video>
@@ -2171,9 +2171,10 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261211-3"></script>
+    <script src="js/main.js?v=20261211-5"></script>
+    <script src="js/media-preload.js?v=20261211-1" defer></script>
     <script src="js/go2-photos.js?v=20261211-2" defer></script>
     <script src="js/go2-presentation-replay.js?v=20261211-1" defer></script>
-    <script src="js/go2-presentation-controls.js?v=20261211-2" defer></script>
+    <script src="js/go2-presentation-controls.js?v=20261211-3" defer></script>
 </body>
 </html>

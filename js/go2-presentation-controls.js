@@ -2,6 +2,7 @@
     const player = document.querySelector('[data-go2-replay]');
     if (!player) return;
 
+    const page = player.closest('.page');
     const audio = player.querySelector('audio');
     const stage = player.querySelector('[data-go2-replay-stage]');
     const inset = stage.querySelector('.go2-presenter-inset');
@@ -17,6 +18,7 @@
     let scrubbing = false;
     let buffering = false;
     let drag = null;
+    let mediaLoad;
 
     function formatTime(seconds) {
         const whole = Math.floor(seconds);
@@ -62,25 +64,38 @@
         }
     }
 
-    async function loadMedia(media) {
+    async function loadMedia(media, signal) {
+        if (media.hasAttribute('src')) return;
         const source = media.dataset.replaySrc;
+        let blob;
         try {
-            const blob = await loadSeekableMediaBlob(source);
-            media.src = blob ? URL.createObjectURL(blob) : source;
-            media.dataset.seekState = blob ? 'blob' : 'native';
+            blob = await loadSeekableMediaBlob(source, signal);
         } catch {
-            media.src = source;
-            media.dataset.seekState = 'native';
+            // Fall back to native loading when the range probe fails.
         }
+        if (signal.aborted || !page.classList.contains('active')) return;
+        media.src = blob ? URL.createObjectURL(blob) : source;
+        media.dataset.seekState = blob ? 'blob' : 'native';
     }
 
-    const loadObserver = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        loadObserver.disconnect();
-        play.textContent = 'Loading…';
-        loadMedia(audio);
-        loadMedia(video);
+    const loadObserver = new IntersectionObserver(async ([entry]) => {
+        if (!entry.isIntersecting || mediaLoad || !page.classList.contains('active')) return;
+        const controller = new AbortController();
+        mediaLoad = controller;
+        if (!audio.hasAttribute('src')) play.textContent = 'Loading…';
+        await Promise.all([loadMedia(audio, controller.signal), loadMedia(video, controller.signal)]);
+        if (mediaLoad === controller) mediaLoad = undefined;
+        if (audio.hasAttribute('src') && video.hasAttribute('src')) {
+            loadObserver.disconnect();
+            routeObserver.disconnect();
+        }
     }, { rootMargin: '320px' });
+    const routeObserver = new MutationObserver(() => {
+        if (page.classList.contains('active') || !mediaLoad) return;
+        mediaLoad.abort();
+        mediaLoad = undefined;
+    });
+    routeObserver.observe(page, { attributes: true, attributeFilter: ['class'] });
     loadObserver.observe(player);
 
     play.addEventListener('click', () => {

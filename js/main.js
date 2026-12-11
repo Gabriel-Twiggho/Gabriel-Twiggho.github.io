@@ -52,6 +52,7 @@ function syncDraftProjectVisibility() {
 // Only play media on the visible page so duplicate project previews do not
 // download and decode at the same time.
 function syncPageVideos(activePage) {
+    if (typeof syncVideoPreloads === 'function') syncVideoPreloads(activePage);
     document.querySelectorAll('.page video, .page audio').forEach(video => {
         if (video.closest('.page') !== activePage) {
             video.pause();
@@ -72,8 +73,8 @@ function syncPageVideos(activePage) {
 // browser from seeking through an otherwise valid MP4. Probe range support
 // first; if it is unavailable, use the downloaded file as a Blob so the
 // native player can scrub freely.
-async function loadSeekableMediaBlob(source) {
-    const response = await fetch(source, { headers: { Range: 'bytes=0-1' } });
+async function loadSeekableMediaBlob(source, signal) {
+    const response = await fetch(source, { signal, headers: { Range: 'bytes=0-1' } });
     if (response.status === 206) {
         await response.body?.cancel();
         return null;
@@ -82,33 +83,64 @@ async function loadSeekableMediaBlob(source) {
     return response.blob();
 }
 
+const seekableVideoLoads = new Map();
+
+function prepareSeekableVideo(video) {
+    if (video.dataset.seekState) return;
+
+    const source = video.querySelector('source');
+    if (!source) return;
+
+    const controller = new AbortController();
+    seekableVideoLoads.set(video, controller);
+    video.dataset.seekState = 'loading';
+    loadSeekableMediaBlob(source.src, controller.signal)
+        .then(blob => {
+            if (controller.signal.aborted) return;
+            if (!blob) {
+                video.dataset.seekState = 'native';
+                return;
+            }
+
+            const wasPlaying = !video.paused;
+            const position = video.currentTime;
+            video.src = URL.createObjectURL(blob);
+            if (position > 0) video.currentTime = position;
+            if (wasPlaying) video.play().catch(() => {});
+            video.dataset.seekState = 'blob';
+        })
+        .catch(() => {
+            if (controller.signal.aborted) return;
+            video.dataset.seekState = 'fallback';
+        })
+        .finally(() => {
+            if (seekableVideoLoads.get(video) === controller) {
+                seekableVideoLoads.delete(video);
+                if (controller.signal.aborted) delete video.dataset.seekState;
+            }
+        });
+}
+
+function observeSeekableVideos() {
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(({ target, isIntersecting }) => {
+            if (isIntersecting && target.closest('.page.active')) prepareSeekableVideo(target);
+        });
+    }, { rootMargin: '100px' });
+    document.querySelectorAll('video[data-seekable-video]').forEach(video => observer.observe(video));
+}
+
 function prepareSeekableVideos(activePage) {
-    activePage.querySelectorAll('video[data-seekable-video]').forEach(video => {
-        if (video.dataset.seekState) return;
-
-        const source = video.querySelector('source');
-        if (!source) return;
-
-        video.dataset.seekState = 'loading';
-        loadSeekableMediaBlob(source.src)
-            .then(blob => {
-                if (!blob) {
-                    video.dataset.seekState = 'native';
-                    return;
-                }
-
-                const objectUrl = URL.createObjectURL(blob);
-                video.dataset.seekObjectUrl = objectUrl;
-                video.src = objectUrl;
-                video.load();
-                video.dataset.seekState = 'blob';
-            })
-            .catch(() => {
-                video.preload = 'auto';
-                video.load();
-                video.dataset.seekState = 'fallback';
-            });
+    seekableVideoLoads.forEach((controller, video) => {
+        if (activePage.contains(video)) return;
+        controller.abort();
+        seekableVideoLoads.delete(video);
+        delete video.dataset.seekState;
     });
+    if (!('IntersectionObserver' in window)) {
+        activePage.querySelectorAll('video[data-seekable-video]').forEach(prepareSeekableVideo);
+    }
 }
 
 // Easter egg: Click logo 5 times to go to LEGO
@@ -185,8 +217,8 @@ function showPage(pageId, updateHash = true) {
         window.location.hash = pageId;
     }
     
-    // Scroll to top
-    window.scrollTo(0, 0);
+    // Start at the destination's top without exposing lower media mid-transition.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     syncSarShowcase(targetPage);
 }
 
@@ -216,6 +248,7 @@ window.addEventListener('DOMContentLoaded', function() {
     if (go2Footer && contact) go2Footer.append(contact.cloneNode(true));
     syncDraftProjectVisibility();
     handleHashChange();
+    observeSeekableVideos();
 
     const activePage = document.querySelector('.page.active');
     if (activePage) syncPageVideos(activePage);
