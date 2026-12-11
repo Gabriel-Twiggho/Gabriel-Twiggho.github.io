@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why It Matters</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+.glide { position: fixed; z-index: 5; border-radius: 20px; overflow: hidden; pointer-events: none; will-change: left, top, width, height;
+  background: linear-gradient(180deg, rgba(20,36,58,.96) 0%, rgba(11,22,34,.96) 100%); box-shadow: 0 0 0 1.5px rgba(245,245,247,.13), 0 24px 60px rgba(0,0,0,.35); }
+.glide svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+:root {
+  --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14;
+  --line: rgba(245,245,247,.14);
+  --display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%);
+  display: flex; flex-direction: column; padding: max(5vh, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right)) 4vh max(4vw, env(safe-area-inset-left)); }
+.kicker { margin: 0; text-align: center; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 1.4vh 0 0; text-align: center; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.01em; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+/* the two stories: each column is exactly as wide as its picture, text lined up with the picture's left edge */
+.cols { --w: min(42vw, calc(46vh * 560 / 352)); display: flex; justify-content: center; gap: 4.5vw; margin-top: 6vh; }
+.col { width: var(--w); text-align: left; }
+.event .meta { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--label); }
+.event h2 { margin: .7vh 0 0; font-size: max(calc(1.5 * var(--u)), 10px); font-weight: 700; letter-spacing: -.01em; color: var(--fg); }
+.frame { width: 100%; aspect-ratio: 560 / 352; margin-top: 2vh; border-radius: 20px; overflow: hidden;
+  background: radial-gradient(ellipse 90% 80% at 50% 30%, #1b2d44 0%, #0d1724 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.08), 0 24px 60px rgba(0,0,0,.35); }
+.frame svg { width: 100%; height: 100%; display: block; }
+.story { margin: 2.4vh 0 0; font-size: max(calc(1.5 * var(--u)), 10px); font-weight: 600; line-height: 1.4; color: var(--fg2); }
+.story span { display: block; color: var(--accent); font-weight: 700; }
+.bottom { margin-top: 6vh; text-align: center; }
+.bridge { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); color: var(--fg); }
+.bridge b { color: var(--accent); font-weight: 800; }
+.src { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1.6vh; font-size: 11px; color: var(--label); opacity: .7; }
+body { justify-content: center; }
+@media (orientation: portrait) { .cols { --w: 44vw; gap: 4vw; margin-top: 4vh; } .frame { border-radius: 12px; } .src { display: none; } }
+.lbl rect { fill: var(--accent); } .lbl text { font: 700 17px var(--body); fill: var(--ink); text-anchor: middle; }
+</style>
+</head>
+<body>
+<p class="kicker">Why it matters</p>
+<h1>The building is still standing. <span>Is anyone inside?</span></h1>
+
+<div class="cols">
+  <section class="col">
+    <div class="event"><div class="meta">Iowa, USA · 28 May 2023</div><h2>Davenport apartment collapse</h2></div>
+    <div class="frame">
+    <svg viewBox="20 40 560 352" preserveAspectRatio="xMidYMid meet" aria-label="A part-collapsed apartment block marked for demolition; a light comes on in one window and someone waves">
+      <defs>
+        <pattern id="tape" width="24" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="24" height="10" fill="#f2c200"/><rect width="12" height="10" fill="#111"/></pattern>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffb070" stop-opacity=".8"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="0" y="356" width="600" height="44" fill="#121b26"/>
+      <!-- the block, its right side torn off -->
+      <polygon points="110,356 110,70 300,70 318,84 332,78 342,118 356,126 362,178 378,196 380,356" fill="#33445a" stroke="#56708d" stroke-width="2"/>
+      <g stroke="#56708d" stroke-width="3"><line x1="110" y1="118" x2="342" y2="118"/><line x1="110" y1="166" x2="360" y2="166"/><line x1="110" y1="214" x2="376" y2="214"/><line x1="110" y1="262" x2="380" y2="262"/><line x1="110" y1="310" x2="380" y2="310"/></g>
+      <g id="wins" fill="#0f1822"></g>
+      <!-- slabs hanging into the pile, rubble -->
+      <g fill="#6b7c90"><polygon points="342,118 430,238 424,246 338,128"/><polygon points="360,170 470,300 462,306 356,180"/><polygon points="378,220 500,338 490,344 376,232"/></g>
+      <g id="rubble" fill="#55667a"></g>
+      <!-- sign and tape -->
+      <line x1="160" y1="330" x2="160" y2="356" stroke="#888" stroke-width="3"/><line x1="236" y1="330" x2="236" y2="356" stroke="#888" stroke-width="3"/>
+      <rect x="140" y="290" width="116" height="44" rx="3" fill="#f4f1ea" stroke="#d6332b" stroke-width="4"/>
+      <text x="198" y="320" text-anchor="middle" font-family="Inter, Arial" font-weight="800" font-size="19" fill="#d6332b">DEMOLISH</text>
+      <rect x="40" y="342" width="520" height="8" fill="url(#tape)"/>
+      <!-- the lit window and the person waving -->
+      <circle id="halo" cx="275" cy="190" r="60" fill="url(#glow)" opacity="0"/>
+      <rect id="litwin" x="258" y="178" width="34" height="26" fill="#ffb070" opacity="0"/>
+      <g id="waver" opacity="0" fill="#1a1410"><circle cx="272" cy="188" r="4.5"/><rect x="266" y="193" width="12" height="11" rx="2"/>
+        <rect id="arm" x="277" y="182" width="3" height="12" rx="1.5"/></g>
+      <g class="lbl" id="l1" opacity="0"><rect x="215" y="134" width="150" height="32" rx="16"/><text x="290" y="156">Someone inside</text></g>
+    </svg></div>
+    <p class="story">Set to be demolished.<span>A woman was still inside.</span></p>
+  </section>
+
+  <section class="col">
+    <div class="event"><div class="meta">New York, USA · 18 April 2023</div><h2>Ann Street parking garage collapse</h2></div>
+    <div class="frame">
+    <svg viewBox="20 40 560 352" preserveAspectRatio="xMidYMid meet" aria-label="A parking garage with a collapsed floor; a robot dog walks in and finds the person">
+      <defs><pattern id="tape2" width="24" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="24" height="10" fill="#f2c200"/><rect width="12" height="10" fill="#111"/></pattern>
+        <radialGradient id="heat"><stop offset="0" stop-color="#ff6a13" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a13" stop-opacity="0"/></radialGradient></defs>
+      <rect x="0" y="356" width="600" height="44" fill="#121b26"/>
+      <!-- garage: roof, a standing left half, the right half pancaked -->
+      <g fill="#5d6977">
+        <rect x="70" y="120" width="470" height="12"/>
+        <rect x="70" y="200" width="230" height="12"/>
+        <polygon points="300,200 530,300 530,312 300,212"/>
+        <rect x="70" y="280" width="230" height="12"/>
+        <rect x="80" y="132" width="14" height="224"/><rect x="190" y="132" width="14" height="224"/><rect x="290" y="132" width="14" height="224"/>
+        <rect x="400" y="132" width="14" height="118"/><polygon points="516,132 530,132 526,250 512,250"/>
+      </g>
+      <!-- cars -->
+      <g><rect x="110" y="250" width="64" height="22" rx="7" fill="#7a2a2a"/><rect x="122" y="238" width="36" height="16" rx="5" fill="#7a2a2a"/>
+        <rect x="205" y="330" width="64" height="22" rx="7" fill="#2b3e5a"/><rect x="217" y="318" width="36" height="16" rx="5" fill="#2b3e5a"/></g>
+      <g id="rubble2" fill="#6d7a89"></g>
+      <!-- the person, lying under the slab -->
+      <g id="person"><circle cx="438" cy="347" r="6" fill="#c9a27e"/><rect x="444" y="342" width="44" height="11" rx="5" fill="#9fb3c8"/></g>
+      <rect x="40" y="342" width="200" height="8" fill="url(#tape2)" opacity=".9"/>
+      <!-- heat camera glow, the robot dog, the ring -->
+      <ellipse id="heatc" cx="0" cy="335" rx="70" ry="30" fill="url(#heat)" opacity="0"/>
+      <g id="dog">
+        <g stroke="#cfd6de" stroke-width="4" stroke-linecap="round" fill="none"><polyline id="lg0"/><polyline id="lg1"/><polyline id="lg2"/><polyline id="lg3"/></g>
+        <rect x="-26" y="-34" width="52" height="16" rx="6" fill="#e4e9ef"/><rect x="20" y="-38" width="16" height="14" rx="4" fill="#e4e9ef"/>
+        <circle cx="35" cy="-31" r="3" fill="#2ee6a6"/>
+      </g>
+      <circle id="ring" cx="463" cy="347" r="34" fill="none" stroke="#ff6a13" stroke-width="3.5" opacity="0"/>
+      <g class="lbl" id="l2" opacity="0"><rect x="360" y="262" width="206" height="32" rx="16"/><text x="463" y="284">Found by the robot dog</text></g>
+    </svg></div>
+    <p class="story">Too unsafe for people.<span>A robot dog went in first.</span></p>
+  </section>
+</div>
+
+<div class="bottom">
+  <p class="bridge">Our job: <b>go in first, find people, say where.</b></p>
+  <div class="src">NBC, CBS (Davenport, May 2023) · FDNY (Ann St, April 2023). Drawings by us.</div>
+</div>
+
+<script>
+if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const mk = (parent, tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); parent.appendChild(e); return e; };
+// windows (skip the torn-off corner and the one that lights up) and rubble
+for (let f = 0; f < 6; f++) for (let c = 0; c < 4; c++) { const x = 136 + c * 61, y = 82 + f * 48; if (x + 34 > 300 + f * 14) continue; if (f === 2 && c === 2) continue; mk($('wins'), 'rect', { x, y: y + 4, width: 34, height: 26 }); }
+let sd = 5; const r = (a, b) => { sd = (sd * 16807) % 2147483647; return a + (sd / 2147483647) * (b - a); };
+for (let i = 0; i < 46; i++) { const x = r(370, 540), h = 1 - Math.abs(x - 440) / 110; mk($('rubble'), 'rect', { x, y: 352 - r(0, 40 * h) - 8, width: r(8, 22), height: r(6, 14), transform: `rotate(${r(-30, 30)} ${x} 340)` }); }
+for (let i = 0; i < 30; i++) { const x = r(380, 560); if (x > 420 && x < 500) continue; mk($('rubble2'), 'rect', { x, y: r(320, 344), width: r(8, 20), height: r(6, 12), transform: `rotate(${r(-30, 30)} ${x} 335)` }); }
+
+// the scene's pieces, placed at the end of the story
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const legs = [0, 1, 2, 3].map(i => $('lg' + i)), HIPS = [-20, -10, 12, 22];
+function frame() {
+  const now = 0.26, t = 7.5, out = 1;   // a fixed moment: window lit, the dog beside the person
+  const lit = ss(0.8, 1.4, t) * out;
+  $('litwin').setAttribute('opacity', lit); $('halo').setAttribute('opacity', lit);
+  $('waver').setAttribute('opacity', ss(1.3, 1.7, t) * out); $('arm').setAttribute('transform', `rotate(${25 * Math.sin(now * 6)} 278 194)`);
+  $('l1').setAttribute('opacity', ss(1.8, 2.2, t) * out);
+  const w = ss(2.6, 6.0, t), x = -40 + w * 370, moving = t > 2.6 && t < 6.0;
+  $('dog').setAttribute('transform', `translate(${x} 356) scale(1.35)`); $('dog').setAttribute('opacity', ss(2.4, 2.8, t) * out);
+  legs.forEach((l, i) => { const ph = now * 9 + (i % 2 ? Math.PI : 0), sw = moving ? 7 * Math.sin(ph) : 0, lift = moving ? Math.max(0, 4 * Math.cos(ph)) : 0, hx = HIPS[i];
+    l.setAttribute('points', `${hx},-20 ${hx + 6 + sw * .5},-10 ${hx + sw},${-lift}`); });
+  $('heatc').setAttribute('cx', x + 85); $('heatc').setAttribute('opacity', (moving ? 0.6 + 0.4 * Math.sin(now * 4) : ss(6.0, 6.4, t) * 0.4) * ss(2.6, 3.0, t) * out);
+  const found = ss(6.1, 6.6, t) * out;
+  $('ring').setAttribute('opacity', found); $('ring').setAttribute('r', 30 + 4 * Math.sin(now * 4));
+  $('l2').setAttribute('opacity', ss(6.4, 6.9, t) * out);
+}
+frame();   // the still picture: drawn once, at the end of the story
+// the only motion: the window lights up once, then she keeps waving
+const T0 = performance.now() / 1000;
+function wave() {
+  const now = performance.now() / 1000, t = now - T0, lit = ss(0.6, 1.2, t);
+  $('litwin').setAttribute('opacity', lit); $('halo').setAttribute('opacity', lit);
+  $('waver').setAttribute('opacity', ss(1.1, 1.5, t)); $('l1').setAttribute('opacity', ss(1.6, 2.0, t));
+  $('arm').setAttribute('transform', `rotate(${25 * Math.sin(now * 6)} 278 194)`);
+  requestAnimationFrame(wave);
+}
+requestAnimationFrame(wave);
+// → : the two pictures glide into the big picture's two boxes (same places, same look), the text fades; then the next page appears underneath, no cut
+let leaving = false;
+addEventListener('pageswap', e => { if (leaving) e.viewTransition?.skipTransition(); });
+const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function glideOut() {
+  if (leaving) return; leaving = true;
+  const W = innerWidth, H = innerHeight, port = H > W;
+  const T = port ? [[0.04 * W, 0.17 * H, 0.92 * W, 0.34 * H], [0.04 * W, 0.58 * H, 0.92 * W, 0.34 * H]] : [[0.04 * W, 0.25 * H, 0.41 * W, 0.68 * H], [0.55 * W, 0.25 * H, 0.41 * W, 0.68 * H]];
+  const G = [...document.querySelectorAll('.frame')].map((f, i) => { const r = f.getBoundingClientRect(), g = document.createElement('div'); g.className = 'glide';
+    const sv = f.querySelector('svg').cloneNode(true); sv.style.width = r.width + 'px'; sv.style.height = r.height + 'px'; g.appendChild(sv); document.body.appendChild(g);
+    f.style.visibility = 'hidden'; return { g, sv, r, t: T[i] }; });
+  const rest = [...document.body.children].filter(el => !el.classList.contains('glide') && el.tagName !== 'SCRIPT');
+  const t0 = performance.now(), D = 520;
+  (function step() { const now = performance.now(), u = Math.min(1, (now - t0) / D), k = eio(u), fade = Math.max(0, 1 - u / 0.45);
+    for (const { g, sv, r, t } of G) { Object.assign(g.style, { left: r.left + (t[0] - r.left) * k + 'px', top: r.top + (t[1] - r.top) * k + 'px', width: r.width + (t[2] - r.width) * k + 'px', height: r.height + (t[3] - r.height) * k + 'px',
+      borderRadius: 20 + 4 * k + 'px' }); sv.style.opacity = Math.max(0, 1 - u / 0.75); }
+    for (const el of rest) el.style.opacity = fade;
+    if (u < 1) requestAnimationFrame(step); else location.href = '../overview/index.html'; })();
+}
+const next = () => glideOut(), back = () => location.href = '../index.html';
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); back(); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { b.id === 'nv-prev' ? back() : next(); return; } if (e.clientX < innerWidth * 0.3) back(); else next(); });
+window.go2ReplayStage?.(() => {});
+</script>
+</body>
+</html>

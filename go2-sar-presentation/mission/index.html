@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Drone</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }   /* arriving from the zoom: no fade, the page is simply there */
+#landing { position: fixed; left: 44vw; top: 4vh; width: 53vw; height: 92vh; border-radius: 22px; pointer-events: none; display: none; transition: opacity .35s; }   /* the overview's last zoom frame, held until the live 3D draws */
+body.fresh .panel { animation: panelIn .5s ease-out both; } @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } }   /* the landing frame is held (same framing) until the live 3D view takes over */
+
+:root {
+  --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8;
+  --line: rgba(245,245,247,.16);
+  --display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 62% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+canvas#scene, canvas#hud { position: fixed; left: 44vw; top: 4vh; width: 53vw; height: 92vh; display: block; border-radius: 22px; }
+canvas#scene { background: radial-gradient(ellipse 80% 80% at 50% 50%, #17283c 0%, #0c1520 70%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); }
+canvas#hud { pointer-events: none; }
+.panel { position: fixed; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); bottom: 4vh; width: 38vw; pointer-events: none; display: flex; flex-direction: column; }
+.lede { margin: 1.2vh 0 1.6vh; font-size: max(calc(0.95 * var(--u)), 8px); line-height: 1.4; color: var(--fg2); }
+.kicker { margin: 0 0 1.4vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.02; font-size: max(calc(2.2 * var(--u)), 14px); }
+h1 span { color: var(--cyan); }
+.stages { list-style: none; margin: 3vh 0 0; padding: 0; display: grid; gap: 1vh; }
+.stages li { display: grid; grid-template-columns: auto 1fr; gap: .1em calc(1.1 * var(--u)); align-items: center; padding: 1vh .9vw; border-radius: 14px; border: 1.5px solid transparent;
+  opacity: .3; transition: opacity .35s, border-color .35s, background-color .35s; }
+.stages li.on { opacity: 1; } .stages li.now { border-color: rgba(34,199,232,.55); background: rgba(6,32,42,.55); }
+.stages li .n { grid-row: span 3; display: grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: 50%; border: 1.5px solid var(--cyan); color: var(--cyan); font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; }
+.stages li.now .n { background: var(--cyan); color: var(--ink); }
+.stages li .n { align-self: start; } .stages { margin-bottom: 1.6vh; }
+.stages li b { font-size: max(calc(1.25 * var(--u)), 9px); line-height: 1.2; align-self: center; }
+.stages li:not(.now) > span, .stages li:not(.now) > .chips { display: none; }
+.stages li:not(.now) .n { grid-row: auto; }
+.stages li span { font-size: max(calc(1.1 * var(--u)), 8px); line-height: 1.45; color: var(--fg2); }
+.stages li span em { font-style: normal; color: var(--fg); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .5vh; }
+.chips i { font: 600 max(calc(0.95 * var(--u)), 8px) var(--mono); font-style: normal; color: #c9f4fc; background: rgba(34,199,232,.12); border-radius: 6px; padding: 2px 7px; }
+.chips i.w { color: #ffd9c2; background: rgba(255,106,19,.14); }
+.out { margin-top: auto; border: 1.5px solid rgba(255,106,19,.6); border-radius: 16px; padding: 1.3vh 1vw; opacity: 0; transform: translateY(8px); transition: opacity .45s, transform .45s; }
+.out.on { opacity: 1; transform: none; }
+.out .h { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.out .f { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; margin-top: 1vh; }
+.out pre { margin: 0; font: 500 max(calc(0.95 * var(--u)), 8px)/1.5 var(--mono); color: #c9f4fc; background: rgba(7,11,17,.6); border-radius: 10px; padding: .8vh .7vw; white-space: pre-wrap; }
+.out pre b { color: var(--fg); } .out pre em { font-style: normal; color: var(--accent); }
+.next { margin-top: 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; color: var(--accent); opacity: 0; transition: opacity .4s; } .next.on { opacity: 1; }
+.pin3 { position: fixed; left: 0; top: 0; translate: -50% calc(-100% - 12px); pointer-events: none; white-space: nowrap;
+  font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); padding: .45em .85em; border-radius: 999px; opacity: 0; transition: opacity .4s; }
+.pin3.show { opacity: 1; }
+.pin3.rec { background: rgba(7,11,17,.85); color: #fff; border: 1.5px solid #ff4d4d; }
+.pin3.rec::before { content: ""; display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: #ff4d4d; margin-right: .5em; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .15; } }
+.pin3.cy { background: #06202a; color: var(--cyan); border: 1.5px solid var(--cyan); }
+.pin3.or { background: var(--accent); color: var(--ink); }
+.pin3.wh { background: var(--fg); color: var(--ink); }
+.pin3.dk { background: rgba(7,11,17,.85); color: var(--fg); border: 1.5px solid var(--line); font-weight: 600; }
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+body.fresh .loading { display: none; }
+.loading { position: fixed; right: 25vw; top: 50%; font: 600 14px var(--body); color: var(--fg2); }
+@media (orientation: portrait) {
+  canvas#scene, canvas#hud { left: 0; top: 0; width: 100vw; height: 44vh; border-radius: 0; }
+  .panel { top: 46vh; bottom: 70px; width: auto; right: 18px; left: 18px; }
+  .stages li span, .chips, .out { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<img id="landing" alt="">
+<script>   // arriving from the overview's zoom: show its last frame straight away
+if (!location.hash) { const f = sessionStorage.getItem('zoomFrame'); if (f) { const im = document.getElementById('landing'); im.src = f; im.style.display = 'block'; document.body.classList.add('fresh'); } }
+sessionStorage.removeItem('zoomFrame');
+</script>
+<canvas id="hud"></canvas>
+<div class="panel">
+  <p class="kicker">The drone footage · what we do with it</p>
+  <h1>From one flyover video to <span>a map and an x, y.</span></h1>
+  <p class="lede">We don't fly the drone: we are handed its video (1080p, 59.94 fps) and an IMU log. Everything here is the practice map 4 flyover, run through our own pipeline.</p>
+  <ol class="stages" id="stages">
+    <li data-on="1"><div class="n">1</div><b>Lock the mat in 3D</b><span>The footage opens on the A0 start mat. We find the three <em>ArUco tags</em> in every frame (the real detections, below) and solve the camera's pose from their <em>12 corners</em> as the drone rises and sinks; their known layout fixes the <em>scale, origin and heading</em>, and the same frames calibrate the lens.</span><div class="chips"><i>ArUco 4×4 · 250 mm</i><i>ID 0→1 500 mm · 0→2 750 mm</i><i>mat in 785 frames</i><i>corner fit ≈ 0.6 px</i></div></li>
+    <li data-on="2"><div class="n">2</div><b>Recover the path it flew</b><span>We only see what the camera saw, so we work out where it was in every frame: <em>features tracked</em> from frame to frame, then one adjustment solves every camera position and 3D point together, with the floor as a plane. Each pass back over the mat pulls the <em>drift</em> in.</span><div class="chips"><i>845 keyframes · 178 s</i><i>back over the mat, held out: 3 cm off</i><i class="w">IMU tested: no gain over the video, so not used</i></div></li>
+    <li data-on="3"><div class="n">3</div><b>Label every frame, stitch on the floor</b><span>A <em>SegFormer</em> model labels each frame: floor, wall, person, other. Each frame is projected to the floor through its pose and every 2.5 cm cell takes a vote; views looking straight down count most, so a wall keeps its own footprint.</span><div class="chips"><i>SegFormer-B1 · 4 classes</i><i>1,337 frames labelled</i><i>trained on our labelled practice frames</i></div></li>
+    <li data-on="4"><div class="n">4</div><b>The rough map</b><span>Our real map of this arena, measured from the mat, over the walls. Rough by design: thick walls, and furniture and cloth piles kept as obstacles.</span><div class="chips"><i>5 cm squares</i><i class="w">walls 12–28 cm thick · far end up to ~0.3 m off</i></div></li>
+    <li data-on="5"><div class="n">5</div><b>Triangulate each person</b><span>The mannequins are mostly under cloth; what shows is a hand, a foot, a bare leg: small <em>bright parts on the dark floor</em>. Each frame that sees one gives a <em>ray</em> from its recovered camera pose, and the point where <em>all the rays meet</em> is solved. It counts when the model's <em>person</em> region agrees.</span><div class="chips"><i>2 parts within 1.2 m, or one of 80–450 cm²</i><i>height &lt; 0.35 m</i><i>this flight: 2 people, both found by both cues</i></div></li>
+    <li data-on="6"><div class="n">6</div><b>One x, y per person → the robot</b><span>Parts of one body are grouped, so each person is handed over once, in metres from the robot's start box on the mat.</span><div class="chips"><i>group 1.2 m</i><i>written within the 10-minute window</i></div></li>
+  </ol>
+  <div class="out" id="out"><div class="h">Handed to the robot · (0, 0) = its start box</div>
+    <div class="f"><pre><b>drone_map.yaml</b> + .pgm
+resolution: <em>0.05</em>
+start_pose: <em>[0, 0, 0]</em></pre><pre><b>victim_location_estimates.csv</b>
+<em id="csv-xy">0.634,1.740
+4.339,0.283</em>
+(x, y in metres)</pre></div></div>
+  <div class="next" id="next">Next: the robot dog →</div>
+</div>
+<div class="pin3 rec" id="l-rec">Recovered camera pose</div>
+<div class="pin3 or" id="l-est">Rough x, y</div>
+<div class="pin3 cy" id="l-crn">12 corners, known on the mat</div>
+<div class="pin3 or" id="l-fit">Scale · origin · heading fixed</div>
+<div class="pin3 cy" id="l-tri">Rays meet: the person's x, y</div>
+<div class="pin3 dk" id="l-ray">One ray per frame</div>
+<div class="pin3 cy" id="l-hand">Map + x, y</div>
+<div class="pin3 dk" id="l-mat">Start mat · ID 0 = (0, 0)</div>
+<div class="pin3 wh" id="l-dog">Robot · Go2</div>
+<div class="pin3 dk" id="l-drone">Drone</div>
+<div class="loading" id="loading">Loading 3D…</div>
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/" } }
+</script>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script>   // start every download at once, before the 3D code has even loaded (they used to run one after another)
+const J = u => fetch(u).then(r => r.json()), B = u => fetch(u).then(r => r.arrayBuffer());
+window.PRE = { human: Promise.all([J('../model/human.json'), B('../model/human.bin')]), go2: Promise.all([J('../model/go2.json'), B('../model/go2.bin')]),
+  flight: J('real4/flight04.json'), idx: Promise.all([J('real4/frames/index.json'), J('real4/route/index.json')]) };
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/BufferGeometryUtils.js';
+import { WALLS, WALL_H as WH, ARENA, START, GO2_START, MAT_X, MAT_Y, VICTIMS, OBJECTS, EST_R, DRONE_MAP, MAP_FROM_SHEET } from '../map4.js';   // practice map 4, as our pipeline recovered it
+const VICT = VICTIMS[0].body, VICT_YAW = VICTIMS[0].yaw;   // the person whose triangulation is shown (person 1)
+
+const LAST = 6;   // 0 the footage starts on the mat · 1 lock the mat in 3D · 2 recover the path · 3 stitch · 4 the real map · 5 triangulate the person · 6 x, y + hand-over
+
+// ---------- renderer / scene (inside `world`: Z-up, metres; origin mat marker 0 at START) ----------
+const canvas = document.getElementById('scene'), hud = document.getElementById('hud'), hg = hud.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2.0e6 / (innerWidth * innerHeight))));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(new THREE.Color('#0e1826'), 30, 70);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 120);
+const dcam = new THREE.PerspectiveCamera(44.1, 16 / 9, 0.01, 60);          // the drone's downward camera (f = 1332 px at 1920: about 72 x 44 deg)
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
+scene.add(new THREE.HemisphereLight('#dbe7f5', '#0a1220', 1.1));
+const key = new THREE.DirectionalLight('#fff4e8', 2.4); key.position.set(5, 12, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 }); key.shadow.bias = -0.0005; scene.add(key);
+const rim = new THREE.DirectionalLight('#5fd4ff', 0.9); rim.position.set(-8, 4, -5); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.45 })); floor.receiveShadow = true; world.add(floor);
+const grid = new THREE.GridHelper(80, 160, '#1d3147', '#13202f'); grid.rotation.x = Math.PI / 2; grid.position.z = 0.001; world.add(grid);
+const ss = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = THREE.MathUtils.lerp, rnd = (a, b) => a + Math.random() * (b - a);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ---------- the building (shared arena) ----------
+const WT = 0.06;
+const wallMat = new THREE.MeshStandardMaterial({ color: '#d9dee4', roughness: 0.7, transparent: true, opacity: 0.94 });   // white panels, as in the footage
+const capMat = new THREE.MeshStandardMaterial({ color: '#f5f7fa', roughness: 0.6, transparent: true, opacity: 1 });
+const bFloor = new THREE.Mesh(new THREE.BoxGeometry(ARENA.x1 - ARENA.x0, ARENA.y1 - ARENA.y0, 0.02), new THREE.MeshStandardMaterial({ color: '#2a2928', roughness: 0.95 })); bFloor.position.set((ARENA.x0 + ARENA.x1) / 2, (ARENA.y0 + ARENA.y1) / 2, 0.01);   // the dark floor bFloor.receiveShadow = true; world.add(bFloor);
+for (const [x0, y0, x1, y1] of WALLS) {
+  const len = Math.hypot(x1 - x0, y1 - y0) + WT, ang = Math.atan2(y1 - y0, x1 - x0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, WT, WH), wallMat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, WH / 2); m.rotation.z = ang; m.castShadow = m.receiveShadow = true; world.add(m);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(len, WT + 0.01, 0.012), capMat); cap.position.z = WH / 2 + 0.006; m.add(cap);
+}
+// the things on the floor, as outlined in our semantic map: furniture as solid blocks, the black cloths over the two mannequins
+const clothMat = new THREE.MeshStandardMaterial({ color: '#17191d', roughness: 0.95, transparent: true, opacity: 0.88 });
+for (const o of OBJECTS) { const sh = new THREE.Shape(o.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: o.h, bevelEnabled: false }), o.kind === 'cloth' ? clothMat : new THREE.MeshStandardMaterial({ color: o.color, roughness: 0.8 }));
+  m.position.z = 0.02; m.castShadow = m.receiveShadow = true; world.add(m); }
+// the Phase 2 start mat: the A0 sheet cut straight out of the flyover video (ArUco-fitted, flattened, 1 px = 1 mm)
+// origin = centre of ID 0, +X to ID 1 (500 mm), +Y to ID 2 (750 mm), markers 250 mm
+const MAT_C = V3(START[0] + (MAT_X[0] + MAT_X[1]) / 2, START[1] + (MAT_Y[0] + MAT_Y[1]) / 2, 0.024);   // on top of the building floor
+const MARKERS = [[0, 0, 0], [1, 0.5, 0], [2, 0, 0.75]].map(([id, dx, dy]) => ({ id, x: START[0] + dx, y: START[1] + dy }));
+{ const tex = new THREE.TextureLoader().load('media/start_mat_a0.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(MAT_X[1] - MAT_X[0], MAT_Y[1] - MAT_Y[0]), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); m.position.copy(MAT_C); m.receiveShadow = true; world.add(m); }
+
+// ---------- the person ----------
+const [hmeta, hbin] = await PRE.human;
+const HPTS = [];
+const PERSON = new THREE.Group();   // stands in for mannequin 1 (really under a cloth, one leg showing): shown from step 5
+{ const g = PERSON; g.position.set(VICT[0], VICT[1], 0); g.rotation.z = VICT_YAW; world.add(g);
+  const body = new THREE.Group(); body.scale.y = -1; g.add(body);
+  for (const m of hmeta.meshes.human) {
+    const q = new Uint16Array(hbin, m.voff, m.nv * 3), pos = new Float32Array(m.nv * 3);
+    for (let i = 0; i < m.nv * 3; i++) pos[i] = m.lo[i % 3] + q[i] * m.sc[i % 3];
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(new Uint16Array(hbin, m.ioff, m.ni), 1)); geo.computeVertexNormals();
+    const CLOTH = { 'sweater-green': '#7d8ea3', 'jeans-blue': '#2f3743' };
+    const col = CLOTH[m.mat] ? new THREE.Color(CLOTH[m.mat]) : new THREE.Color().setRGB(...m.color, THREE.SRGBColorSpace);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })); mesh.castShadow = true; body.add(mesh);
+    if (!m.mat.startsWith('eyes')) for (let i = 0; i < m.nv; i += 3) { const v = V3(pos[i * 3], -pos[i * 3 + 1], pos[i * 3 + 2]).applyAxisAngle(V3(0, 0, 1), VICT_YAW); HPTS.push(v.add(V3(VICT[0], VICT[1], 0))); }
+  }
+}
+
+// ---------- Go2 ----------
+const [meta, bin] = await PRE.go2;
+const MATS = {};
+function matFor(c) { const k = c.join(','); if (!MATS[k]) { const dark = c[0] < 0.1, white = c[0] > 0.85;
+  MATS[k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(...(white ? [0.86, 0.89, 0.9] : dark ? [0.025, 0.027, 0.03] : [0.5, 0.53, 0.6])), roughness: dark ? 0.55 : 0.42, metalness: dark ? 0.35 : 0.12 }); } return MATS[k]; }
+const GEOM = {};
+function part(name) {
+  if (!GEOM[name]) GEOM[name] = meta.meshes[name].map(g => { const q = new Uint16Array(bin, g.voff, g.nv * 3), pos = new Float32Array(g.nv * 3);
+    for (let i = 0; i < g.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = g.lo[k] + q[i * 3 + k] * g.sc[k];
+    const idx = g.i32 ? new Uint32Array(bin, g.ioff, g.ni) : new Uint16Array(bin, g.ioff, g.ni);
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); return [toCreasedNormals(geo, 0.6), matFor(g.color)]; });
+  const grp = new THREE.Group(); for (const [geo, mat] of GEOM[name]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; grp.add(m); } return grp;
+}
+const L = 0.213, FOOT_R = 0.022, HIP_X = 0.1934, HIP_Y = 0.0465, THIGH_Y = 0.0955;
+const robot = new THREE.Group(); world.add(robot); robot.add(part('base'));
+const LEGS = {}, HIP_RPY = { FL: [0, 0], FR: [Math.PI, 0], RL: [0, Math.PI], RR: [Math.PI, Math.PI] };
+for (const [n, sx, sy] of [['FL', 1, 1], ['FR', 1, -1], ['RL', -1, 1], ['RR', -1, -1]]) {
+  const hip = new THREE.Group(); hip.position.set(sx * HIP_X, sy * HIP_Y, 0); robot.add(hip);
+  const hv = part('hip'); hv.rotation.set(HIP_RPY[n][0], HIP_RPY[n][1], 0, 'ZYX'); hip.add(hv);
+  const thigh = new THREE.Group(); thigh.position.set(0, sy * THIGH_Y, 0); hip.add(thigh); thigh.add(part(sy > 0 ? 'thigh' : 'thigh_mirror'));
+  const calf = new THREE.Group(); calf.position.set(0, 0, -L); thigh.add(calf); calf.add(part(sy > 0 ? 'calf' : 'calf_mirror'));
+  const foot = new THREE.Group(); foot.position.set(0, 0, -L); calf.add(foot); foot.add(part('foot'));
+  LEGS[n] = { sx, sy, hip, thigh, calf };
+}
+function legIK(leg, px, pz) { const d = Math.min(Math.max(Math.hypot(px, pz), 0.09), 2 * L - 1e-4);
+  const c = -Math.acos(THREE.MathUtils.clamp((d * d - 2 * L * L) / (2 * L * L), -1, 1)); leg.thigh.rotation.y = Math.atan2(-px, -pz) - c / 2; leg.calf.rotation.y = c; }
+robot.position.set(GO2_START[0], START[1] + MAT_Y[0] - 0.45, 0.32); robot.updateMatrix();  // waiting beside the mat (its START box is under the drone), facing +X
+{ const inv = robot.matrix.clone().invert(); for (const leg of Object.values(LEGS)) { const p = V3(robot.position.x + leg.sx * HIP_X, robot.position.y + leg.sy * (HIP_Y + THIGH_Y), FOOT_R).applyMatrix4(inv); legIK(leg, p.x - leg.sx * HIP_X, p.z); } }
+
+// ---------- the drone (about 0.5 m across) ----------
+const drone = new THREE.Group(); world.add(drone); drone.scale.setScalar(0.8);   // DJI Mini 5 Pro
+{ const dark = new THREE.MeshStandardMaterial({ color: '#1b2430', roughness: 0.45, metalness: 0.3 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ee', roughness: 0.35 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.06), dark); body.castShadow = true; drone.add(body);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), white); top.scale.set(1.35, 0.95, 0.45); top.position.z = 0.03; drone.add(top);
+  drone.userData.props = [];
+  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.016, 0.014), dark); arm.position.set(sx * 0.075, sy * 0.075, 0.012); arm.rotation.z = Math.atan2(sy, sx); drone.add(arm);
+    const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12), dark); mot.rotation.x = Math.PI / 2; mot.position.set(sx * 0.15, sy * 0.15, 0.02); drone.add(mot);
+    const prop = new THREE.Group(); prop.position.set(sx * 0.15, sy * 0.15, 0.04); drone.add(prop);
+    prop.add(new THREE.Mesh(new THREE.CircleGeometry(0.075, 32), new THREE.MeshBasicMaterial({ color: '#cfe8ff', transparent: true, opacity: 0.1, depthWrite: false })));
+    prop.add(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.012, 0.003), white)); drone.userData.props.push(prop);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.06), dark); leg.position.set(sx * 0.06, sy * 0.05, -0.055); drone.add(leg);
+  }
+  const cam = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, 0.03), dark); cam.position.set(0, 0, -0.045); drone.add(cam);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 16), new THREE.MeshStandardMaterial({ color: '#22c7e8', emissive: '#0a6f85' })); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0, -0.062); drone.add(lens);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), new THREE.MeshBasicMaterial({ color: '#ff4d4d' })); led.position.set(-0.1, 0, 0.02); drone.add(led); drone.userData.led = led;
+}
+const PARK = V3(GO2_START[0], GO2_START[1], 0.07);                  // in its dashed box at START, as in the flyover video
+const ALT = 1.3;                                                   // flight height (m): the practice flights flew about 1-1.8 m
+const DOG_WAIT = robot.position.clone(), DOG_GO = V3(GO2_START[0], GO2_START[1], 0.32);    // beside the mat -> its START box for the hand-over
+const HOVER = V3(GO2_START[0] + 0.9, GO2_START[1], 1.9);          // hand-over: just ahead of the robot (straight above it on screen)
+
+// ---------- the real flight: practice map 4's camera path, recovered from the footage by our pipeline (sheet frame) ----------
+const FJ = await PRE.flight, FP = FJ.p, LEAVE = FJ.leave_t, FT0 = FP[0][0], FT1 = FP[FP.length - 1][0];
+{ let off = 0; for (let i = 1; i < FP.length; i++) { const raw = FP[i][4]; let d = raw + off - FP[i - 1][4]; while (d > 180) { off -= 360; d -= 360; } while (d < -180) { off += 360; d += 360; } FP[i][4] = raw + off; } }   // unwrap the heading
+function flightAt(ts) {   // footage time (s) -> [x, y, z, heading rad]
+  ts = THREE.MathUtils.clamp(ts, FT0, FT1); let lo = 0, hi = FP.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (FP[m][0] <= ts) lo = m; else hi = m; }
+  const a = FP[lo], b = FP[hi], f = b[0] > a[0] ? THREE.MathUtils.clamp((ts - a[0]) / (b[0] - a[0]), 0, 1) : 0, L = i => a[i] + (b[i] - a[i]) * f;
+  return [L(1), L(2), Math.max(0, L(3)), THREE.MathUtils.degToRad(L(4))]; }
+const S1DUR = 7.5, S2DUR = 9.0;   // step 1 plays the take-off over the mat (FT0..LEAVE, ~36 s), step 2 the rest of the flight (~160 s)
+const ts1 = t => FT0 + (LEAVE - FT0) * THREE.MathUtils.clamp((t - 0.3) / S1DUR, 0, 1);
+const ts2 = t => LEAVE + (FT1 - LEAVE) * THREE.MathUtils.clamp((t - 0.3) / S2DUR, 0, 1);
+const t2of = ts => 0.3 + (ts - LEAVE) / (FT1 - LEAVE) * S2DUR;
+const CAM_DZ = 0.06;   // the drone body sits a little above its camera
+// the camera's ground footprint: 72 x 44 deg view -> 1.44 h across x 0.81 h along (h = camera height)
+const FPK_AL = 2 * Math.tan(THREE.MathUtils.degToRad(22.05)), FPK_AC = 2 * Math.tan(THREE.MathUtils.degToRad(35.8));
+const inFoot = (px, py, x, y, z, h) => { const dx = px - x, dy = py - y; return Math.abs(dx * Math.cos(h) + dy * Math.sin(h)) < FPK_AL * z / 2 && Math.abs(-dx * Math.sin(h) + dy * Math.cos(h)) < FPK_AC * z / 2; };
+const fpLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0 })); world.add(fpLine);
+const fpFill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0, depthWrite: false })); world.add(fpFill);
+// the recovered path, drawn as it plays
+const PATH = FP.filter(p => p[0] >= LEAVE);
+const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(PATH.map(p => V3(p[1], p[2], p[3] + 0.02))), new THREE.LineBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0 })); world.add(trail);
+// the real footage for the drone-camera inset: take-off frames with the actual ArUco detections drawn on (step 1), then the flight (step 2)
+const [FR1, FR2] = await PRE.idx;
+const loadSeq = (n, f) => Array.from({ length: n }, (_, i) => { const im = new Image(); im.src = f(i); return im; });
+const SEQ1 = loadSeq(FR1.t.length, i => `real4/frames/f${String(i).padStart(3, '0')}.jpg`), SEQ2 = loadSeq(FR2.n, i => `real4/route/r${String(i).padStart(3, '0')}.jpg`);
+const SEQ3 = loadSeq(FR2.n, i => `real4/labels/s${String(i).padStart(3, '0')}.png`);   // what our SegFormer model labelled in each of those flight frames
+const segAt = ts => SEQ3[THREE.MathUtils.clamp(Math.round((ts - FR2.t0) / FR2.step), 0, SEQ3.length - 1)];
+const ts3 = t => LEAVE + (FT1 - LEAVE) * (0.02 + 0.96 * THREE.MathUtils.clamp((t - 0.4) / 2.86, 0, 1));   // step 3: the frame being stitched
+const footage = (st, ts) => st === 1 ? SEQ1[THREE.MathUtils.clamp(Math.round((ts - FR1.t[0][0]) / FR1.step), 0, SEQ1.length - 1)]
+                                     : SEQ2[THREE.MathUtils.clamp(Math.round((ts - FR2.t0) / FR2.step), 0, SEQ2.length - 1)];
+
+// ---------- what the camera sees: points appear as the footprint first passes over them ----------
+const NP = 50000, pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3), pBirth = new Float32Array(NP).fill(1e9);
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3)); pGeo.setAttribute('birth', new THREE.BufferAttribute(pBirth, 1));
+const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uFade: { value: 1 } },
+  vertexShader: `attribute float birth; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uTime, uScale, uFade;
+    void main(){ float age = uTime - birth; vA = step(0.0, age) * mix(1.0, 0.6, smoothstep(0.0, 1.5, age)) * uFade; vC = color;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uScale * 0.02 / -mv.z * (1.0 + 2.0 * smoothstep(0.3, 0.0, age)); }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; if (dot(q,q) > 0.25) discard; gl_FragColor = vec4(vC, vA); }` });
+const cloud = new THREE.Points(pGeo, pMat); cloud.frustumCulled = false; world.add(cloud);
+{ const P = [], cWall = new THREE.Color('#5fd4ff'), cTop = new THREE.Color('#bff6ff'), cFloor = new THREE.Color('#1f6f8c'), cPerson = new THREE.Color('#ff8a33');
+  for (const [x0, y0, x1, y1] of WALLS) { const len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+    for (let i = 0, n = Math.round(len * 300); i < n; i++) { const u = Math.random(), z = Math.random() ** 0.7 * WH, side = Math.random() < 0.5 ? 1 : -1;
+      P.push([x0 + (x1 - x0) * u + side * nx * WT / 2, y0 + (y1 - y0) * u + side * ny * WT / 2, z, z > WH - 0.03 ? cTop : cWall]); } }
+  for (let i = 0; i < 9000; i++) P.push([rnd(ARENA.x0, ARENA.x1), rnd(ARENA.y0, ARENA.y1), 0.025, cFloor]);
+  const S = PATH.filter((_, i) => i % 5 === 0);   // every 0.5 s of the recovered path
+  let n = 0;
+  for (const p of P) { if (n >= NP) break; let born = -1;
+    for (const s of S) if (s[3] > 0.3 && inFoot(p[0], p[1], s[1], s[2], s[3], s[4] * Math.PI / 180)) { born = s[0]; break; }
+    if (born < 0) continue;
+    pPos.set([p[0], p[1], p[2]], n * 3); pCol.set([p[3].r, p[3].g, p[3].b], n * 3); pBirth[n] = t2of(born) + rnd(0, 0.15); n++; }
+  pGeo.setDrawRange(0, n); }
+
+// ---------- the rough map: our real drone map from the practice footage + the stitched frames ----------
+const mapTex = new THREE.TextureLoader().load('real4/drone_map.png'); mapTex.magFilter = THREE.NearestFilter; mapTex.minFilter = THREE.LinearFilter;
+const MW = DRONE_MAP.w, MH = DRONE_MAP.h, MX0 = DRONE_MAP.origin[0], MY0 = DRONE_MAP.origin[1], MZ = WH + 0.02;
+const mapPlane = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, opacity: 0, depthWrite: false }));
+mapPlane.position.set(MX0 + MW / 2, MY0 + MH / 2, MZ); world.add(mapPlane);
+const TILES = [];
+const NT = 40;
+for (let k = 0; k < NT; k++) { const s = PATH[Math.round((0.02 + 0.96 * k / (NT - 1)) * (PATH.length - 1))], cx = s[1], cy = s[2], rot = s[4] * Math.PI / 180;
+  const geo = new THREE.PlaneGeometry(FPK_AL * s[3], FPK_AC * s[3]), pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) { const lx = pos.getX(i), ly = pos.getY(i), x = cx + lx * Math.cos(rot) - ly * Math.sin(rot), y = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
+    uv.setXY(i, (x - MX0) / MW, (y - MY0) / MH); }
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, opacity: 0, depthWrite: false })); m.position.set(cx, cy, MZ + 0.01 + k * 0.0004); m.rotation.z = rot; world.add(m);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: '#f5f5f7', transparent: true, opacity: 0 })); m.add(e);
+  TILES.push({ m, e, k }); }
+// ---------- step 1: the tag corners reconstructed in 3D from the take-off hover ----------
+const CORNERS = MARKERS.flatMap(m => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => V3(m.x + a * 0.125, m.y + b * 0.125, MAT_C.z + 0.004)));
+// four poses from the real take-off, each where the drone was furthest up or down in its stretch of the hover
+const HOVP = [[3, 11], [11, 19], [19, 27], [27, LEAVE - 2]].map(([a, b]) => { let best = null; for (const p of FP) if (p[0] >= a && p[0] < b && (!best || Math.abs(p[3] - 1.3) > Math.abs(best[3] - 1.3))) best = p; return best; }).filter(Boolean);
+const CRAYS = HOVP.map((p, k) => { const C = V3(p[1], p[2], p[3]), pts = []; for (const Q of CORNERS) pts.push(C, Q);
+  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#3ddc84', transparent: true, opacity: 0, depthWrite: false })); world.add(l);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: '#3ddc84', transparent: true, opacity: 0 })); eye.position.copy(C); world.add(eye);
+  return { l, eye, k, ts: p[0] }; });
+const TS_DOTS = CRAYS.length > 1 ? CRAYS[1].ts : LEAVE, TS_AX = CRAYS.length > 2 ? CRAYS[2].ts : LEAVE;
+const CDOTS = CORNERS.map(Q => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: '#3ddc84', transparent: true, opacity: 0 })); m.position.copy(Q); world.add(m); return m; });
+const AX = [[MARKERS[1], '#ff6a13'], [MARKERS[2], '#22c7e8']].map(([m, col]) => { const a = V3(MARKERS[0].x, MARKERS[0].y, MAT_C.z + 0.03), b = V3(m.x, m.y, MAT_C.z + 0.03), d = b.clone().sub(a);
+  const h = new THREE.ArrowHelper(d.clone().normalize(), a, d.length(), col, 0.1, 0.06); h.line.material.transparent = h.cone.material.transparent = true; h.line.material.opacity = h.cone.material.opacity = 0; world.add(h); return h; });
+
+// ---------- step 5: rays from every frame that saw the person, meeting at the body ----------
+const BC = HPTS.length ? HPTS.reduce((a, v) => a.add(v), V3(0, 0, 0)).multiplyScalar(1 / HPTS.length) : V3(VICT[0], VICT[1], 0.12);   // the box centre's 3D point
+const VIEWS = [];   // samples of the real path whose camera footprint holds the person: [t, x, y, z, heading deg]
+{ const S = PATH.filter(p => p[3] > 0.5 && inFoot(BC.x, BC.y, p[1], p[2], p[3], p[4] * Math.PI / 180));
+  const n = Math.min(9, S.length); for (let i = 0; i < n; i++) VIEWS.push(S[Math.round(i * (S.length - 1) / Math.max(1, n - 1))]); }
+const NV = VIEWS.length, VDUR = 3.0;   // the drone passes the views in 3 s
+const RAYS = VIEWS.map((p, k) => { const C = V3(p[1], p[2], p[3]), F = C.clone().add(BC.clone().sub(C).multiplyScalar(C.z / (C.z - BC.z)));   // F: where this ray alone hits the floor
+  const ray = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(C, BC), 1, 0.012, 6, false), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0, depthWrite: false })); world.add(ray);
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(BC, F), 1, 0.008, 6, false), new THREE.MeshBasicMaterial({ color: '#ffb36b', transparent: true, opacity: 0, depthWrite: false })); world.add(tail);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0 })); eye.position.copy(C); world.add(eye);
+  const hit = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), new THREE.MeshBasicMaterial({ color: '#ffb36b', transparent: true, opacity: 0, depthWrite: false })); hit.position.set(F.x, F.y, 0.012); world.add(hit);
+  return { ray, tail, eye, hit, k }; });
+const viewAt = u => { const i = Math.max(0, Math.min(NV - 2, Math.floor(u))), f = THREE.MathUtils.clamp(u - i, 0, 1), a = VIEWS[i], b = VIEWS[Math.min(NV - 1, i + 1)], L = j => a[j] + (b[j] - a[j]) * f;
+  return [L(1), L(2), L(3), THREE.MathUtils.degToRad(L(4))]; };
+// the rough x, y handed over: the solved point (shown a little off, as estimates are), written to the csv in the map frame
+const EST = VICTIMS[0].est, EST_B = VICTIMS[1].est;   // what our pipeline really wrote for this flight
+document.getElementById('csv-xy').textContent = [EST, EST_B].map(e => MAP_FROM_SHEET(e).map(v => v.toFixed(3)).join(',')).join('\n');
+const triDot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), new THREE.MeshBasicMaterial({ color: '#f5f5f7', transparent: true, opacity: 0 })); triDot.position.copy(BC); world.add(triDot);
+const triRing = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 48), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0, depthWrite: false })); triRing.position.set(BC.x, BC.y, 0.02); world.add(triRing);
+const estRing = new THREE.Mesh(new THREE.RingGeometry(EST_R - 0.05, EST_R, 64), new THREE.MeshBasicMaterial({ color: '#ff6a13', transparent: true, opacity: 0, depthWrite: false })); estRing.position.set(EST[0], EST[1], 0.66); world.add(estRing);
+const estFill = new THREE.Mesh(new THREE.CircleGeometry(EST_R - 0.05, 64), new THREE.MeshBasicMaterial({ color: '#ff6a13', transparent: true, opacity: 0, depthWrite: false })); estFill.position.set(EST[0], EST[1], 0.655); world.add(estFill);
+const estPin = new THREE.Group(); estPin.position.set(EST[0], EST[1], 0); world.add(estPin);
+{ const m = new THREE.MeshStandardMaterial({ color: '#ff6a13', emissive: '#7a2c00', roughness: 0.4 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), m); head.position.z = 1.45; estPin.add(head);
+  const stem = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.8, 16), m); stem.rotation.x = -Math.PI / 2; stem.position.z = 1.0; estPin.add(stem); }
+const est2 = [estRing.clone(), estFill.clone(), estPin.clone()]; est2[0].material = estRing.material; est2[1].material = estFill.material;
+est2[0].position.set(EST_B[0], EST_B[1], 0.66); est2[1].position.set(EST_B[0], EST_B[1], 0.655); est2[2].position.set(EST_B[0], EST_B[1], 0); for (const m of est2) world.add(m);
+const arcCurve = new THREE.QuadraticBezierCurve3(V3(HOVER.x - 0.05, HOVER.y, HOVER.z - 0.12), V3(GO2_START[0] + 0.25, GO2_START[1] + 0.55, 1.55), V3(DOG_GO.x + 0.05, DOG_GO.y, 0.55));
+const arc = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 48, 0.022, 8, false), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0 })); world.add(arc);
+const packets = [0, 1].map(i => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: i ? '#ff6a13' : '#22c7e8', transparent: true, opacity: 0 })); world.add(m); return m; });
+document.getElementById('loading').remove();
+
+// ---------- labels ----------
+const P2 = V3(0, 0, 0);
+function pin(id, x, y, z, on) { const el = document.getElementById(id), rc = canvas.getBoundingClientRect(); P2.set(x, y, z); world.localToWorld(P2); P2.project(camera);
+  el.style.left = (rc.left + (P2.x + 1) / 2 * rc.width).toFixed(1) + 'px'; el.style.top = (rc.top + (1 - P2.y) / 2 * rc.height).toFixed(1) + 'px'; el.classList.toggle('show', on && P2.z < 1 && Math.abs(P2.x) < 0.92 && Math.abs(P2.y) < 0.95); }
+
+// ---------- steps ----------
+let step = 0, stepT0 = performance.now() / 1000, EX0 = -1, EXC = null;
+const exitTarget = () => { try { const d = JSON.parse(sessionStorage.getItem('ovDog')); if (d && d.W === innerWidth && d.H === innerHeight) return [d.l, d.t, d.w, d.h]; } catch (e) {}
+  return [0.55 * innerWidth + 0.018 * innerWidth, 0.25 * innerHeight + 0.14 * innerHeight, 0.2 * innerWidth, 0.4 * innerHeight]; };   // fallback: about where it sits
+const TJ = parseFloat(new URLSearchParams(location.search).get('t')) || 0;
+function show(n) {
+  if (n > LAST) { if (EX0 < 0) { EX0 = performance.now() / 1000; EXC = canvas.getBoundingClientRect();   // the drone flies out, the pane shrinks onto the overview's dog view, then the page swaps
+      setTimeout(() => { canvas.style.viewTransitionName = 'dogview'; location.href = '../overview/index.html#2'; }, 1150); } return; }
+  if (n < 1) { location.href = '../overview/index.html#1'; return; }   // step 0 (the parked mat) is skipped: the page opens on 'Lock the mat in 3D'
+  step = n; stepT0 = performance.now() / 1000 - TJ;
+  document.querySelectorAll('#stages li').forEach(li => { const on = +li.dataset.on; li.classList.toggle('now', on === n); li.classList.toggle('on', on <= n); });
+  document.getElementById('out').classList.toggle('on', n === LAST); document.getElementById('next').classList.toggle('on', n === LAST);
+  history.replaceState(null, '', '#' + n);
+  fitPanel();
+}
+// the left panel always fits its space: if a browser setting (minimum font size, zoom) makes the text taller, the whole panel is scaled down a little, never cut off
+function fitPanel() {
+  const p = document.querySelector('.panel'); if (matchMedia('(orientation: portrait)').matches) { p.style.cssText = ''; return; }
+  const H = innerHeight * 0.91; let k = 1; p.style.bottom = 'auto'; p.style.transformOrigin = '0 0';
+  for (let i = 0; i < 5; i++) { p.style.width = (38 / k) + 'vw'; p.style.height = (H / k) + 'px'; const sh = p.scrollHeight; if (sh <= H / k + 1) break; k *= (H / k) / sh * 0.985; }
+  p.style.transform = k < 1 ? `scale(${k.toFixed(4)})` : '';
+}
+addEventListener('resize', fitPanel); document.fonts.ready.then(fitPanel);
+const FRESH = !location.hash;   // arriving from the overview's zoom: the camera starts on the zoom's last frame (step 0's view) and glides into step 1
+const mh = /^#(\d)$/.exec(location.hash); show(location.hash === '#end' ? LAST : mh ? Math.max(1, +mh[1]) : 1);
+
+// camera per step: look-at x, y, z, azimuth, elevation, distance
+const CAMS = [   // one direction for every step: the camera on the -x side, +x up the screen (as the drone's camera sees the mat) - no swinging round
+  [START[0] + 0.2, START[1] + 0.2, 0.0, Math.PI, 1.45, 3.6],    // 0 the mat from straight above, like the start of the footage
+  [START[0] + 0.15, START[1] + 0.35, 1.45, Math.PI, 0.98, 8.6],  // 1 the take-off over the mat: zoomed out so the highest hover points stay in view as it rises and sinks
+  [3.7, 2.6, 0.5, Math.PI, 1.0, 17.5],                       // 2 the recovered path (start corner clear of the footage inset)
+  [3.7, 2.6, 0.4, Math.PI, 1.1, 15.5],                         // 3 stitching
+  [3.7, 1.35, 0.4, Math.PI, 1.45, 16.5],                        // 4 the real map, from above
+  [VICT[0] - 0.4, VICT[1] + 0.1, 0.5, Math.PI, 0.82, 5.2],       // 5 triangulating the person
+  [GO2_START[0] - 0.1, GO2_START[1], 0.75, Math.PI, 0.9, 4.8],  // 6 hand-over: the robot in the middle, the drone above it
+];
+const cam = CAMS[FRESH ? 0 : step].slice(); let last = performance.now() / 1000;
+const tmp = V3(0, 0, 0);
+
+let firstFrame = true;
+function frame(ms) {
+  const now = ms / 1000, dt = Math.max(0, Math.min(now - last, 0.05)); last = Math.max(last, now);
+  if (firstFrame) { firstFrame = false; { const im = document.getElementById('landing'); if (im.style.display === 'block') { requestAnimationFrame(() => { im.style.opacity = 0; setTimeout(() => im.remove(), 400); }); } } stepT0 = now - TJ + (FRESH && step === 1 ? 0.7 : 0); }   // the step clock starts on the first drawn frame; from the zoom, the drone waits on the mat while the camera settles
+  const t = Math.max(0, now - stepT0);
+  // ---- drone ----
+  const dp = V3(0, 0, 0); let yaw = 0, spin = 1;
+  if (step === 0) { dp.copy(PARK); spin = 0; }
+  else if (step === 1 || step === 2) { const [x, y, z, h] = flightAt(step === 1 ? ts1(t) : ts2(t)); dp.set(x, y, Math.max(PARK.z, z + CAM_DZ)); yaw = h; spin = step === 1 && t < 0.35 ? 0 : 1;
+    if (FRESH && step === 1 && t < 1.2) { const b = ss(0, 1.2, t); dp.lerpVectors(PARK, dp, b); yaw = h * b; } }   // arriving from the zoom: start exactly where the zoom parked the drone, then ease onto the real path
+  else if (step <= 4) { const [x, y, z, h] = flightAt(FT1); dp.set(x, y, z + CAM_DZ + 0.03 * Math.sin(now * 1.3)); yaw = h; }
+  else if (step === 5) { const [x, y, z, h] = NV > 1 ? viewAt((NV - 1) * ss(0.4, 0.4 + VDUR, t)) : flightAt(FT1); dp.set(x, y, z + CAM_DZ + 0.03 * Math.sin(now * 1.3)); yaw = h; }
+  else { const v = NV ? VIEWS[NV - 1] : FP[FP.length - 1]; dp.set(v[1], v[2], v[3] + CAM_DZ).lerp(HOVER, ss(0, 1.1, t)); dp.z += 0.04 * Math.sin(now * 1.4);
+    if (t > 2.4) dp.lerp(V3(START[0] - 3, START[1] + 4, 9), ss(2.4, 3.4, t));
+    if (EX0 >= 0) dp.lerp(V3(START[0] - 3, START[1] + 4, 9), ss(0, 0.55, now - EX0)); }
+  drone.position.copy(dp); drone.rotation.set(0, 0, yaw); drone.visible = !(step === 6 && (t > 3.4 || (EX0 >= 0 && now - EX0 > 0.55)));
+  for (const p of drone.userData.props) p.rotation.z += dt * 60 * spin;
+  drone.userData.led.visible = spin > 0 && (now % 1) < 0.5;
+  PERSON.visible = step >= 5; clothMat.opacity = step >= 5 ? 0.3 : 0.88;
+  robot.visible = step === 6; robot.position.copy(step === 6 ? DOG_GO : DOG_WAIT);   // the drone is introduced alone; the robot comes in for the hand-over
+  robot.scale.setScalar(step === 6 ? 0.6 + 0.4 * ss(0.6, 1.0, t) : 1);
+  // footprint on the ground while flying the route
+  const fpA = step === 2 ? ss(0.1, 0.4, t) * (1 - ss(S2DUR + 0.4, S2DUR + 0.8, t)) : 0, camZ = Math.max(0.05, dp.z - CAM_DZ);
+  fpLine.position.set(dp.x, dp.y, 0.03); fpLine.rotation.z = yaw; fpLine.scale.set(FPK_AL * camZ, FPK_AC * camZ, 1); fpLine.material.opacity = 0.9 * fpA;
+  fpFill.position.set(dp.x, dp.y, 0.025); fpFill.rotation.z = yaw; fpFill.scale.copy(fpLine.scale); fpFill.material.opacity = 0.1 * fpA;
+  trail.material.opacity = step === 2 ? 0.85 : step === 3 ? 0.4 * (1 - ss(0, 0.6, t)) : 0;
+  if (step === 2) { const ts = ts2(t); let k = 0; while (k < PATH.length && PATH[k][0] <= ts) k++; trail.geometry.setDrawRange(0, Math.max(2, k)); } else trail.geometry.setDrawRange(0, PATH.length);
+  // points: born as the footprint passes
+  pMat.uniforms.uTime.value = step < 2 ? -1 : step === 2 ? t : 99;
+  pMat.uniforms.uFade.value = step === 2 ? 1 : step === 3 ? 1 - 0.8 * ss(0, 0.5, t) : 0.12;
+  // stitching: one frame at a time along the route, then the clean map
+  wallMat.opacity = step <= 1 ? 0.4 : step === 3 ? 0.94 - 0.7 * ss(0, 0.5, t) : step === 4 ? 0.24 : step === 5 ? 0.24 + 0.5 * ss(0, 0.6, t) : 0.94; if (EX0 >= 0) wallMat.opacity *= 1 - ss(0, 0.3, now - EX0); wallMat.visible = capMat.visible = wallMat.opacity > 0.02; capMat.opacity = wallMat.opacity;
+  for (const T of TILES) { const t0 = 0.4 + T.k * (2.56 / NT), u = step === 3 ? ss(t0, t0 + 0.3, t) : 0;
+    T.m.material.opacity = 0.85 * u; T.m.position.z = MZ + 0.01 + T.k * 0.0004 + (1 - u) * 1.6; T.e.material.opacity = step === 3 ? 0.9 * u * (1 - ss(t0 + 0.5, t0 + 1.0, t)) : 0; }
+  mapPlane.material.opacity = 0.82 * (step === 4 ? ss(0, 0.5, t) : step === 5 ? 1 - 0.65 * ss(0, 0.6, t) : step === 6 ? 0.35 * (1 - ss(0.7, 1.1, t)) : 0);
+  { const s1 = step === 1 ? ts1(t) : -99, fade = 1 - 0.5 * ss(LEAVE - 3, LEAVE, s1);   // step 1: corner rays from real hover poses, as the footage reaches each one
+    for (const R of CRAYS) { const a = ss(R.ts - 1.5, R.ts + 0.5, s1); R.l.material.opacity = 0.55 * a * fade; R.eye.material.opacity = 0.9 * a * fade; }
+    const c = ss(TS_DOTS - 1, TS_DOTS + 1.5, s1); for (const m of CDOTS) { m.material.opacity = c; m.scale.setScalar(1 + 0.25 * c * Math.sin(now * 5)); }
+    const ax = ss(TS_AX, TS_AX + 2.5, s1); for (const h of AX) h.line.material.opacity = h.cone.material.opacity = ax; }
+  { const u = step === 5 ? (NV - 1) * ss(0.4, 0.4 + VDUR, t) : -9, done = step === 5 ? ss(0.6 + VDUR, 1.1 + VDUR, t) : 0;   // rays appear as the drone passes each view
+    for (const R of RAYS) { const a = ss(R.k - 0.2, R.k + 0.2, u); R.ray.material.opacity = 0.75 * a; R.eye.material.opacity = 0.9 * a; R.tail.material.opacity = 0.8 * a * (1 - 0.6 * done); R.hit.material.opacity = 0.9 * a * (1 - 0.6 * done); }
+    triDot.material.opacity = done; triRing.material.opacity = 0.9 * done; triRing.scale.setScalar(1 + 0.15 * Math.sin(now * 4) * done); }   // clears so the robot is seen at the hand-over
+  const estA = step === 6 ? ss(0, 0.4, t) : 0;
+  estRing.material.opacity = 0.95 * estA; estFill.material.opacity = 0.16 * estA; estPin.scale.setScalar(Math.max(0.001, estA)); est2[2].scale.copy(estPin.scale);
+  const handA = step === 6 ? ss(1.0, 1.4, t) * (1 - ss(2.6, 3.2, t)) : 0;
+  arc.material.opacity = 0.85 * handA;
+  packets.forEach((m, i) => { m.position.copy(arcCurve.getPoint((now * 0.45 + i / 2) % 1)); m.material.opacity = handA; });
+  // ---- main camera ----
+  let tgt = CAMS[step].slice();
+  if (step === 6 && t < 0.9) tgt = [(EST[0] + EST_B[0]) / 2 - 0.6, (EST[1] + EST_B[1]) / 2, 0.5, Math.PI, 1.0, 12.5];
+  const kk = Math.min(1, dt * 3.4); for (let i = 0; i < 6; i++) cam[i] += (tgt[i] - cam[i]) * kk;
+  let C = cam;
+  if (EX0 >= 0) {                                  // leaving: the pane shrinks onto the overview's dog view; the camera swings to the overview's angle on the dog; the rest fades
+    const k = (x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)(Math.min(1, Math.max(0, (now - EX0 - 0.3) / 0.8))), T = exitTarget(), out = 1 - ss(0, 0.35, now - EX0);
+    const E = [DOG_GO.x + 0.02, DOG_GO.y, 0.2, 2 * Math.PI - 1.55, 0.3, 2.75]; C = cam.map((v, i) => v + (E[i] - v) * k);
+    for (const c of [canvas, document.getElementById('hud')]) Object.assign(c.style, { left: (EXC.left + (T[0] - EXC.left) * k).toFixed(1) + 'px', top: (EXC.top + (T[1] - EXC.top) * k).toFixed(1) + 'px',
+      width: (EXC.width + (T[2] - EXC.width) * k).toFixed(1) + 'px', height: (EXC.height + (T[3] - EXC.height) * k).toFixed(1) + 'px' });
+    canvas.style.boxShadow = `0 0 0 1px rgba(245,245,247,${(0.1 * (1 - k)).toFixed(3)})`; canvas.style.background = `radial-gradient(ellipse 80% 80% at 50% 50%, rgba(23,40,60,${(1 - k).toFixed(3)}) 0%, rgba(12,21,32,${(1 - k).toFixed(3)}) 70%)`;
+    document.getElementById('hud').style.opacity = 0;
+    for (const el of document.body.children) if (el.tagName !== 'CANVAS' && el.tagName !== 'SCRIPT') el.style.opacity = out.toFixed(3);
+    if (Math.abs(camera.fov - (32 - 2 * k)) > 1e-3) camera.fov = 32 - 2 * k;
+    if (canvas.width !== Math.floor(canvas.clientWidth * renderer.getPixelRatio())) resize(); else camera.updateProjectionMatrix();
+  }
+  const az = C[3], el = C[4], R = C[5];
+  tmp.set(C[0] + Math.cos(az) * Math.cos(el) * R, C[1] + Math.sin(az) * Math.cos(el) * R, C[2] + Math.sin(el) * R);
+  camera.position.copy(world.localToWorld(tmp.clone())); camera.lookAt(world.localToWorld(tmp.set(C[0], C[1], C[2])));
+  // ---- render: main view, then the drone's own camera in a corner (take-off and route) ----
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  renderer.setViewport(0, 0, W, H); renderer.setScissorTest(false); renderer.render(scene, camera);
+  hg.clearRect(0, 0, W, H);
+  if (step >= 1 && step <= 3) {   // the drone camera: the real footage at this moment of the flight; from step 2 also what the model sees in it
+    const Q = W / 1018;   // the inset was drawn for a 1018 px wide pane: scale its labels with the pane, so they keep their size on any screen
+    const iw = Math.round(W * (step === 1 ? 0.44 : 0.36)), ih = Math.round(iw * 9 / 16), ix = 18 * Q, iy = H - ih - 18 * Q, ts = step === 1 ? ts1(t) : step === 2 ? ts2(t) : ts3(t);
+    hg.save(); hg.translate(ix, iy); hg.scale(Q, Q);
+    drawHud(0, 0, iw / Q, ih / Q, Math.max(0, flightAt(ts)[2]), footage(step === 1 ? 1 : 2, ts), ts);
+    if (step >= 2) drawSeg(0, -34 - 14 - ih / Q, iw / Q, ih / Q, segAt(ts));
+    hg.restore();
+  }
+  // ---- labels ----
+  pin('l-drone', dp.x, dp.y, dp.z + 0.3, step === 0);
+  pin('l-dog', robot.position.x, robot.position.y, 0.62, step === 6 && handA > 0.5);
+  pin('l-rec', dp.x, dp.y, dp.z + 0.3, step === 2 && fpA > 0.5);
+  pin('l-est', EST[0], EST[1], 1.62, step === 6 && t > 0.3 && t < 1.6);
+  const ap = arcCurve.getPoint(0.42); pin('l-hand', ap.x, ap.y, ap.z + 0.12, step === 6 && handA > 0.6);
+  pin('l-ray', NV ? VIEWS[0][1] : 0, NV ? VIEWS[0][2] : 0, NV ? VIEWS[0][3] + 0.15 : 0, step === 5 && t > 0.6 && t < 0.6 + VDUR);
+  pin('l-tri', BC.x, BC.y, BC.z + 0.35, step === 5 && t > 0.9 + VDUR);
+  pin('l-crn', MARKERS[1].x + 0.2, MARKERS[1].y - 0.3, 0.05, step === 1 && ts1(t) > TS_DOTS + 1 && ts1(t) < TS_AX + 1);
+  pin('l-fit', MARKERS[2].x, MARKERS[2].y + 0.35, 0.05, step === 1 && ts1(t) > TS_AX + 2);
+  pin('l-mat', MAT_C.x + 0.55, MAT_C.y, 0.02, step === 0);
+  requestAnimationFrame(frame);
+}
+// the drone camera inset: the real footage, its time and the recovered height
+function drawHud(ix, iy, iw, ih, h, img, ts) {
+  const g = hg; g.save();
+  g.fillStyle = '#0b1420'; g.fillRect(ix, iy, iw, ih);
+  if (img && img.complete && img.naturalWidth) g.drawImage(img, ix, iy, iw, ih);
+  g.strokeStyle = 'rgba(245,245,247,.5)'; g.lineWidth = 1.5; g.strokeRect(ix + .5, iy + .5, iw - 1, ih - 1);
+  g.fillStyle = 'rgba(7,11,17,.92)'; g.fillRect(ix, iy - 34, iw, 34);
+  g.font = '700 13px Inter, system-ui'; g.fillStyle = '#ff4d4d'; g.fillText('▶', ix + 10, iy - 12);
+  const wide = iw >= 380; g.fillStyle = '#f5f5f7'; g.fillText(wide ? 'practice-map4.mp4' : 'Drone video', ix + 28, iy - 12);
+  g.fillStyle = '#8e9bab'; g.font = '600 12px "JetBrains Mono", monospace'; g.fillText(`${Math.floor(ts / 60)}:${String(Math.floor(ts % 60)).padStart(2, '0')}`, ix + (wide ? 164 : 116), iy - 12);
+  if (step === 1) { g.fillStyle = 'rgba(7,11,17,.75)'; g.fillRect(ix + 8, iy + ih - 28, 196, 20); g.fillStyle = '#3ddc84'; g.font = '700 12px Inter, system-ui'; g.fillText('ArUco detections, as found', ix + 14, iy + ih - 13); }
+  // recovered height in the title bar
+  g.textAlign = 'right'; g.fillStyle = '#f5f5f7'; g.font = '700 19px "JetBrains Mono", monospace'; g.fillText(h.toFixed(2) + ' m', ix + iw - 10, iy - 10);
+  const vw = g.measureText(h.toFixed(2) + ' m').width; g.fillStyle = '#8e9bab'; g.font = '700 12px Inter, system-ui'; if (wide) g.fillText('HEIGHT', ix + iw - 20 - vw, iy - 12); g.textAlign = 'left';
+  g.restore();
+}
+// the model's view of the same frame: SegFormer labels, one colour per class
+function drawSeg(ix, iy, iw, ih, img) {
+  const g = hg; g.save();
+  g.fillStyle = '#0b1420'; g.fillRect(ix, iy, iw, ih);
+  if (img && img.complete && img.naturalWidth) { g.imageSmoothingEnabled = false; g.drawImage(img, ix, iy, iw, ih); g.imageSmoothingEnabled = true; }
+  g.strokeStyle = 'rgba(245,245,247,.5)'; g.lineWidth = 1.5; g.strokeRect(ix + .5, iy + .5, iw - 1, ih - 1);
+  g.fillStyle = 'rgba(7,11,17,.92)'; g.fillRect(ix, iy - 34, iw, 34);
+  g.font = '700 13px Inter, system-ui'; g.fillStyle = '#f5f5f7'; g.fillText('What the model sees · SegFormer', ix + 10, iy - 12);
+  g.fillStyle = 'rgba(7,11,17,.8)'; g.fillRect(ix + 1, iy + ih - 24, iw - 2, 23);
+  let x = ix + iw - 10; g.font = '600 12px Inter, system-ui'; g.textAlign = 'right';
+  for (const [name, col] of [['other', '#9b5de5'], ['person', '#ff3b30'], ['wall', '#3d7bff'], ['floor', '#2e9e5b']]) {
+    g.fillStyle = '#d5dce6'; g.fillText(name, x, iy + ih - 8); x -= g.measureText(name).width + 6;
+    g.fillStyle = col; g.fillRect(x - 11, iy + ih - 18, 11, 11); g.strokeStyle = 'rgba(245,245,247,.45)'; g.lineWidth = 1; g.strokeRect(x - 11 + .5, iy + ih - 18 + .5, 10, 10); x -= 24; }
+  g.textAlign = 'left'; g.restore();
+}
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  hud.width = w * dpr; hud.height = h * dpr; hg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pMat.uniforms.uScale.value = h * renderer.getPixelRatio() / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); }
+addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); show(step + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); show(step - 1); }
+  else if (k === 'r' || k === 'R') show(step);
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { show(b.id === 'nv-prev' ? step - 1 : step + 1); return; } if (e.clientX < innerWidth * 0.3) show(step - 1); else show(step + 1); });
+window.go2ReplayStage?.((n, action, elapsed, stepElapsed) => {
+  if (step !== n) show(n);
+  const now = performance.now() / 1000;
+  stepT0 = now - stepElapsed;
+  if (action === 'depart') {
+    EX0 = now - elapsed;
+    EXC = canvas.getBoundingClientRect();
+  }
+});
+</script>
+</body>
+</html>

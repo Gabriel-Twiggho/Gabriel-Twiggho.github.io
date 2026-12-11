@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wolf Brigade · Thank you</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+/* Layout: full-bleed 3D stage; one clean title column (left in landscape, bottom in portrait); labels float in the scene. */
+:root {
+  --bg: #070b11;          /* stage black-navy */
+  --fg: #f5f5f7;          /* primary text */
+  --fg2: #b4bfcb;         /* secondary text, >= 7:1 on the ground */
+  --label: #8e9bab;       /* small caps labels */
+  --accent: #ff6a13;      /* rescue orange: brand word, report, victim */
+  --ink: #0b0f14;         /* text on light and on orange */
+  --line: rgba(245,245,247,.16);
+  --display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(ellipse 65% 80% at 70% 52%, #17283c 0%, #0c1520 48%, var(--bg) 100%); }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.scrim { position: fixed; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(7,11,17,.97) 0%, rgba(7,11,17,.88) 30%, rgba(7,11,17,.35) 50%, rgba(7,11,17,0) 60%); }
+
+.title { position: fixed; left: 0; top: 0; bottom: 0; width: min(44rem, 50vw);
+  padding: max(6vh, env(safe-area-inset-top)) 0 max(6vh, env(safe-area-inset-bottom)) max(5.5vw, env(safe-area-inset-left));
+  display: flex; flex-direction: column; justify-content: center; }
+.kicker { margin: 0 0 2.6vh; font-size: max(calc(0.95 * var(--u)), 8px); line-height: 1.5; color: var(--fg2); font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.kicker b { display: block; color: var(--fg); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .86em; margin-bottom: .35em; }
+.kicker .ph { color: var(--accent); font-weight: 700; }
+h1 { font-family: var(--display); font-stretch: 112%; font-weight: 800; font-size: max(calc(8.2 * var(--u)), 26px);
+  line-height: .84; letter-spacing: -.015em; margin: 0; text-transform: uppercase; }
+h1 .w { display: block; color: var(--fg); }
+h1 .b { display: block; color: var(--accent); }
+.sub { margin: 3.2vh 0 0; font-size: max(calc(1.5 * var(--u)), 10px); line-height: 1.38; color: var(--fg); font-weight: 400; max-width: 26ch; }
+
+.steps { display: flex; gap: .5rem; margin: 3.4vh 0 0; padding: 0; list-style: none; counter-reset: st; }
+.steps li { counter-increment: st; display: flex; align-items: center; gap: .55em;
+  font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 600; letter-spacing: .04em; color: var(--fg2);
+  padding: .62em 1.05em; border: 1.5px solid var(--line); border-radius: 999px;
+  transition: color .35s, border-color .35s, background-color .35s; }
+.steps li::before { content: counter(st); font-size: .8em; font-weight: 700; width: 1.5em; height: 1.5em; border-radius: 50%;
+  display: grid; place-items: center; background: var(--line); color: var(--fg); }
+.steps li.on { color: var(--ink); background: var(--fg); border-color: var(--fg); }
+.steps li.on::before { background: var(--ink); color: var(--fg); }
+.steps li.on.report { background: var(--accent); border-color: var(--accent); }
+
+.meta { margin-top: 4.5vh; padding-top: 3vh; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 3.2vw; row-gap: 2.4vh; }
+.meta div { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--label); }
+.meta b { display: block; margin-top: .45em; font-size: max(calc(1.25 * var(--u)), 8px); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fg); }
+.meta .team { grid-column: 1 / -1; }
+.meta .team b { font-size: max(calc(1.5 * var(--u)), 10px); }
+
+/* labels that float in the scene: a speech bubble from the robot, a tag on the victim */
+.bubble, .tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0;
+  transition: opacity .25s ease, scale .45s cubic-bezier(.2, 1.5, .4, 1); scale: .7; transform-origin: 18% 100%; }
+.bubble.show, .tag.show { opacity: 1; scale: 1; }
+.bubble { translate: -18% calc(-100% - 18px); background: var(--fg); color: var(--ink);
+  font: 700 max(calc(1.5 * var(--u)), 10px)/1.15 var(--body); padding: .7em 1.05em; border-radius: 1.1em;
+  box-shadow: 0 14px 40px rgba(0,0,0,.45); white-space: nowrap; }
+.bubble::after { content: ""; position: absolute; left: 14%; bottom: -12px; border: 13px solid transparent; border-bottom: 0;
+  border-top-color: var(--fg); border-left-width: 4px; border-right-width: 16px; }
+.tag { translate: -50% calc(-100% - 14px); transform-origin: 50% 100%; background: var(--accent); color: var(--ink);
+  padding: .55em .95em; border-radius: .7em; box-shadow: 0 10px 30px rgba(0,0,0,.4); white-space: nowrap; text-align: center; }
+.tag b { display: block; font: 700 max(calc(1.1 * var(--u)), 8px)/1.2 var(--body); }
+.tag span { display: block; font: 600 max(calc(0.95 * var(--u)), 8px)/1.3 var(--body); opacity: .8; }
+.tag::after { content: ""; position: absolute; left: 50%; bottom: -9px; translate: -50% 0; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--accent); }
+
+.keys { position: fixed; top: max(3vh, env(safe-area-inset-top)); right: max(2.5vw, env(safe-area-inset-right)); display: flex; gap: .5rem; }
+.keys button { background: rgba(7,11,17,.55); color: var(--fg2); border: 1px solid var(--line); border-radius: 999px;
+  font: 600 12px var(--body); letter-spacing: .04em; padding: .55em 1em; cursor: pointer; }
+.keys button:hover, .keys button:focus-visible { color: var(--fg); border-color: var(--fg); outline: none; }
+.keys kbd { font: 700 11px var(--body); color: var(--fg); margin-right: .45em; }
+.loading { position: fixed; right: 18vw; top: 50%; font: 600 14px var(--body); color: var(--fg2); }
+
+@media (orientation: portrait) {
+  body { background: radial-gradient(ellipse 120% 60% at 50% 26%, #17283c 0%, #0c1520 50%, var(--bg) 100%); }
+  .scrim { background: linear-gradient(0deg, rgba(7,11,17,.98) 0%, rgba(7,11,17,.9) 40%, rgba(7,11,17,0) 60%); }
+  .title { top: auto; width: 100%; padding: 0 max(18px, env(safe-area-inset-right)) max(3.5vh, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .kicker { margin-bottom: 1.6vh; font-size: 12px; }
+  h1 { font-size: max(calc(15 * var(--u)), 24px); }
+  .sub { margin-top: 1.8vh; font-size: 16px; }
+  .steps { margin-top: 2vh; } .steps li { font-size: 12px; padding: .5em .85em; }
+  .meta { margin-top: 2.4vh; padding-top: 1.8vh; row-gap: 1.4vh; column-gap: 7vw; }
+  .meta div { font-size: 10px; } .meta b { font-size: 14px; } .meta .team b { font-size: 15px; }
+  .bubble { font-size: 16px; } .tag b { font-size: 13px; } .tag span { font-size: 11px; }
+  .keys { top: auto; bottom: max(3vh, env(safe-area-inset-bottom)); right: max(18px, env(safe-area-inset-right)); }
+  #fs, #rp { display: none; }
+  #nx { font-size: 13px; padding: .7em 1.1em; background: var(--fg); color: var(--ink); border-color: var(--fg); }
+  #nx kbd { color: var(--ink); }
+  .loading { right: auto; left: 50%; top: 28%; translate: -50% 0; }
+}
+/* start page, minimal: kicker · name · one line · team */
+.steps, .meta, #tag { display: none !important; }
+.team { margin: 5vh 0 0; padding-top: 2.4vh; border-top: 1px solid var(--line); font-size: max(calc(1.25 * var(--u)), 8px); font-weight: 500; color: var(--fg2); letter-spacing: .01em; white-space: nowrap; width: max-content; }
+@media (orientation: portrait) { .team { white-space: normal; width: auto; } }
+.ask { margin: 3.4vh 0 0; font: 700 max(calc(2.6 * var(--u)), 14px)/1.1 var(--body); color: var(--fg); }
+.sub { color: var(--fg2) !important; max-width: none !important; white-space: nowrap; }
+@media (orientation: portrait) { .sub { white-space: normal; } }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="The Go2 robot dog, next to the person it reported, turns and waves to the judges"></canvas>
+<div class="scrim"></div>
+<p class="loading" id="loading">Loading robot…</p>
+
+<header class="title">
+  <p class="kicker">Wolf Brigade · 2026 IEEE SMC · <span class="ph">Phase 2</span></p>
+  <h1><span class="w">Thank</span><span class="b">you</span></h1>
+  <p class="ask">Any questions?</p>
+  <p class="team">Utkrisht Jain&nbsp;&nbsp;·&nbsp;&nbsp;Gabriel Twigg-Ho&nbsp;&nbsp;·&nbsp;&nbsp;Mohammed Ibrahim Faheem</p>
+  <ol class="steps" aria-hidden="true"><li id="s-search" class="on">Search</li><li id="s-reach">Reach</li><li id="s-report" class="report">Report</li></ol>
+</header>
+
+<div class="tag" id="tag" aria-live="polite"><b>Victim reported</b><span>sat within 1.0 m</span></div>
+<div class="bubble" id="bubble" aria-live="polite">Questions?</div>
+<div class="keys"><button id="fs" type="button"><kbd>F</kbd>Full screen</button><button id="rp" type="button"><kbd>R</kbd>Replay</button><button id="nx" type="button"><kbd>←</kbd>Back</button></div>
+
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/BufferGeometryUtils.js';
+
+// ---------- renderer / scene (everything inside `world` is ROS Z-up, metres) ----------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2.0e6 / (innerWidth * innerHeight))));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(new THREE.Color('#0e1826'), 5, 12);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);   // Z-up -> Y-up
+const track = new THREE.Group(); world.add(track);                                     // scrolls under the robot
+
+scene.add(new THREE.HemisphereLight('#dbe7f5', '#0a1220', 1.15));
+const key = new THREE.DirectionalLight('#fff4e8', 2.6); key.position.set(2.5, 4.5, 2.0); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.5, far: 12 });
+key.shadow.bias = -0.0004; key.shadow.radius = 4; scene.add(key);
+const rim = new THREE.DirectionalLight('#5fd4ff', 1.1); rim.position.set(-3, 1.6, -2.5); scene.add(rim);
+const warm = new THREE.PointLight('#ff7b1c', 0, 3.5, 1.6); world.add(warm);
+
+// floor: shadow catcher + scrolling grid
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.45 }));
+floor.receiveShadow = true; world.add(floor);
+const grid = new THREE.GridHelper(40, 80, '#1d3147', '#13202f'); grid.rotation.x = Math.PI / 2; grid.position.z = 0.001;
+grid.material.transparent = true; grid.material.opacity = 0.9; world.add(grid);
+
+// soft stage light on the floor around the robot
+{ const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128); rg.addColorStop(0, 'rgba(120,190,255,0.30)'); rg.addColorStop(0.5, 'rgba(70,130,200,0.10)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+  const spot = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spot.position.z = 0.002; world.add(spot); }
+
+// ---------- Go2 model (unitree go2_description meshes, BSD-3, decimated) ----------
+const [meta, bin] = await Promise.all([
+  fetch('../model/go2.json').then(r => r.json()),
+  fetch('../model/go2.bin').then(r => r.arrayBuffer())]);
+const MATS = {};
+function matFor(c) {
+  const k = c.join(',');
+  if (!MATS[k]) {
+    const dark = c[0] < 0.1, white = c[0] > 0.85;
+    MATS[k] = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(...(white ? [0.86, 0.89, 0.9] : dark ? [0.025, 0.027, 0.03] : [0.5, 0.53, 0.6])),
+      roughness: dark ? 0.55 : 0.42, metalness: dark ? 0.35 : 0.12 });
+  }
+  return MATS[k];
+}
+const GEOM = {};
+function part(name) {
+  if (!GEOM[name]) GEOM[name] = meta.meshes[name].map(g => {
+    const q = new Uint16Array(bin, g.voff, g.nv * 3), pos = new Float32Array(g.nv * 3);
+    for (let i = 0; i < g.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = g.lo[k] + q[i * 3 + k] * g.sc[k];
+    const idx = g.i32 ? new Uint32Array(bin, g.ioff, g.ni) : new Uint16Array(bin, g.ioff, g.ni);
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo = toCreasedNormals(geo, 0.6);
+    return [geo, matFor(g.color)];
+  });
+  const grp = new THREE.Group();
+  for (const [geo, mat] of GEOM[name]) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; grp.add(m); }
+  return grp;
+}
+const L = 0.213, FOOT_R = 0.022, HIP_X = 0.1934, HIP_Y = 0.0465, THIGH_Y = 0.0955;
+const robot = new THREE.Group(); world.add(robot);
+robot.add(part('base'));
+const LEGS = {};
+const HIP_RPY = { FL: [0, 0], FR: [Math.PI, 0], RL: [0, Math.PI], RR: [Math.PI, Math.PI] };
+for (const [n, sx, sy] of [['FL', 1, 1], ['FR', 1, -1], ['RL', -1, 1], ['RR', -1, -1]]) {
+  const hip = new THREE.Group(); hip.position.set(sx * HIP_X, sy * HIP_Y, 0); robot.add(hip);
+  const hv = part('hip'); hv.rotation.set(HIP_RPY[n][0], HIP_RPY[n][1], 0, 'ZYX'); hip.add(hv);
+  const thigh = new THREE.Group(); thigh.position.set(0, sy * THIGH_Y, 0); hip.add(thigh);
+  thigh.add(part(sy > 0 ? 'thigh' : 'thigh_mirror'));
+  const calf = new THREE.Group(); calf.position.set(0, 0, -L); thigh.add(calf);
+  calf.add(part(sy > 0 ? 'calf' : 'calf_mirror'));
+  const foot = new THREE.Group(); foot.position.set(0, 0, -L); calf.add(foot); foot.add(part('foot'));
+  LEGS[n] = { sx, sy, hip, thigh, calf };
+}
+document.getElementById('loading').remove();
+
+// two-link leg IK in the thigh joint's sagittal plane (URDF: +angle about y swings the foot back)
+function legIK(leg, px, pz) {
+  const d = Math.min(Math.max(Math.hypot(px, pz), 0.09), 2 * L - 1e-4);
+  const c = -Math.acos(THREE.MathUtils.clamp((d * d - 2 * L * L) / (2 * L * L), -1, 1));
+  leg.thigh.rotation.y = Math.atan2(-px, -pz) - c / 2; leg.calf.rotation.y = c;
+}
+
+// ---------- maze walls along the track ----------
+const WALL_H = 0.42, CORR = 1.65;
+const wallMat = new THREE.MeshStandardMaterial({ color: '#35506b', transparent: true, opacity: 0.28, roughness: 0.9, depthWrite: false });
+const edgeMat = new THREE.LineBasicMaterial({ color: '#4a6d8f', transparent: true, opacity: 0.55 });
+const walls = []; let wallX = -8;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function addWall(x0, x1, y) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.04, WALL_H), wallMat);
+  m.position.set((x0 + x1) / 2, y, WALL_H / 2); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat)); track.add(m); walls.push({ x0, x1, y, m, face: y > 0 ? y - 0.02 : y + 0.02 });
+}
+function extendWalls(upTo) {
+  while (wallX < upTo) {
+    for (const side of [1, -1]) if (Math.random() < 0.82) { const a = wallX + rnd(0, 0.4); addWall(a, a + rnd(0.9, 2.0), side * CORR); }
+    if (Math.random() < 0.35) { const y = Math.random() < 0.5 ? 1 : -1; const x = wallX + rnd(0.6, 1.6);   // side room
+      addWall(x, x + 0.04, y * (CORR + 0.6)); }
+    wallX += rnd(1.6, 2.3);
+  }
+}
+
+// ---------- lidar point cloud (ring buffer, fades with age) ----------
+const NPTS = 26000, LIFE = 7.0;
+const pPos = new Float32Array(NPTS * 3), pCol = new Float32Array(NPTS * 3), pBirth = new Float32Array(NPTS).fill(-99);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+pGeo.setAttribute('birth', new THREE.BufferAttribute(pBirth, 1));
+const pMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uLife: { value: LIFE }, uScale: { value: 1 } },
+  vertexShader: `attribute float birth; attribute vec3 color; varying vec3 vC; varying float vA; uniform float uTime, uLife, uScale;
+    void main(){ float age = uTime - birth; vA = clamp(1.0 - age / uLife, 0.0, 1.0) * smoothstep(0.0, 0.15, age);
+      vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = uScale * 0.0065 / -mv.z * (1.0 + 1.5 * smoothstep(0.25, 0.0, age)); }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main(){ vec2 q = gl_PointCoord - 0.5; if (dot(q,q) > 0.25) discard; gl_FragColor = vec4(vC, vA * 0.9); }`
+});
+const cloud = new THREE.Points(pGeo, pMat); cloud.frustumCulled = false; track.add(cloud);
+let pHead = 0;
+const cLow = new THREE.Color('#1aa6d6'), cHigh = new THREE.Color('#a8fff2'), cVict = new THREE.Color('#ff8a33'), tmpC = new THREE.Color();
+function addPoint(x, y, z, t, col) {
+  const i = pHead; pHead = (pHead + 1) % NPTS;
+  pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z; pBirth[i] = t;
+  const c = col || tmpC.copy(cLow).lerp(cHigh, Math.min(z / WALL_H, 1));
+  pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+}
+
+// ---------- victim: a person lying face down (Gazebo actor model, Apache-2.0) + the 1.0 m report zone ----------
+const [hmeta, hbin] = await Promise.all([
+  fetch('../model/human.json').then(r => r.json()),
+  fetch('../model/human.bin').then(r => r.arrayBuffer())]);
+const HUMAN = [], HPTS = [];
+for (const g of hmeta.meshes.human) {
+  const q = new Uint16Array(hbin, g.voff, g.nv * 3), pos = new Float32Array(g.nv * 3);
+  for (let i = 0; i < g.nv * 3; i++) pos[i] = g.lo[i % 3] + q[i] * g.sc[i % 3];
+  let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(hbin, g.ioff, g.ni), 1)); geo.computeVertexNormals();
+  const CLOTH = { 'sweater-green': '#7d8ea3', 'jeans-blue': '#2f3743' };
+  const col = CLOTH[g.mat] ? new THREE.Color(CLOTH[g.mat]) : new THREE.Color().setRGB(...g.color, THREE.SRGBColorSpace);
+  HUMAN.push(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })));
+  if (!g.mat.startsWith('eyes')) for (let i = 0; i < g.nv; i++) HPTS.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+}
+function makeVictim() {
+  const g = new THREE.Group();
+  const body = new THREE.Group(); body.scale.y = -1; g.add(body);     // mirrored: the outstretched arm points away from the robot
+  for (const m of HUMAN) { const c = m.clone(); c.castShadow = true; body.add(c); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.0, 96), new THREE.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0.0, depthWrite: false }));
+  ring.position.z = 0.004; g.add(ring); g.userData.ring = ring;
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.96, 1.0, 96), new THREE.MeshBasicMaterial({ color: '#ff7b1c', transparent: true, opacity: 0, depthWrite: false }));
+  pulse.position.z = 0.005; g.add(pulse); g.userData.pulse = pulse;
+  track.add(g); return g;
+}
+const victims = [];
+
+// ---------- timeline (plays once): search, reach, report (sit), stand, turn to the judges, wave ----------
+const V = 0.42, T_STOP = 3.5, CAMF = -0.95;              // CAMF: where the camera ends up; the robot turns to face it
+const ss = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const speed = t => t < 2.9 ? V : t < T_STOP ? V * (1 - ss(2.9, T_STOP, t)) : 0;
+const SC = new Float32Array(T_STOP * 100 + 2); for (let i = 1; i < SC.length; i++) SC[i] = SC[i - 1] + speed((i - 0.5) / 100) / 100;
+const distAt = t => SC[Math.min(Math.round(t * 100), SC.length - 1)];
+const STOP_S = SC[SC.length - 1];
+const sitBlend = t => t < 3.7 ? 0 : t < 4.6 ? ss(3.7, 4.6, t) : t < 5.9 ? 1 : 1 - ss(5.9, 6.8, t);
+const yawAt = t => CAMF * ss(6.8, 8.0, t);
+const turning = t => t > 6.7 && t < 8.1;
+function waveW(t) { if (t < 8.2) return 0; const u = (t - 8.2) % 7; return ss(0, 0.6, u) * (1 - ss(3.4, 4.0, u)); }
+const STAND = { h: 0.32, pitch: 0, fx: HIP_X, rx: -HIP_X };
+const SIT = { h: 0.235, pitch: -0.72, fx: 0.15, rx: -0.085 };
+
+// ---------- loop ----------
+const steps = { search: document.getElementById('s-search'), reach: document.getElementById('s-reach'), report: document.getElementById('s-report') };
+const bubble = document.getElementById('bubble'), tag = document.getElementById('tag'), P2 = new THREE.Vector3();
+function pin(el, obj, x, y, z, on) {     // keep a label over a point of the 3D scene
+  P2.set(x, y, z); obj.localToWorld(P2); P2.project(camera);
+  el.style.left = ((P2.x + 1) / 2 * innerWidth).toFixed(1) + 'px'; el.style.top = ((1 - P2.y) / 2 * innerHeight).toFixed(1) + 'px';
+  el.classList.toggle('show', on);
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Q = new URLSearchParams(location.search);
+const QA = Q.has('a') ? parseFloat(Q.get('a')) : null;
+const SPEED = 1.2, START = 6.2 / 1.2;   // thanks: start where it stands up beside the reported person, then turns and waves   // a touch quicker than real time, still natural (1.6 looked rushed)
+let s = 0, last = performance.now() / 1000, T0 = last - (Q.has('t') ? parseFloat(Q.get('t')) : START), gaitPh = 0, amp = 1;   // always plays from the start
+const tmpV = new THREE.Vector3(), inv = new THREE.Matrix4();
+extendWalls(14);
+const vic = makeVictim(); vic.position.set(STOP_S - 0.3, 0.95, 0);
+const lerp = THREE.MathUtils.lerp;
+
+function frame(nowMs) {
+  const now = nowMs / 1000, dt = Math.min(now - last, 0.05) * SPEED; last = now;
+  const t = Math.max(0, now - T0) * SPEED;   // the whole story runs SPEED x faster (user: intro faster)
+  const v = speed(t); s = distAt(t);
+  track.position.x = -s;
+  grid.position.x = -(s % 0.5);
+  extendWalls(s + 12);
+  while (walls.length && walls[0].x1 < s - 7) { const w = walls.shift(); track.remove(w.m); w.m.geometry.dispose(); }
+
+  // body pose: trot, sit, turn, wave
+  amp += ((v > 0.02 || turning(t) ? 1 : 0) - amp) * Math.min(1, dt * 4);
+  gaitPh = (gaitPh + dt * 2.1) % 1;
+  const stride = v * (0.5 / 2.1);
+  const b = sitBlend(t), w = waveW(t), yaw = yawAt(t);
+  const wob = Math.sin(t * 2 * Math.PI * 1.6);
+  const h = lerp(STAND.h, SIT.h, b) + 0.006 * amp * Math.cos(gaitPh * 4 * Math.PI) + 0.01 * w;
+  const pitch = lerp(STAND.pitch, SIT.pitch, b) + 0.006 * amp * Math.sin(gaitPh * 2 * Math.PI) - w * (0.2 + 0.03 * wob);
+  const roll = 0.012 * amp * Math.sin(gaitPh * 2 * Math.PI) - 0.09 * w;
+  robot.position.set(0, 0, h); robot.rotation.set(roll, pitch, yaw, 'ZYX');
+  robot.updateMatrix(); inv.copy(robot.matrix).invert();
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  for (const [name, leg] of Object.entries(LEGS)) {
+    const pair = (name === 'FL' || name === 'RR') ? 0 : 0.5, p = (gaitPh + pair) % 1;
+    let dx, lift;
+    if (p < 0.5) { dx = stride * (0.5 - p / 0.5); lift = 0; }
+    else { const u = (p - 0.5) / 0.5; dx = stride * (-0.5 + (1 - Math.cos(Math.PI * u)) / 2); lift = 0.065 * amp * Math.sin(Math.PI * u); }
+    const nomX = (leg.sx > 0 ? lerp(STAND.fx, SIT.fx, b) : lerp(STAND.rx, SIT.rx, b)) + w * (leg.sx > 0 ? 0.05 : 0.03);
+    const fx = nomX + dx, fy = leg.sy * (HIP_Y + THIGH_Y) + (leg.sy > 0 ? 0.02 : 0) * w;
+    tmpV.set(fx * cy - fy * sy, fx * sy + fy * cy, FOOT_R + lift).applyMatrix4(inv);   // foot target in the body frame
+    legIK(leg, tmpV.x - leg.sx * HIP_X, tmpV.z);
+    leg.hip.rotation.x = 0;
+  }
+  if (w > 0) {                                              // Go2 "hello": front right paw up, waving at the judges
+    const L = LEGS.FR;
+    L.hip.rotation.x = -0.28 * w;
+    L.thigh.rotation.y = lerp(L.thigh.rotation.y, -1.3 + 0.06 * wob, w);
+    L.calf.rotation.y = lerp(L.calf.rotation.y, -1.05 + 0.5 * wob, w);
+  }
+
+  // lidar: points on walls, floor and the victim within range of the head
+  const rate = reduce ? 0.5 : 1;
+  const near = walls.filter(w => w.x1 > s - 3.5 && w.x0 < s + 4.5);
+  for (let k = 0; near.length && k < 70 * rate; k++) {
+    const w = near[(Math.random() * near.length) | 0];
+    addPoint(rnd(Math.max(w.x0, s - 3.5), Math.min(w.x1, s + 4.5)), w.face, Math.random() ** 0.8 * WALL_H, t);
+  }
+  for (let k = 0; k < 30 * rate; k++) { const r = rnd(0.45, 3.2), a = rnd(0, 2 * Math.PI), y = r * Math.sin(a);
+    if (Math.abs(y) < CORR - 0.03) addPoint(s + r * Math.cos(a), y, 0.003, t, tmpC.copy(cLow).multiplyScalar(0.55)); }
+  const vdx = vic.position.x - s;
+  if (vdx < 3.4 && vdx > -2.5) for (let k = 0; k < 22; k++) {
+    const j = 3 * ((Math.random() * HPTS.length / 3) | 0);
+    addPoint(vic.position.x + HPTS[j], vic.position.y - HPTS[j + 1], HPTS[j + 2] + 0.004, t, cVict);
+  }
+  pGeo.attributes.position.needsUpdate = pGeo.attributes.color.needsUpdate = pGeo.attributes.birth.needsUpdate = true;
+  pMat.uniforms.uTime.value = t;
+
+  // report: 1.0 m ring + pulse while sitting; the ring stays lit once reported
+  const rep = ss(4.3, 4.7, t) * (1 - ss(5.8, 6.3, t));
+  vic.userData.ring.material.opacity = 0.25 + 0.6 * ss(2.2, 3.5, t);
+  const pu = t > 4.4 && t < 6.2 ? ((t - 4.4) % 0.9) / 0.9 : -1;
+  vic.userData.pulse.scale.setScalar(pu < 0 ? 0.001 : 0.25 + pu * 0.9);
+  vic.userData.pulse.material.opacity = pu < 0 ? 0 : 0.8 * (1 - pu);
+  warm.position.set(vdx, 0.7, 0.5); warm.intensity = 0.5 * rep;
+
+  // captions follow the story
+  const phase = t < 2.3 ? 'search' : t < 3.7 ? 'reach' : t < 6.8 ? 'report' : 'done';
+  for (const [k, el] of Object.entries(steps)) el.classList.toggle('on', k === phase || phase === 'done');
+
+  // camera: side view while it searches and reports, then swings in front so the robot looks at the audience
+  const portrait = innerHeight > innerWidth, k = QA !== null ? 0 : ss(6.6, 8.4, t);
+  const angSide = QA !== null ? QA : (reduce ? -1.25 : -1.25 + 0.3 * Math.sin(t * 0.13));
+  const ang = lerp(angSide, CAMF + 0.06 * Math.sin(t * 0.25), k);
+  const R = lerp(portrait ? 3.3 : 2.7, portrait ? 2.9 : 2.15, k);
+  tmpV.set(Math.cos(ang) * R, Math.sin(ang) * R, lerp(portrait ? 1.5 : 1.3, portrait ? 0.95 : 0.72, k));
+  camera.position.copy(world.localToWorld(tmpV.clone()));
+  camera.lookAt(world.localToWorld(tmpV.set(lerp(0.05, 0, k), lerp(0.3, 0.1, k), lerp(0.18, 0.3, k))));
+  key.target.position.copy(world.localToWorld(tmpV.set(0, 0, 0))); key.target.updateMatrixWorld();
+  robot.updateMatrixWorld(); vic.updateMatrixWorld();
+  pin(tag, vic, 0, 0, 0.42, rep > 0.5);
+  pin(bubble, robot, 0.3, 0, 0.16, w > 0.25);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (h > w) camera.setViewOffset(w, h, 0, h * 0.2, w, h);       // portrait: robot in the upper part
+  else camera.setViewOffset(w, h, -w * 0.17, 0, w, h);          // landscape: robot right of the title
+  camera.updateProjectionMatrix();
+  pMat.uniforms.uScale.value = h * renderer.getPixelRatio() / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+}
+addEventListener('resize', resize); resize();
+requestAnimationFrame(frame);
+addEventListener('pageshow', e => { if (e.persisted) { last = performance.now() / 1000; T0 = last - START; } });   // back to this page: play again from the start
+
+// full screen for presenting
+const goFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
+document.getElementById('fs').addEventListener('click', goFs);
+const back = () => { location.href = '../mission-plan/index.html#end'; };   // the last slide: only back
+addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') goFs(); if (e.key === 'r' || e.key === 'R') location.reload();
+  if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(e.key)) { e.preventDefault(); back(); } });
+document.getElementById('nx').addEventListener('click', back);
+canvas.addEventListener('dblclick', () => location.reload());   // play it again
+document.getElementById('rp').addEventListener('click', () => location.reload());
+window.go2ReplayStage?.((_step, _action, elapsed) => {
+  T0 = performance.now() / 1000 - START - elapsed;
+});
+</script>
+</body>
+</html>

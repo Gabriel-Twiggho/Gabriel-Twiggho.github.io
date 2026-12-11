@@ -60,7 +60,15 @@
     <link rel="stylesheet" href="css/base.css?v=20260810-2">
     <link rel="stylesheet" href="css/home.css?v=20260904-1">
     <link rel="stylesheet" href="css/projects.css?v=20260810-2">
-    <link rel="stylesheet" href="css/project-themes.css?v=20261206-1">
+    <link rel="stylesheet" href="css/project-themes.css?v=20261211-5">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./go2-sar-presentation/lib/three.module.js",
+            "three/addons/": "./go2-sar-presentation/lib/"
+        }
+    }
+    </script>
 </head>
 <body>
     <nav>
@@ -78,6 +86,7 @@
                         <li><a href="#portable-vacuum-chamber" data-page="portable-vacuum-chamber" id="nav-portable-vacuum-chamber">Vacuum Chamber</a></li>
                         <li><a href="#thermal-vacuum-control" data-page="thermal-vacuum-control" id="nav-thermal-vacuum-control">TVAC Control</a></li>
                         <li><a href="#search-and-rescue" data-page="search-and-rescue" id="nav-search-and-rescue">SAR Rovers</a></li>
+                        <li><a href="#go2-sar-phase-2" data-page="go2-sar-phase-2" id="nav-go2-sar-phase-2">Go2 Search &amp; Rescue</a></li>
                         <li><a href="#pid-processor-hackathon" data-page="pid-processor-hackathon" id="nav-pid-processor-hackathon">MCU Hackathon</a></li>
                     </ul>
                 </li>
@@ -209,6 +218,17 @@
                                 <h3>Autonomous Search &amp; Rescue Rovers</h3>
                                 <p class="card-problem"><strong>Problem:</strong> Turn a generated rescue map and victim coordinates into reliable autonomous behaviour for two rovers in cluttered indoor environments.</p>
                                 <p class="card-solution"><strong>Solution:</strong> Built and calibrated the rover autonomy stack across motion control, local mapping, path planning, victim handling and multi-robot coordination.</p>
+                                <span class="card-link">View Project →</span>
+                            </div>
+                        </a>
+                        <a class="project-card" href="#go2-sar-phase-2" onclick="showPage('go2-sar-phase-2'); return false;">
+                            <div class="card-media">
+                                <img src="Pictures/go2-sar/competition-arena.webp" alt="Unitree Go2 inside a walled competition arena" loading="lazy" decoding="async">
+                            </div>
+                            <div class="card-content">
+                                <h3>Go2 Search &amp; Rescue</h3>
+                                <p class="card-problem"><strong>Problem:</strong> Find and check suspected victim locations in an unfamiliar arena.</p>
+                                <p class="card-solution"><strong>Solution:</strong> Use drone footage to build a map and estimate victim locations for an autonomous quadruped.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
                         </a>
@@ -1953,6 +1973,192 @@
             </footer>
         </section>
 
+        <section id="go2-sar-phase-2" class="page project-page project-page--light" aria-labelledby="go2-title">
+            <div class="go2-content">
+                <div class="go2-opening">
+                    <header class="go2-header project-header" id="go2-overview">
+                        <div>
+                            <p class="project-kicker"><strong>1st place</strong> in the international <a href="https://www.ieeesmc.org/2026-sar-competition/">2026 IEEE SMCS Search &amp; Rescue Competition <span aria-hidden="true">↗</span></a> · <strong>A$20,000 prize</strong></p>
+                            <h1 class="project-title" id="go2-title">Go2 Search &amp; Rescue</h1>
+                        </div>
+                    </header>
+
+                    <div class="go2-hero">
+                        <figure class="go2-hero-video">
+                            <video controls loop muted playsinline preload="none" poster="Pictures/go2-sar/competition-day-poster.jpg" data-page-video data-respect-reduced-motion aria-label="Go2 search and rescue competition footage">
+                                <source src="videos/go2-competition-day-silent.mp4" type="video/mp4">
+                                <a href="videos/go2-competition-day-silent.mp4">Download the competition footage</a>
+                            </video>
+                        </figure>
+                    </div>
+                </div>
+
+                <div class="go2-problem">
+                    <p>For the IEEE Search &amp; Rescue competition, my team had to get a Unitree Go2 to find simulated victims in an unfamiliar arena using drone footage. We had five hours of testing on the robot across two practice days before the final run on the third day. We processed the footage to build a rough map and estimate where the victims were, then sent the map and coordinates to the Go2. The robot itself ran on ROS 2, using Nav2 to navigate and YOLO26 to identify victims with its camera.</p>
+                    <p>Nav2 used a global costmap and Smac 2D (A* on a weighted costmap) to plan routes, plus a local costmap and an omnidirectional MPPI controller to follow them and avoid obstacles. We kept a separate exploration map that recorded which parts of the arena the RGB-D camera had already seen. Since YOLO26 needed a view of a victim to detect it, the Go2 used that coverage to choose positions and headings that would bring unseen areas into view. Below we have an animation of essentially how the solution works.</p>
+                </div>
+
+                <section class="go2-section go2-handoff" id="go2-workflow" aria-label="Drone-to-Go2 handoff">
+                    <div class="go2-workflow">
+                        <div class="go2-drone-card">
+                            <p class="go2-workflow-label">Actual drone footage from a test map</p>
+                            <div class="go2-workflow-view go2-drone">
+                                <video controls loop muted playsinline preload="none" poster="Pictures/go2-sar/practice-drone-trimmed-poster.jpg" aria-label="Practice Map 1 drone flyover" data-seekable-video>
+                                    <source src="videos/go2-drone-flyover-trimmed.mp4" type="video/mp4">
+                                    <a href="videos/go2-drone-flyover-trimmed.mp4">Download the drone footage</a>
+                                </video>
+                            </div>
+                        </div>
+                        <p class="go2-workflow-caption go2-drone-caption">From the drone footage, we construct a rough map and estimate victim XY coordinates.</p>
+                        <div class="go2-transfer">
+                            <p class="go2-workflow-label">Send map and XY coordinates to the Go2.</p>
+                            <svg class="go2-arrow" viewBox="0 0 200 40" fill="none" aria-hidden="true">
+                                <path class="go2-arrow-line" d="M4 25C65 7 129 37 191 18"></path>
+                                <path class="go2-arrow-dots" d="M4 25C65 7 129 37 191 18" pathLength="100"></path>
+                                <path class="go2-arrow-tip" d="m182 13 10 5-6 9"></path>
+                            </svg>
+                        </div>
+                        <div class="go2-workflow-view go2-model" role="img" aria-label="Animated 3D model of the Unitree Go2 robot dog">
+                            <canvas data-go2-model aria-hidden="true"></canvas>
+                        </div>
+                        <p class="go2-workflow-caption go2-model-caption">The Go2 carries an NVIDIA Jetson AGX Orin for onboard computing and an added Intel RealSense D435i RGB-D camera alongside its built-in sensors.</p>
+                    </div>
+                </section>
+
+                <section class="go2-section" id="go2-presentation" aria-labelledby="go2-presentation-title">
+                    <div class="go2-section-header">
+                        <h2 id="go2-presentation-title">Competition presentation</h2>
+                    </div>
+                    <p class="go2-presentation-note">This is the presentation we shared with the judges. The audio and video are from a practice run, so it’s not a perfect run XD.</p>
+                    <div class="go2-replay" data-go2-replay>
+                        <div class="go2-presentation" data-go2-replay-stage>
+                            <iframe src="go2-sar-presentation/index.html?replay=1" title="Wolf Brigade competition presentation" tabindex="-1" loading="lazy"></iframe>
+                            <div class="go2-presenter-inset" id="go2-presenter-inset" tabindex="0" role="group"
+                                 aria-label="Presenter video" aria-describedby="go2-presenter-instructions">
+                                <video muted playsinline disablepictureinpicture preload="metadata" tabindex="-1" aria-hidden="true"
+                                       poster="go2-sar-presentation/presenters-poster.jpg" data-replay-src="go2-sar-presentation/presenters.mp4"></video>
+                                <span class="go2-presenter-move" aria-hidden="true">✥</span>
+                            </div>
+                            <span class="go2-visually-hidden" id="go2-presenter-instructions">Drag or use the arrow keys to move the video. Press Home to return it to the bottom right.</span>
+                        </div>
+                        <audio id="go2-voiceover" preload="metadata" data-replay-src="go2-sar-presentation/voiceover.m4a" hidden></audio>
+                        <div class="go2-replay-controls" role="group" aria-label="Narrated presentation controls">
+                            <button type="button" data-go2-replay-play disabled>Play</button>
+                            <div class="go2-replay-progress">
+                                <input type="range" min="0" max="1" step="0.1" value="0" aria-label="Presentation position" data-go2-replay-seek disabled>
+                                <span aria-hidden="true" data-go2-replay-time>0:00 / 12:00</span>
+                            </div>
+                            <div class="go2-replay-actions">
+                                <button type="button" data-go2-replay-mute>Mute</button>
+                                <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Narration volume" data-go2-replay-volume>
+                                <button type="button" data-go2-replay-presenters aria-controls="go2-presenter-inset" aria-pressed="true">Presenters</button>
+                                <details class="go2-replay-options">
+                                    <summary aria-label="Playback options" title="Playback options">⋮</summary>
+                                    <div class="go2-playback-menu" role="group" aria-label="Playback speed">
+                                        <p>Playback speed</p>
+                                        <button type="button" data-go2-rate="0.5" aria-pressed="false">0.5×</button>
+                                        <button type="button" data-go2-rate="0.75" aria-pressed="false">0.75×</button>
+                                        <button type="button" data-go2-rate="1" aria-pressed="true">Normal</button>
+                                        <button type="button" data-go2-rate="1.25" aria-pressed="false">1.25×</button>
+                                        <button type="button" data-go2-rate="1.5" aria-pressed="false">1.5×</button>
+                                        <button type="button" data-go2-rate="1.75" aria-pressed="false">1.75×</button>
+                                        <button type="button" data-go2-rate="2" aria-pressed="false">2×</button>
+                                    </div>
+                                </details>
+                                <button type="button" data-go2-replay-fullscreen hidden>Full screen</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="go2-presentation-links">
+                        <a class="go2-presentation-source" href="go2-sar-presentation/index.html" target="_blank" rel="noopener noreferrer">Open interactive presentation <span aria-hidden="true">↗</span></a>
+                        <a class="go2-presentation-source" href="https://github.com/Gabriel-Twiggho/go2-sar-phase-2/tree/presentation" target="_blank" rel="noopener noreferrer">Presentation source <span aria-hidden="true">↗</span></a>
+                    </div>
+                </section>
+
+                <section class="go2-section go2-gallery-section" aria-labelledby="go2-gallery-title">
+                    <div class="go2-section-header go2-gallery-header">
+                        <h2 id="go2-gallery-title">Behind the scenes</h2>
+                    </div>
+                    <div class="go2-gallery">
+                        <div class="go2-photo-strip" data-go2-direction="right" role="group" tabindex="0" aria-label="Competition setup photo strip">
+                            <div class="go2-photo-track">
+                                <div class="go2-photo-set">
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/judges-presentation-setup.jpg" alt="A Wolf Brigade presenter speaks beside the arena display while his teammates listen" data-lightbox-caption="Presenting to judges" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/venue-overview.jpg" alt="The view from the stands as teams prepare for a competition run" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/arena-work.jpg" alt="A teammate at the laptop station alongside the competition arena" data-lightbox-caption="Us testing our solution during practice day" width="825" height="1100" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/whiteboard.jpg" alt="Hand-drawn notes and diagrams on the project whiteboard" data-lightbox-caption="Us brainstorming our architecture and edge cases" width="1000" height="750" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/practice-corridor.jpg" alt="The temporary corridor used to test the Go2’s navigation" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/awards-audience.jpg" alt="The audience watching the competition awards in the lecture hall" width="1060" height="596" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/robot-overhead.jpg" alt="Looking down at the Go2 and its onboard electronics on the lab floor" data-lightbox-caption="Made a makeshift version of the Go2 to test our solution in our lab" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/test-maps.webp" alt="Arena maps on a lab display during testing" data-lightbox-caption="Testing our map extraction pipeline from the drone footage" width="640" height="480" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/team-lab.jpg" alt="A Wolf Brigade teammate with the Go2 in the lab" data-lightbox-caption="" width="720" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/planning-board.jpg" alt="A teammate standing beside the mission planning whiteboard" data-lightbox-caption="Planning out game plan for the competition days" width="540" height="720" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/arena-obstacle-view.jpg" alt="An angled view of barriers and obstacles in the competition arena" data-lightbox-caption="Testing our solution during training day" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/practice-map-layout.jpg" alt="A teammate stands in the makeshift practice course next to cardboard dividers" data-lightbox-caption="Making practice map for our makeshift go2," width="537" height="958" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/accepting-competition-award.jpg" alt="Wolf Brigade members walk up to accept their award as the audience watches" data-lightbox-caption="Filled with joy as we accept our reward" width="1400" height="788" loading="lazy" decoding="async"></figure>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="go2-photo-strip" data-go2-direction="left" role="group" tabindex="0" aria-label="Testing and awards photo strip">
+                            <div class="go2-photo-track">
+                                <div class="go2-photo-set">
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/judges-presentation-team.jpg" alt="Wolf Brigade teammates present beside the blue arena display" data-lightbox-caption="Presenting to Judges" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/hallway-test.jpg" alt="The Go2 on a hallway test run in the robotics lab" data-lightbox-caption="Testing our makeshift go2 in our lab" width="862" height="1150" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/team-awards.jpg" alt="Wolf Brigade with the competition organizers at the awards presentation" width="1400" height="788" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/go2-lab.webp" alt="The Go2 between temporary partitions during a lab test" width="960" height="720" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/competition-stage.jpg" alt="The competition arena during setup with a purple projection behind it" data-lightbox-caption="The competition arena during setup" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/competition-arena.webp" alt="The Go2 between the barriers in the competition arena" width="960" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/team-break.jpg" alt="A plate of pastries during the competition day" data-lightbox-caption="" width="795" height="1060" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/prize-table.jpg" alt="Wolf Brigade’s prize cheque and trophy on the table after the awards" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/competition-briefing.jpg" alt="Teams watching a briefing from the stands above the arena" data-lightbox-caption="Briefing before competition day" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/test-setup.jpg" alt="Preparing the temporary walls for a lab test" data-lightbox-caption="Testing Go2 on practice map" width="540" height="720" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/team-arena.jpg" alt="Wolf Brigade teammates working together at the competition arena" width="720" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/practice-map-adjustments.jpg" alt="A teammate crouches to adjust a cardboard divider in the practice course" data-lightbox-caption="Making practice map for our makeshift go2," width="537" height="957" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/watching-competition-run.jpg" alt="Wolf Brigade teammates watch the competition arena during the run" data-lightbox-caption="Stressed as we watch the actual comp run" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="go2-photo-strip" data-go2-direction="right" role="group" tabindex="0" aria-label="Team and equipment photo strip">
+                            <div class="go2-photo-track">
+                                <div class="go2-photo-set">
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/judges-presentation-audience.jpg" alt="A Wolf Brigade presenter addresses the seated judges across the arena workstation" data-lightbox-caption="Presenting to Judges" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/team-audience.jpg" alt="Wolf Brigade teammates in the audience at the competition" data-lightbox-caption="Wolf Brigade teammates in the audience at the competition award ceremony" width="1400" height="1050" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/robot-electronics.jpg" alt="The Go2’s onboard electronics mounted above its body" data-lightbox-caption="Made a makeshift version of the Go2 to test our solution in our lab" width="1000" height="750" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/trophy.jpg" alt="The team’s two-handled trophy" data-lightbox-caption="The team’s first prize trophy" width="675" height="900" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/go2-victim.webp" alt="The Go2 approaching a simulated victim in the arena" data-lightbox-caption="The Go2 approaching a victim in the competition arena" width="960" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/arena-from-stands.jpg" alt="A wide view of competition teams and laptops around the arena" data-lightbox-caption="Practicing our solution on training day" width="1060" height="795" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/early-lab-run.jpg" alt="The Go2 and its blue lights during an early lab run" data-lightbox-caption="Testing our solution at dynamic lighting levels" width="795" height="1060" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/route-sketch.jpg" alt="A hand-drawn planning sketch for the robot’s search route" data-lightbox-caption="Our simplified final architecture" width="795" height="1060" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/code-check.jpg" alt="A teammate working at a laptop in the robotics lab" width="540" height="720" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/lab-screens.jpg" alt="Laptop and monitor setup during development" width="720" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/prototype-night-test.jpg" alt="The Go2 during an evening test in the robotics lab" data-lightbox-caption="Testing go2 in dynamic lighting" width="540" height="720" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/trackside-check.jpg" alt="A Wolf Brigade teammate by the arena as other team members prepare for a run" width="720" height="540" loading="lazy" decoding="async"></figure>
+                                    <figure class="go2-photo"><img src="Pictures/go2-sar/celebrating-competition-award.jpg" alt="Wolf Brigade holds up the trophy and shows the prize cheque while organizers applaud" data-lightbox-caption="Filled with joy as we accept our reward" width="1400" height="788" loading="lazy" decoding="async"></figure>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="go2-contact-note">If you have any questions about the project, feel free to contact me &gt;‿&lt;</p>
+                    <footer class="go2-footer">
+                        <div>
+                            <h3>Wolf Brigade (our team)</h3>
+                            <ul class="go2-team" role="list">
+                                <li><a href="https://www.linkedin.com/in/gabriel-twigg-ho-96579b1b8/" target="_blank" rel="noopener noreferrer">Gabriel Twigg-Ho <span aria-hidden="true">↗</span></a></li>
+                                <li><a href="https://www.linkedin.com/in/mohammed-ibrahim-faheem/" target="_blank" rel="noopener noreferrer">Mohammed Ibrahim Faheem <span aria-hidden="true">↗</span></a></li>
+                                <li><a href="https://www.linkedin.com/in/kjainn/" target="_blank" rel="noopener noreferrer">Utkrisht Jain <span aria-hidden="true">↗</span></a></li>
+                            </ul>
+                        </div>
+                        <div class="go2-source-links">
+                            <a href="https://github.com/Gabriel-Twiggho/go2-sar-phase-2/tree/main" target="_blank" rel="noopener noreferrer">Project repository <span aria-hidden="true">↗</span></a>
+                            <a href="https://github.com/Gabriel-Twiggho/go2-sar-phase-2/tree/presentation" target="_blank" rel="noopener noreferrer">Presentation source <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </footer>
+                </section>
+            </div>
+            <footer class="project-footer" data-go2-contact-footer aria-label="Contact"></footer>
+        </section>
+
     </main>
 
     <dialog class="image-lightbox" id="image-lightbox" aria-label="Full-screen project image">
@@ -1963,6 +2169,9 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261206-1"></script>
+    <script src="js/main.js?v=20261211-3"></script>
+    <script src="js/go2-photos.js?v=20261211-2" defer></script>
+    <script src="js/go2-presentation-replay.js?v=20261211-1" defer></script>
+    <script src="js/go2-presentation-controls.js?v=20261211-2" defer></script>
 </body>
 </html>

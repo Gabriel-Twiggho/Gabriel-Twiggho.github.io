@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exploration map</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+:root { --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8; --red: #ff5f57; --green: #2ee6a6;
+  --line: rgba(245,245,247,.14); --display: "Archivo", "Arial Black", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+.head { position: fixed; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: 80vw; }
+.kicker { margin: 0 0 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.02; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+.sub { margin: 1.4vh 0 0; font-size: max(calc(1.25 * var(--u)), 8px); color: var(--fg2); max-width: 75vw; }
+
+.panel { position: fixed; left: 3vw; top: 27vh; width: 94vw; height: 58vh; border-radius: 22px; padding: 1.4vh 1vw; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); }
+.cvw { flex: 1; min-height: 0; position: relative; } .cvw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+.cap { margin-top: .6vh; font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label); }
+.clock { position: absolute; right: .8vw; top: .6vh; padding: .6vh .9vw; border-radius: 12px; background: rgba(7,11,17,.75); border: 1px solid var(--line);
+  font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); opacity: 0; transition: opacity .3s; }
+.clock b { color: var(--fg); font-variant-numeric: tabular-nums; } .clock em { font-style: normal; color: var(--accent); margin-left: .6em; }
+body.split .panel { width: 50vw; }
+
+/* side panels (one per split step) */
+.side { position: fixed; left: 55vw; top: 27vh; width: 42vw; height: 58vh; display: flex; flex-direction: column; gap: 1.3vh; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.side.on { opacity: 1; }
+.side .bth { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); }
+.side .bth small { font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label); margin-left: .6em; }
+.node { border-radius: 12px; padding: 1.1vh 1vw; font: 700 max(calc(1.25 * var(--u)), 8px) var(--body); color: var(--fg); background: rgba(245,245,247,.04); border: 1.5px solid var(--line); }
+.node em { font-style: normal; font-weight: 500; color: var(--fg2); margin-left: .5em; font-size: .85em; }
+.node i { font-style: normal; display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: .6em; border-radius: 50%; font-size: .8em; background: var(--line); color: var(--fg); }
+.node.c { border-color: rgba(34,199,232,.5); } .node.o { border-color: rgba(255,106,19,.6); } .node.r { border-color: rgba(255,95,87,.5); }
+.node.r b { color: #ff8a80; }
+.node.now { border-color: var(--accent); background: rgba(255,106,19,.14); box-shadow: 0 0 0 1px var(--accent); }
+.node.dim { opacity: .45; }
+.node.g { border-color: rgba(46,230,166,.45); background: rgba(46,230,166,.07); color: var(--green); }
+.formula { border-radius: 14px; padding: 1.6vh 1.2vw; background: rgba(255,106,19,.08); border: 1.5px solid rgba(255,106,19,.55);
+  font: 700 max(calc(1.5 * var(--u)), 10px)/1.35 var(--body); }
+.formula span { color: var(--accent); } .formula small { display: block; margin-top: .4vh; font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; }
+.facts .node { font-size: max(calc(1.1 * var(--u)), 8px); }
+.facts .node em { display: block; margin: .3vh 0 0; }
+.live { border-radius: 14px; padding: 1.4vh 1.2vw; background: rgba(7,11,17,.6); border: 1.5px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); gap: .6vw; }
+.live div { font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+.live b { display: block; margin-top: .3em; font: 800 max(calc(1.8 * var(--u)), 11px) var(--display); font-stretch: 112%; letter-spacing: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+.live .sc b { color: var(--accent); }
+
+.chipsbar { position: fixed; left: 3vw; right: 3vw; bottom: 5vh; display: grid; grid-template-columns: repeat(4, 1fr); gap: .8vw; }
+.chipsbar div { padding: 1.1vh .6vw; border-radius: 12px; text-align: center; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label);
+  background: rgba(245,245,247,.03); border: 1.5px solid var(--line); transition: all .35s; }
+.chipsbar div b { margin-right: .4em; color: var(--label); }
+.chipsbar div.done { color: var(--fg2); border-color: rgba(245,245,247,.25); }
+.chipsbar div.now { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.chipsbar div.now b { color: var(--ink); }
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+@media (orientation: portrait) { .head { width: auto; right: 18px; top: 2vh; }
+  .panel, body.split .panel { left: 4vw; width: 92vw; top: 22vh; height: 40vh; } .side { left: 4vw; top: 64vh; width: 92vw; height: 24vh; overflow: hidden; }
+  .chipsbar { grid-template-columns: repeat(3, 1fr); bottom: 9vh; } }
+
+body .panel { width: 50vw; }
+.side { opacity: 1; pointer-events: auto; }
+.side > div { display: none; flex-direction: column; gap: 1.3vh; }
+.side > div.on { display: flex; }
+.side > div.on { display: flex; height: 100%; }
+.meters.big { flex: 2; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; gap: 1.3vh; }
+.meters.big .meter { display: flex; flex-direction: column; justify-content: center; padding: 1.4vh 1.6vw; }
+.meters.big .meter div { font-size: max(calc(1.1 * var(--u)), 8px); }
+.meters.big .meter b { font-size: max(calc(5.4 * var(--u)), 26px); }
+.meters.big .meter .bar { height: 12px; }
+.meter.c { border-color: rgba(34,199,232,.45); }
+.stat.r { background: rgba(255,95,87,.08); border-color: rgba(255,95,87,.5); } .stat.r b { color: #ff8a80; min-width: 1.4em; } .stat.r div { font-size: max(calc(2.2 * var(--u)), 12px); }
+.maps { flex: 1; display: flex; flex-direction: column; gap: 1.3vh; }
+.mp { flex: 1; border-radius: 16px; padding: 1.4vh 1.6vw; display: flex; flex-direction: column; justify-content: center; background: rgba(7,11,17,.55); border: 1.5px solid var(--line); border-left: 6px solid var(--c); }
+.mp b { font: 800 max(calc(2.2 * var(--u)), 13px) var(--display); font-stretch: 112%; color: var(--c); }
+.mp b small { font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .14em; text-transform: uppercase; margin-left: .6em; padding: .2em .6em; border-radius: 99px; background: rgba(34,199,232,.18); vertical-align: middle; }
+.mp div { margin-top: .6vh; font: 600 max(calc(1.5 * var(--u)), 10px) var(--body); color: var(--fg); }
+.mp.done { flex: .55; opacity: .45; } .mp.done b { font-size: max(calc(1.5 * var(--u)), 10px); } .mp.done div { font-size: max(calc(1.1 * var(--u)), 8px); margin-top: .3vh; }
+.mp.ours { flex: 2; } .mp.ours b { font-size: max(calc(2.9 * var(--u)), 17px); } .mp.ours div { font-size: max(calc(2.2 * var(--u)), 13px); }
+.mp.ours { background: rgba(34,199,232,.09); border-color: rgba(34,199,232,.6); border-left-color: var(--c); }
+.stats { flex: 1; display: flex; flex-direction: column; gap: 1.3vh; }
+.stat { flex: 1; border-radius: 16px; padding: 1.4vh 1.6vw; background: rgba(34,199,232,.07); border: 1.5px solid rgba(34,199,232,.45); display: flex; align-items: center; gap: 1.6vw; }
+.stat b { min-width: 3.2em; font: 800 max(calc(4.6 * var(--u)), 22px)/1 var(--display); font-stretch: 112%; color: var(--cyan); }
+.stat div { font: 700 max(calc(1.5 * var(--u)), 10px)/1.25 var(--body); }
+.stat em { display: block; margin-top: .5vh; font: 500 max(calc(1.1 * var(--u)), 8px)/1.3 var(--body); color: var(--fg2); font-style: normal; }
+.stat.g { background: rgba(46,230,166,.07); border-color: rgba(46,230,166,.45); } .stat.g b { color: var(--green); }
+.vs { flex: 1; display: grid; grid-template-columns: auto 1fr 1fr; grid-template-rows: auto repeat(3, 1fr); gap: 1.2vh 1vw; }
+.vs > div { display: grid; place-items: center; border-radius: 16px; }
+.vs .h { font: 800 max(calc(2.2 * var(--u)), 12px) var(--display); font-stretch: 112%; }
+.vs .rl { justify-items: start; padding-right: .6vw; font: 600 max(calc(1.25 * var(--u)), 8px) var(--body); color: var(--fg2); }
+.vs .v { font: 800 max(calc(4.2 * var(--u)), 20px)/1 var(--display); font-stretch: 112%; background: rgba(7,11,17,.55); border: 1.5px solid var(--line); }
+.vs .li { color: #ffd36b; } .vs .v.li { border-color: rgba(255,211,107,.4); }
+.vs .ca { color: var(--cyan); } .vs .v.ca { border-color: rgba(34,199,232,.45); }
+.vs .v.ok { color: var(--green); border-color: rgba(46,230,166,.45); } .vs .v.no { color: #ff8a80; border-color: rgba(255,95,87,.45); }
+.sens { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; }
+.sens .node b { display: block; font: 800 max(calc(1.5 * var(--u)), 10px) var(--display); font-stretch: 112%; margin-bottom: .4vh; }
+.sens .node em { display: block; margin: .25vh 0 0; }
+.ok { color: var(--green); font-style: normal; } .no { color: #ff8a80; font-style: normal; }
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; }
+.meter { border-radius: 14px; padding: 1.2vh 1vw; background: rgba(7,11,17,.6); border: 1.5px solid var(--line); }
+.meter div { font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+.meter b { display: block; margin-top: .3em; font: 800 max(calc(2.6 * var(--u)), 16px) var(--display); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.meter .bar { height: 8px; border-radius: 4px; background: rgba(245,245,247,.08); margin-top: .8vh; overflow: hidden; } .meter .bar i { display: block; height: 100%; width: 0; }
+.tbl { display: grid; grid-template-columns: auto 1fr 1fr; gap: .5vh .8vw; align-items: stretch; }
+.tbl > div { border-radius: 10px; padding: 1vh .8vw; background: rgba(245,245,247,.04); border: 1.5px solid var(--line); font: 600 max(calc(0.95 * var(--u)), 8px)/1.3 var(--body); color: var(--fg2); }
+.tbl > .h { background: none; border: none; padding: .2vh .2vw; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+.tbl > .n { font: 800 max(calc(1.25 * var(--u)), 8px) var(--display); font-stretch: 112%; color: var(--fg); }
+.tbl > .ours { border-color: rgba(34,199,232,.6); background: rgba(34,199,232,.08); color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="head"><p class="kicker">The robot · Exploration map</p><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
+<div class="panel"><div class="cvw"><canvas id="cv"></canvas></div>
+  <div class="cap">Illustration: our exploration map (victim_detector.py coverage) on a simple room. Camera: ~70° lens, middle 60° used, 1.8 m. Lidar: 180°, up to 15 m.</div></div>
+
+<div class="side" id="side">
+  <div id="s0">
+    <div class="stats">
+      <div class="stat"><b>60°</b><div>field of view used<em>of a ~70° lens: depth is poor at the edges</em></div></div>
+      <div class="stat"><b>1.8 m</b><div>range<em>the lowest depth error in our tests</em></div></div>
+      <div class="stat g"><b>✓</b><div>recognises a person<em>the only sensor that can</em></div></div>
+    </div>
+  </div>
+  <div id="s1">
+    <div class="vs">
+      <div class="h"></div><div class="h li">Lidar</div><div class="h ca">Camera</div>
+      <div class="rl">Field of view</div><div class="v li">180°</div><div class="v ca">60°</div>
+      <div class="rl">Range</div><div class="v li">15 m</div><div class="v ca">1.8 m</div>
+      <div class="rl">Spots a person</div><div class="v no">✗</div><div class="v ok">✓</div>
+    </div>
+  </div>
+  <div id="s2">
+    <div class="meters big">
+      <div class="meter"><div>Room mapped · lidar</div><b id="m-map">0 %</b><div class="bar"><i id="b-map" style="background:#a6b2c2"></i></div></div>
+      <div class="meter c"><div>Room looked at · camera</div><b id="m-seen" style="color:#22c7e8">0 %</b><div class="bar"><i id="b-seen" style="background:#22c7e8"></i></div></div>
+    </div>
+    <div class="stat r"><b>≠</b><div>Mapped is not searched.</div></div>
+  </div>
+  <div id="s3">
+    <div class="maps">
+      <div class="mp done" style="--c:#3da5ff"><b>Global costmap</b><div>Where can I drive?</div></div>
+      <div class="mp done" style="--c:#ff9a4a"><b>Local costmap</b><div>What's in front of me?</div></div>
+      <div class="mp ours" style="--c:#22c7e8"><b>Exploration map</b><div>Where have I looked?</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="chipsbar" id="chips"></div>
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lerpA = (a, b, e) => a + wrap(b - a) * e;
+const STEPS = [
+  ['Camera view', 'YOLO only finds people <span>where the camera looks.</span>', "And the camera only sees a small slice of the room."],
+  ['Lidar view', 'The lidar <span>sees the whole room.</span>', "One sweep maps the room. But to a lidar, a person is just another shape."],
+  ['Exploration map', 'A third map: <span>where the camera has looked.</span>', "Every camera frame marks what is inside its field of view."],
+  ['Third map', 'The third map: <span>where have I looked?</span>', "Next to the two costmaps from navigation: the exploration map."],
+];
+const ORDER = [0, 2, 3];   // the lidar view (step 1) is left out
+const LAST = ORDER.length - 1;
+$('chips').innerHTML = ORDER.map((s, i) => `<div>${STEPS[s][0]}</div>`).join('');
+
+// ---------- the room (metres) ----------
+const RW = 6, RH = 4, RES = 0.1, GW = 60, GH = 40;
+const WALLS = [[0, 0, 6, 0], [6, 0, 6, 4], [6, 4, 0, 4], [0, 4, 0, 0], [3.0, 4.0, 3.0, 3.05]];
+const BOXES = [[1.7, 2.65, 2.35, 3.3], [4.2, 0.6, 4.75, 1.7]];   // furniture
+const PERSON = [5.35, 1.1], PYAW = Math.PI / 2;               // lying behind the second box
+const segD = (px, py, [x0, y0, x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)); return Math.hypot(px - x0 - t * dx, py - y0 - t * dy); };
+const OCC = new Uint8Array(GW * GH), FREE = new Uint8Array(GW * GH);
+for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const x = (i + .5) * RES, y = (j + .5) * RES, k = j * GW + i;
+  const inBox = BOXES.some(([a, b, c, d]) => x > a && x < c && y > b && y < d), nearWall = WALLS.some(w => segD(x, y, w) < 0.06);
+  if (inBox || nearWall) OCC[k] = 1; else FREE[k] = 1; }
+const NFREE = FREE.reduce((a, b) => a + b, 0);
+const idx = (x, y) => { const i = Math.floor(x / RES), j = Math.floor(y / RES); return i < 0 || j < 0 || i >= GW || j >= GH ? -1 : j * GW + i; };
+function cast(x, y, h, half, R, n, out) {   // cells visible in a cone, rays stopped by walls/boxes; out(k, angleFrac)
+  for (let a = 0; a < n; a++) { const ang = h - half + 2 * half * (a + .5) / n, c = Math.cos(ang), s = Math.sin(ang);
+    for (let d = 0.05; d <= R; d += 0.05) { const k = idx(x + c * d, y + s * d); if (k < 0) break; if (OCC[k]) { out(k, a / n, true); break; } out(k, a / n, false); } } }
+const CAM_R = 1.8, CAM_H = 30 * Math.PI / 180, LIDAR_H = Math.PI / 2, LIDAR_R = 15;   // camera: 1.8 m, the middle 60° of a ~70° lens; lidar: 180° ahead
+
+// ---------- field of view: every free cell inside the cone with a clear line of sight, all at once (a camera, not a scanner) ----------
+function los(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.04); for (let q = 1; q < n; q++) { const k = idx(x0 + (x1 - x0) * q / n, y0 + (y1 - y0) * q / n); if (k >= 0 && OCC[k]) return false; } return true; }
+function inView(x, y, h, half, R, cb) {
+  const i0 = Math.max(0, Math.floor((x - R) / RES)), i1 = Math.min(GW - 1, Math.floor((x + R) / RES)), j0 = Math.max(0, Math.floor((y - R) / RES)), j1 = Math.min(GH - 1, Math.floor((y + R) / RES));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GW + i; if (!FREE[k]) continue; const cx = (i + .5) * RES, cy = (j + .5) * RES, d = Math.hypot(cx - x, cy - y);
+    if (d > R || (d > 0.15 && Math.abs(wrap(Math.atan2(cy - y, cx - x) - h)) > half)) continue; if (los(x, y, cx, cy)) cb(k); } }
+
+// ---------- the timeline: walk, turn, look (the robot stands 1.8 s at each view on the real robot; sped up here) ----------
+const START = [1.0, 1.1, 0.35];
+const V2 = [[1.0, 1.1, 0.35], [1.0, 1.1, 1.3], [2.15, 1.55, 0.85], [2.75, 2.25, 0.05], [4.1, 3.1, 0.15], [3.7, 2.3, -0.55]];
+const SPEED = 0.55, TURN = 1.0, LOOK = 0.9;        // m/s, rad/s, s (playback)
+const PLAN = []; let T = 0, CUR = V2[0];
+function go(to, look) { const d = Math.hypot(to[0] - CUR[0], to[1] - CUR[1]);
+  if (d > 0.01) { const dir = Math.atan2(to[1] - CUR[1], to[0] - CUR[0]);
+    let tm = Math.abs(wrap(dir - CUR[2])) / TURN; if (tm > 0.05) { const m = [CUR[0], CUR[1], dir]; PLAN.push({ from: CUR, to: m, t0: T, t1: T + tm, turn: true }); T += tm; CUR = m; }
+    tm = d / SPEED + 0.3; const m = [to[0], to[1], dir]; PLAN.push({ from: CUR, to: m, t0: T, t1: T + tm }); T += tm; CUR = m; }
+  const tm = Math.abs(wrap(to[2] - CUR[2])) / TURN; if (tm > 0.05) { PLAN.push({ from: CUR, to, t0: T, t1: T + tm, turn: true }); T += tm; } CUR = to;
+  PLAN.push({ from: to, to, t0: T, t1: T + look, look: true }); T += look; }
+for (const v of V2) go(v, LOOK);
+const T2 = T;
+go([1.25, 3.35, -0.95], LOOK); go([2.3, 0.55, 1.65], LOOK); const T4 = T;   // step 4: it walks away (and keeps looking)
+const seenAt = new Float32Array(GW * GH).fill(Infinity), mapAt = new Float32Array(GW * GH).fill(Infinity);
+const paint = (t0, t1) => { for (let t = t0; t <= t1 + 1e-6; t += 0.05) { const p = pose(t); inView(p[0], p[1], p[2], CAM_H, CAM_R, k => { if (seenAt[k] > t) seenAt[k] = t; }); } };
+paint(0, T4);
+// lidar: the first sweep from START, then everything in its 180° view as the robot moves
+const sweepFrac = new Float32Array(GW * GH).fill(Infinity);
+for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const k = j * GW + i, cx = (i + .5) * RES, cy = (j + .5) * RES, off = wrap(Math.atan2(cy - START[1], cx - START[0]) - START[2]);
+  if (Math.abs(off) <= LIDAR_H && Math.hypot(cx - START[0], cy - START[1]) <= LIDAR_R && (FREE[k] ? los(START[0], START[1], cx, cy) : false)) sweepFrac[k] = (off + LIDAR_H) / (2 * LIDAR_H); }
+for (let t = 0; t <= T4 + 0.01; t += 0.2) { const p = pose(t); inView(p[0], p[1], p[2], LIDAR_H, LIDAR_R, k => { if (mapAt[k] > t) mapAt[k] = t; }); }
+function pose(t) { if (t <= 0) return PLAN[0].from; const q = PLAN.find(s => t >= s.t0 && t < s.t1);
+  if (!q) { const last = [...PLAN].reverse().find(s => s.t1 <= t); return last ? last.to : PLAN[0].from; }
+  if (q.look) return q.to; const e = ss(q.t0, q.t1, t);
+  return [q.from[0] + (q.to[0] - q.from[0]) * e, q.from[1] + (q.to[1] - q.from[1]) * e, lerpA(q.from[2], q.to[2], e)]; }
+
+// ---------- drawing ----------
+const cv = $('cv'), g = cv.getContext('2d'); let W = 1500, H = 900, SC = 1;
+function fit() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;   // draw at the screen's own pixels: no resampling, so the grid stays even
+  W = cv.width = Math.max(300, Math.round(r.width * d)); H = cv.height = Math.max(200, Math.round(r.height * d)); SC = Math.min(W / 1500, H / 900); }
+fit(); addEventListener('resize', fit);
+let OX = 0, OY = 0, K = 1;
+const P = (x, y) => [OX + x * K, OY - y * K];
+function frameRoom(rx, ry, rw, rh) { const c = Math.max(2, Math.floor(Math.min(rw / (RW + 0.4), rh / (RH + 0.4)) * RES)); K = c / RES;   // a whole number of pixels per 10 cm cell: every cell the same
+  OX = Math.round(rx + (rw - RW * K) / 2); OY = Math.round(ry + rh - (rh - RH * K) / 2); }
+function cellsWhere(test, col) {   // 10 cm squares as crisp blocks with a hairline gap
+  g.fillStyle = col; const c = Math.round(RES * K), gap = c >= 10 ? 2 : 1;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const k = j * GW + i; if (!test(k)) continue;
+    g.fillRect(OX + i * c + gap / 2, OY - (j + 1) * c + gap / 2, c - gap, c - gap); } }
+function drawWalls(col = '#e8eef5') { g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = Math.max(3, 0.07 * K); for (const [a, b, c, d] of WALLS) { const [u0, v0] = P(a, b), [u1, v1] = P(c, d); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); }
+  for (const [a, b, c, d] of BOXES) { const [u, v] = P(a, d); g.fillStyle = '#4a5a6e'; g.fillRect(u, v, (c - a) * K, (d - b) * K); g.strokeStyle = '#c8d2de'; g.lineWidth = 2; g.strokeRect(u, v, (c - a) * K, (d - b) * K); } }
+function robot(x, y, h) { const [u, v] = P(x, y); g.save(); g.translate(u, v); g.rotate(-h + Math.PI / 2); g.fillStyle = '#e4e9ef'; g.beginPath(); g.roundRect(-0.155 * K, -0.35 * K, 0.31 * K, 0.7 * K, 0.06 * K); g.fill();
+  g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(0, -0.3 * K, Math.max(4, 0.045 * K), 0, 7); g.fill(); g.restore(); }
+function cone(x, y, h, R, fill, stroke, lw = 3) { const [u, v] = P(x, y), [ra, rb] = P(0, RH); g.save(); g.beginPath(); g.rect(ra, rb, RW * K, RH * K); g.clip(); g.beginPath(); g.moveTo(u, v); g.arc(u, v, R * K, -h - CAM_H, -h + CAM_H); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } g.restore(); }
+function person(a) { const [u, v] = P(...PERSON); g.save(); g.globalAlpha = a; g.translate(u, v); g.rotate(-PYAW); g.fillStyle = '#9fb3c8'; g.beginPath(); g.roundRect(-0.68 * K, -0.17 * K, 1.22 * K, 0.34 * K, 0.15 * K); g.fill();
+  g.fillStyle = '#c9a27e'; g.beginPath(); g.arc(0.66 * K, 0, 0.11 * K, 0, 7); g.fill(); g.restore(); }
+function tag(x, y, txt, col, a = 1, fs = 30) { if (a <= .01) return; fs *= SC; const [u, v] = P(x, y); g.save(); g.globalAlpha = a; g.font = `700 ${fs}px Inter, sans-serif`; const tw = g.measureText(txt).width;
+  const bx = Math.min(W - tw - 40, Math.max(10, u - tw / 2 - 14)), by = v - fs * 0.85; g.fillStyle = 'rgba(7,11,17,.9)'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, tw + 28, fs * 1.7, fs * 0.85); g.fill(); g.stroke();
+  g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, bx + 14, by + fs * 0.85); g.restore(); }
+function lidarRays(x, y, frac, a) { g.save(); g.globalAlpha = a; g.strokeStyle = 'rgba(200,210,222,.35)'; g.lineWidth = 1.5; const [u, v] = P(x, y);
+  for (let i = 0; i < 60; i++) { const f = i / 60; if (f > frac) break; const ang = START[2] - LIDAR_H + f * 2 * LIDAR_H; let d = 0.05; for (; d < 8; d += 0.05) { const k = idx(x + Math.cos(ang) * d, y + Math.sin(ang) * d); if (k < 0 || OCC[k]) break; }
+    const [u1, v1] = P(x + Math.cos(ang) * d, y + Math.sin(ang) * d); g.beginPath(); g.moveTo(u, v); g.lineTo(u1, v1); g.stroke(); g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(u1, v1, 4, 0, 7); g.fill(); }
+  g.restore(); }
+const pct = (test) => { let n = 0; for (let k = 0; k < GW * GH; k++) if (FREE[k] && test(k)) n++; return Math.round(100 * n / NFREE); };
+function meters(map, seen, sfx) { $('m-map' + sfx).textContent = map + ' %'; $('b-map' + sfx).style.width = map + '%'; $('m-seen' + sfx).textContent = seen + ' %'; $('b-seen' + sfx).style.width = seen + '%'; }
+function scene(tl, opt) {   // the room at mission time tl
+  const known = k => opt.sweep !== undefined ? sweepFrac[k] <= opt.sweep : mapAt[k] <= tl;
+  cellsWhere(k => FREE[k] && known(k), 'rgba(166,178,194,.2)');
+  if (opt.paint) cellsWhere(k => FREE[k] && seenAt[k] <= tl, 'rgba(34,199,232,.55)');
+  drawWalls(); }
+
+// ---------- steps ----------
+let step = 0, pos = 0, T0 = performance.now() / 1000;
+function show(n) {
+  if (n > LAST) { location.href = '../mission-plan/index.html'; return; }
+  if (n < 0) { location.href = '../nav/index.html#end'; return; }
+  pos = n; step = ORDER[n]; T0 = performance.now() / 1000; history.replaceState(null, '', n === LAST ? '#end' : '#' + n);
+  $('h1').innerHTML = STEPS[step][1]; $('sub').textContent = STEPS[step][2];
+  document.querySelector('.head').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease-out' });
+  document.querySelectorAll('#chips div').forEach((el, i) => { el.classList.toggle('now', i === n); el.classList.toggle('done', i < n); });
+  for (let i = 0; i < STEPS.length; i++) $('s' + i).classList.toggle('on', i === step);
+}
+show(location.hash === '#end' ? LAST : Math.min(LAST, +((/^#(\d)$/.exec(location.hash) || [0, 0])[1])));
+
+function frame() {
+  const now = performance.now() / 1000, t = now - T0; g.clearRect(0, 0, W, H);
+  if (step === 3) {   // the same moment, three maps
+    const tl = T2, p = pose(tl), m = 14, pw = W - 2 * m, ph = (H - 4 * m) / 3;
+    const rows = [['Global costmap', 'where can I drive?', '#3da5ff'], ['Local costmap', "what's in front of me?", '#ff9a4a'], ['Exploration map', 'where have I looked?', '#22c7e8']];
+    rows.forEach(([tt, q, col], r) => { const y0 = m + r * (ph + m); g.save(); g.globalAlpha = ss(r * 0.25, r * 0.25 + 0.5, t) * (r === 2 ? 1 : 0.4);
+      g.fillStyle = 'rgba(7,11,17,.45)'; g.beginPath(); g.roundRect(m, y0, pw, ph, 14); g.fill(); g.strokeStyle = r === 2 ? 'rgba(34,199,232,.7)' : 'rgba(245,245,247,.14)'; g.lineWidth = 2; g.stroke(); g.clip();
+      g.font = `800 ${Math.round(34 * SC)}px Inter, sans-serif`; g.textBaseline = 'top'; g.fillStyle = col; g.fillText(tt, m + 20 * SC, y0 + 22 * SC); g.font = `600 ${Math.round(28 * SC)}px Inter, sans-serif`; g.fillStyle = '#d8dee6'; g.fillText(q, m + 20 * SC, y0 + 66 * SC);
+      frameRoom(m + 440 * SC, y0 + 6, pw - 460 * SC, ph - 12);
+      if (r === 0) { g.lineCap = 'round'; for (const [f, al] of [[1, .12], [.6, .22], [.3, .4]]) { g.strokeStyle = `rgba(61,165,255,${al})`; g.lineWidth = 2 * 0.55 * f * K;
+          for (const [a, b, c, d] of WALLS) { const [u0, v0] = P(a, b), [u1, v1] = P(c, d); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); }
+          for (const [a, b, c, d] of BOXES) { const [u, v] = P(a, d); g.strokeRect(u, v, (c - a) * K, (d - b) * K); } } drawWalls(); }
+      if (r === 1) { const [u, v] = P(p[0] - 2.5, p[1] + 2.5); drawWalls('rgba(232,238,245,.2)'); g.save(); g.beginPath(); g.rect(u, v, 5 * K, 5 * K); g.clip(); g.lineCap = 'round';
+          for (const [f, al] of [[1, .14], [.6, .26], [.3, .45]]) { g.strokeStyle = `rgba(255,154,74,${al})`; g.lineWidth = 2 * 0.75 * f * K; for (const [a, b, c, d] of WALLS) { const [u0, v0] = P(a, b), [u1, v1] = P(c, d); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); }
+            for (const [a, b, c, d] of BOXES) { const [uu, vv] = P(a, d); g.strokeRect(uu, vv, (c - a) * K, (d - b) * K); } } drawWalls(); g.restore();
+          g.strokeStyle = 'rgba(255,154,74,.9)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.strokeRect(u, v, 5 * K, 5 * K); g.setLineDash([]); }
+      if (r === 2) scene(tl, { paint: true });
+      robot(p[0], p[1], p[2]); g.restore(); });
+    requestAnimationFrame(frame); return;
+  }
+  frameRoom(20, 20, W - 40, H - 40);
+  if (step === 1) {
+    const sw = ss(0.4, 2.6, t); scene(0, { sweep: sw, person: 0.2 }); lidarRays(START[0], START[1], sw, 1 - ss(3.0, 3.6, t)); robot(...START);
+    tag(5.0, 0.3, 'behind the box: not mapped yet', '#c8d2de', ss(2.8, 3.2, t));
+    tag(1.5, 3.65, 'walls · furniture · free floor', '#a6b2c2', ss(2.2, 2.6, t));
+  }
+  if (step === 0) {
+    scene(0, { sweep: -1 }); const sh = START[2] + 0.5 * Math.sin(t * 0.9);
+    cone(START[0], START[1], sh, CAM_R, 'rgba(34,199,232,.22)', '#22c7e8', 4); robot(START[0], START[1], sh);
+    tag(START[0] + 1.6, START[1] + 1.3, 'camera: 60° used, 1.8 m', '#22c7e8', ss(0.4, 0.8, t));
+    tag(4.0, 3.5, 'everywhere else: unknown', '#c8d2de', ss(1.2, 1.6, t));
+  }
+  if (step === 2) {
+    const tl = Math.min(T2, t * 1.3); const p = pose(tl);
+    scene(tl, { paint: true }); const lk = PLAN.find(q => q.look && tl >= q.t0 && tl < q.t1);
+    cone(p[0], p[1], p[2], CAM_R, lk ? 'rgba(34,199,232,.28)' : 'rgba(34,199,232,.12)', '#22c7e8', 3); robot(p[0], p[1], p[2]);
+    meters(pct(k => mapAt[k] <= tl), pct(k => seenAt[k] <= tl), '');
+    tag(5.0, 3.55, 'grey: mapped, not looked at', '#c8d2de', ss(T2 - 0.5, T2, tl));
+    tag(1.3, 0.35, 'cyan: the camera has looked', '#22c7e8', ss(1.0, 1.5, tl));
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); show(pos + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); show(pos - 1); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { show(b.id === 'nv-prev' ? pos - 1 : pos + 1); return; } if (e.clientX < innerWidth * 0.3) show(pos - 1); else show(pos + 1); });
+window.go2ReplayStage?.((n, _action, elapsed) => {
+  if (pos !== n) show(n);
+  T0 = performance.now() / 1000 - elapsed;
+});
+</script>
+</body>
+</html>

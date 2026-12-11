@@ -1,0 +1,30 @@
+.nav-handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 56%, #132338, #0a1119 75%);
+  view-transition-name: nav-handoff;
+}
+
+.nav-handoff-anchor {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+}
+
+.nav-handoff-arrow {
+  position: absolute;
+  top: -13px;
+  left: -13px;
+  width: 33px;
+  height: 26px;
+  transform-origin: 13px 13px;
+  transform: rotate(var(--heading)) scale(var(--arrow-scale));
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+  background: #ff6a13;
+}
+
+@media (orientation: portrait) {
+  .nav-handoff-anchor { top: 48%; }
+}

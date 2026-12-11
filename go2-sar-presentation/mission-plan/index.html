@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mission + Search</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+:root { --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8; --red: #ff5f57; --green: #2ee6a6;
+  --line: rgba(245,245,247,.14); --display: "Archivo", "Arial Black", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+.head { position: fixed; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: 80vw; }
+.kicker { margin: 0 0 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.02; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+.sub { margin: 1.4vh 0 0; font-size: max(calc(1.25 * var(--u)), 8px); color: var(--fg2); max-width: 75vw; }
+
+.panel { position: fixed; left: 3vw; top: 27vh; width: 94vw; height: 58vh; border-radius: 22px; padding: 1.4vh 1vw; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); }
+.cvw { flex: 1; min-height: 0; position: relative; } .cvw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+.cap { margin-top: .6vh; font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label); }
+.clock { position: absolute; right: .8vw; top: .6vh; padding: .6vh .9vw; border-radius: 12px; background: rgba(7,11,17,.75); border: 1px solid var(--line);
+  font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); opacity: 0; transition: opacity .3s; }
+.clock b { color: var(--fg); font-variant-numeric: tabular-nums; } .clock em { font-style: normal; color: var(--accent); margin-left: .6em; }
+body.split .panel { width: 50vw; }
+
+/* side panels (one per split step) */
+.side { position: fixed; left: 55vw; top: 27vh; width: 42vw; height: 58vh; display: flex; flex-direction: column; gap: 1.3vh; opacity: 0; pointer-events: none; transition: opacity .35s; }
+.side.on { opacity: 1; }
+.side .bth { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); }
+.side .bth small { font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label); margin-left: .6em; }
+.node { border-radius: 12px; padding: 1.1vh 1vw; font: 700 max(calc(1.25 * var(--u)), 8px) var(--body); color: var(--fg); background: rgba(245,245,247,.04); border: 1.5px solid var(--line); }
+.node em { font-style: normal; font-weight: 500; color: var(--fg2); margin-left: .5em; font-size: .85em; }
+.node i { font-style: normal; display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: .6em; border-radius: 50%; font-size: .8em; background: var(--line); color: var(--fg); }
+.node.c { border-color: rgba(34,199,232,.5); } .node.o { border-color: rgba(255,106,19,.6); } .node.r { border-color: rgba(255,95,87,.5); }
+.node.r b { color: #ff8a80; }
+.node.now { border-color: var(--accent); background: rgba(255,106,19,.14); box-shadow: 0 0 0 1px var(--accent); }
+.node.dim { opacity: .45; }
+.node.g { border-color: rgba(46,230,166,.45); background: rgba(46,230,166,.07); color: var(--green); }
+.formula { border-radius: 14px; padding: 1.6vh 1.2vw; background: rgba(255,106,19,.08); border: 1.5px solid rgba(255,106,19,.55);
+  font: 700 max(calc(1.5 * var(--u)), 10px)/1.35 var(--body); }
+.formula span { color: var(--accent); } .formula small { display: block; margin-top: .4vh; font: 500 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; }
+.facts .node { font-size: max(calc(1.1 * var(--u)), 8px); }
+.facts .node em { display: block; margin: .3vh 0 0; }
+.live { border-radius: 14px; padding: 1.4vh 1.2vw; background: rgba(7,11,17,.6); border: 1.5px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); gap: .6vw; }
+.live div { font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--label); }
+.live b { display: block; margin-top: .3em; font: 800 max(calc(1.8 * var(--u)), 11px) var(--display); font-stretch: 112%; letter-spacing: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+.live .sc b { color: var(--accent); }
+.big { flex: 1; min-height: 0; border-radius: 16px; padding: 1.2vh 1.6vw; display: flex; align-items: center; gap: 1.4vw; background: rgba(7,11,17,.55); border: 1.5px solid var(--line); transition: all .35s;
+  font: 800 max(calc(2.2 * var(--u)), 12px)/1.15 var(--display); font-stretch: 112%; color: var(--fg); }
+.big i { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; font-style: normal; font-size: .8em; background: var(--line); }
+.big em { display: block; margin-top: .5vh; font: 500 max(calc(1.25 * var(--u)), 8px)/1.3 var(--body); font-style: normal; color: var(--fg2); }
+.big small { font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .14em; text-transform: uppercase; padding: .2em .6em; border-radius: 99px; background: rgba(255,106,19,.2); color: var(--accent); vertical-align: middle; margin-left: .4em; }
+.big span { color: var(--accent); }
+.big.c { border-color: rgba(34,199,232,.5); } .big.c i { background: rgba(34,199,232,.2); color: var(--cyan); }
+.big.o { border-color: rgba(255,106,19,.6); background: rgba(255,106,19,.08); } .big.o i { background: rgba(255,106,19,.25); color: var(--accent); }
+.big.r { border-color: rgba(255,95,87,.5); } .big.r i { background: rgba(255,95,87,.2); color: #ff8a80; }
+.big.now { border-color: var(--accent); background: rgba(255,106,19,.14); box-shadow: 0 0 0 1px var(--accent); }
+.big.dim { opacity: .4; }
+.big.f2 { flex: 1.2; font-size: max(calc(2.9 * var(--u)), 16px); }
+#side3 .live { flex: 1; align-content: center; grid-template-columns: 1fr 1fr; gap: 2.4vh 1vw; } .live b { text-transform: none; } #side3 .live b { font-size: max(calc(2.9 * var(--u)), 16px); }
+
+.chipsbar { position: fixed; left: 3vw; right: 3vw; bottom: 5vh; display: grid; grid-template-columns: repeat(7, 1fr); gap: .8vw; }
+.chipsbar div { padding: 1.1vh .6vw; border-radius: 12px; text-align: center; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label);
+  background: rgba(245,245,247,.03); border: 1.5px solid var(--line); transition: all .35s; }
+.chipsbar div b { margin-right: .4em; color: var(--label); }
+.chipsbar div.done { color: var(--fg2); border-color: rgba(245,245,247,.25); }
+.chipsbar div.now { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.chipsbar div.now b { color: var(--ink); }
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+@media (orientation: portrait) { .head { width: auto; right: 18px; top: 2vh; }
+  .panel, body.split .panel { left: 4vw; width: 92vw; top: 22vh; height: 40vh; } .side { left: 4vw; top: 64vh; width: 92vw; height: 24vh; overflow: hidden; }
+  .chipsbar { grid-template-columns: repeat(3, 1fr); bottom: 9vh; } }
+</style>
+</head>
+<body>
+<div class="head"><p class="kicker">The robot · Mission + search</p><h1 id="h1"></h1><p class="sub" id="sub"></p></div>
+<div class="panel"><div class="cvw"><canvas id="cv"></canvas>
+  <div class="clock" id="clock">Mission clock <b id="clk">0:00</b> / 8:00<em id="spd"></em></div>
+</div>
+  <div class="cap">Illustration: our mission rules (victim_mission.py, nbv.py) simulated on practice map 4, with the walls, objects and both estimates from our own drone map. Playback is sped up.</div></div>
+
+<div class="side" id="side0">
+  <div class="big c"><i>1</i><div>The drone's list<em>x, y estimates</em></div></div>
+  <div class="big c"><i>2</i><div>Nearest first<em>by the real path</em></div></div>
+  <div class="big o"><i>3</i><div>Drive → search → report</div></div>
+</div>
+<div class="side" id="side3">
+  <div class="big o f2"><div>score = <span>new area</span><br>− 0.25 × distance</div></div>
+  <div class="live"><div>View<b id="lv-n">–</b></div><div>New area<b id="lv-g">–</b></div><div>Distance<b id="lv-w">–</b></div><div class="sc">Score<b id="lv-s">–</b></div></div>
+</div>
+<div class="side" id="side6">
+  <div class="big r" id="ec1"><i>1</i><div>Missed <small>planned</small><em>a person the drone didn't see</em></div></div>
+  <div class="big r" id="ec2"><i>2</i><div>Same?<em>inside a person-sized zone: the same person</em></div></div>
+  <div class="big r" id="ec3"><i>3</i><div>Wrong<em>no one at the estimate</em></div></div>
+</div>
+
+<div class="chipsbar" id="chips"></div>
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script type="module">
+import { WALLS, ARENA, START, EST_R, OBJECTS } from './arena4.js';   // the real practice map 4
+import { CFG, EST, EST0, PERSON, PERSON0, PERSON0_YAW, PERSON_YAW, simulate, tiles, at } from './sim.js';
+const $ = id => document.getElementById(id);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const STEPS = [
+  ['Mission plan', 'Mission plan: <span>what, in which order.</span>', "The drone gives a list of estimates. The robot searches each one."],
+  ['Drive there', 'Drive there: <span>see, map, report.</span>', "Seen within 1.8 m: put on the map, go to it, report. Then estimate 2."],
+  ['Search tiles', 'Search: <span>cut the area into tiles.</span>', "A tile turns green once the exploration map shows the camera has covered it."],
+  ['Next best view', 'Next best view: <span>where to look next.</span>', "New area in m², minus 0.25 for every metre to get there."],
+  ['Found: report', 'Found: <span>lock, close in, sit.</span>', "Lock the position, walk up, sit within 1 m."],
+  ['Report', 'Report: <span>the list is done.</span>', "Reported, just like estimate 1. Both estimates searched."],
+  ['Edge cases', 'Edge cases: <span>what we found could happen.</span>', "Missed, the same person twice, or wrong."],
+];
+const EDGE_SUB = ["Missed, the same person twice, or wrong.",
+  "Planned: after the list, explore everything the camera hasn't seen.",
+  "A reported person gets a zone their own size, 1.7 m across. Inside it: the same person. Partly outside: someone new.",
+  "No one: the area grows. 60 s, then back of the queue. Later: only what is left."];
+const LAST = STEPS.length - 1, SPLIT = { 0: 'side0', 3: 'side3', 6: 'side6' };
+const ORDER = [0, 1, 2, 3, 5, 6], LASTP = ORDER.length - 1;   // step 4 (report) is told at estimate 1 now, so it is skipped
+$('chips').innerHTML = ORDER.map((n, i) => `<div>${STEPS[n][0]}</div>`).join('');
+
+const S = simulate(), M = S.marks, F = S.F;
+const cv = $('cv'), g = cv.getContext('2d'), H = 900; let W = 2400; cv.width = W; cv.height = H;
+// views: centre x, y (m) and px per metre, on a 900 px high canvas that is 1500 px wide on the split steps and 2400 px otherwise.
+// Practice map 4 is 8.55 x 4.2 m (x -0.55..8.0, y -0.75..3.45); the views that put a label above the north wall sit a little high.
+const PLAN = { x: 3.725, y: 1.35, k: 160 }, FULL = { x: 3.725, y: 1.55, k: 190 }, AREA = { x: 4.6, y: 1.35, k: 195 }, AREA_S = { x: 4.6, y: 1.35, k: 185 }, NEXT = { x: 3.725, y: 1.55, k: 190 }, ZOOM1 = { x: 1.9, y: 1.75, k: 210 };
+const TOP = ARENA.y1 + 0.1, BELOW = ARENA.y0 - 0.12;   // label anchors just outside the north and south walls
+const view = { ...PLAN }; let fromView = { ...PLAN }, step = 0, T0 = performance.now() / 1000, sub = 0, subFrom = 0, subT0 = 0;
+
+let pos = 0;
+function show(i) {
+  if (i > LASTP) { location.href = '../thanks/index.html'; return; }
+  if (i < 0) { location.href = '../exploration/index.html#end'; return; }
+  pos = i; const n = ORDER[i];
+  fromView = { ...view }; step = n; T0 = performance.now() / 1000; sub = subFrom = 0; subT0 = T0; history.replaceState(null, '', i === LASTP ? '#end' : '#' + i);
+  $('h1').innerHTML = STEPS[n][1]; $('sub').textContent = STEPS[n][2];
+  document.querySelector('.head').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease-out' });
+  document.body.classList.toggle('split', n in SPLIT);
+  for (const id of Object.values(SPLIT)) $(id).classList.toggle('on', SPLIT[n] === id);
+  document.querySelectorAll('#chips div').forEach((el, k) => { el.classList.toggle('now', k === i); el.classList.toggle('done', k < i); });
+  if (n === LAST) setSub(0, true);
+}
+function setSub(n, quiet) {   // step 6: 0 = all three edge cases at once, 1-3 = zoomed into one
+  subFrom = quiet ? n : sub; sub = n; subT0 = performance.now() / 1000;
+  for (let i = 1; i <= 3; i++) { $('ec' + i).classList.toggle('now', i === n); $('ec' + i).classList.toggle('dim', n > 0 && i !== n); }
+  $('sub').textContent = EDGE_SUB[n];
+}
+const next = () => step === LAST && sub < 3 ? setSub(sub + 1) : show(pos + 1);
+const prev = () => step === LAST && sub > 0 ? setSub(sub - 1) : show(pos - 1);
+show(location.hash === '#end' ? LASTP : Math.min(LASTP, +((/^#(\d)$/.exec(location.hash) || [0, 0])[1])));
+
+// ---------- drawing (metres -> canvas) ----------
+const P = (x, y) => [W / 2 + (x - view.x) * view.k, H / 2 - (y - view.y) * view.k];
+function seg(x0, y0, x1, y1) { const [a, b] = P(x0, y0), [c, d] = P(x1, y1); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+function walls() { g.lineCap = 'round'; g.strokeStyle = 'rgba(61,165,255,.10)'; g.lineWidth = 0.5 * view.k; for (const w of WALLS) seg(...w);
+  g.strokeStyle = '#e8eef5'; g.lineWidth = Math.max(3, 0.06 * view.k); for (const w of WALLS) seg(...w); }
+function objects() {                                 // things on the floor, from the drone map: obstacles solid, the cloths over the two people see-through
+  for (const o of OBJECTS) { const cloth = o.kind === 'cloth'; g.beginPath(); o.poly.forEach(([x, y], i) => { const [u, v] = P(x, y); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.closePath();
+    g.globalAlpha = cloth ? 0.6 : 0.9; g.fillStyle = o.color; g.fill(); g.globalAlpha = 1;
+    g.lineJoin = 'round'; g.setLineDash([]); g.strokeStyle = cloth ? 'rgba(245,245,247,.22)' : 'rgba(245,245,247,.45)'; g.lineWidth = 2; g.stroke(); } }
+function robot(x, y, h, col = '#e4e9ef') { const [u, v] = P(x, y); g.save(); g.translate(u, v); g.rotate(-h + Math.PI / 2);
+  g.fillStyle = col; g.beginPath(); g.roundRect(-0.155 * view.k, -0.35 * view.k, 0.31 * view.k, 0.7 * view.k, 0.06 * view.k); g.fill();
+  g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(0, -0.3 * view.k, Math.max(4, 0.04 * view.k), 0, 7); g.fill(); g.restore(); }
+function wedge(x, y, h, R, halfDeg, fill, stroke, lw = 3) { const [u, v] = P(x, y), a = halfDeg * Math.PI / 180;
+  g.beginPath(); g.moveTo(u, v); g.arc(u, v, R * view.k, -h - a, -h + a); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function path(pts, col, w, dash) { if (pts.length < 2) return; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash || []);
+  g.beginPath(); pts.forEach(([x, y], i) => { const [u, v] = P(x, y); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.stroke(); g.setLineDash([]); }
+function label(x, y, txt, col, dy = -1) { const [u, v] = P(x, y); g.font = '700 32px Inter, sans-serif'; const tw = g.measureText(txt).width;
+  const bx = Math.min(W - tw - 40, Math.max(10, u - tw / 2 - 14)), by = v + dy * 56 - 25; g.fillStyle = 'rgba(7,11,17,.85)'; g.strokeStyle = col; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(bx, by, tw + 28, 50, 25); g.fill(); g.stroke(); g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, bx + 14, by + 25); }
+function ring(x, y, r, col, lw = 4, dash) { const [u, v] = P(x, y); g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.arc(u, v, r * view.k, 0, 7); g.stroke(); g.setLineDash([]); }
+function mtag(u, v, txt, col) { g.save(); g.font = '700 40px Inter, sans-serif'; const tw = g.measureText(txt).width; g.fillStyle = 'rgba(7,11,17,.9)'; g.fillRect(u - tw / 2 - 12, v - 26, tw + 24, 52); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, u, v); g.restore(); }
+function oneM(col) { const [u, v] = P(...PERSON0), r = 1.0 * view.k, a = 1.25, ex = u + r * Math.cos(a), ey = v + r * Math.sin(a);   // 1 m, centre to centre
+  g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.moveTo(u, v); g.lineTo(ex, ey); g.stroke(); mtag(ex, ey + 40, '1 m, centre to centre', col); }
+function person(alpha = 1, Pp = PERSON, Yy = PERSON_YAW) { const [u, v] = P(...Pp); g.save(); g.globalAlpha = alpha; g.translate(u, v); g.rotate(-Yy);   // lying along PERSON_YAW, head at +
+  g.fillStyle = '#9fb3c8'; g.beginPath(); g.roundRect(-0.83 * view.k, -0.18 * view.k, 1.45 * view.k, 0.36 * view.k, 0.16 * view.k); g.fill();
+  g.fillStyle = '#c9a27e'; g.beginPath(); g.arc(0.75 * view.k, 0, 0.12 * view.k, 0, 7); g.fill(); g.restore(); }
+function estimate(a = 1, E = EST) { g.globalAlpha = a; const [u, v] = P(...E); g.fillStyle = 'rgba(34,199,232,.10)'; g.beginPath(); g.arc(u, v, EST_R * view.k, 0, 7); g.fill();
+  ring(E[0], E[1], EST_R, 'rgba(34,199,232,.8)', 3, [12, 9]); g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(u, v, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
+function seen(t) {                                   // floor the camera has had in view by time t
+  g.fillStyle = 'rgba(34,199,232,.13)'; const s = F.res * view.k + 0.5;
+  for (let j = 0; j < F.h; j++) for (let i = 0; i < F.w; i++) { const k = j * F.w + i; if (F.seenAt[k] <= t) { const [u, v] = P(F.x0 + i * F.res, F.y0 + (j + 1) * F.res); g.fillRect(u, v, s, s); } } }
+function tileLayer(half, t, a = 1) {
+  g.globalAlpha = a;
+  for (const T of tiles(F, half, t)) { const [u, v] = P(T.x0, T.y1), s = (T.x1 - T.x0) * view.k, done = T.frac >= CFG.fill;
+    g.fillStyle = done ? 'rgba(46,230,166,.30)' : `rgba(255,106,19,${0.10 + 0.12 * T.frac})`; g.fillRect(u + 2, v + 2, s - 4, s - 4);
+    g.strokeStyle = done ? 'rgba(46,230,166,.6)' : 'rgba(255,106,19,.45)'; g.lineWidth = 1.5; g.strokeRect(u + 2, v + 2, s - 4, s - 4); }
+  const [a0, b0] = P(EST[0] - half, EST[1] + half); g.strokeStyle = '#ff6a13'; g.lineWidth = 3; g.setLineDash([16, 10]); g.strokeRect(a0, b0, 2 * half * view.k, 2 * half * view.k); g.setLineDash([]);
+  g.globalAlpha = 1;
+}
+const trail = (t0, t1) => S.K.filter(k => k.t >= t0 && k.t <= t1).map(k => [k.x, k.y]);
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ---------- step 6: edge cases, each a small scripted scene in its own 5 x 3 m of floor ----------
+let FS = 1, RECT = [0, 0, 1, 1];   // font scale and the tile being drawn
+function tag(x, y, txt, col, a = 1) { if (a <= 0.01) return; const [u, v] = P(x, y), fs = Math.round(30 * FS); g.save(); g.globalAlpha *= a; g.font = `700 ${fs}px Inter, sans-serif`;
+  const tw = g.measureText(txt).width, pw = tw + fs * 0.9, ph = fs * 1.6, bx = Math.min(RECT[0] + RECT[2] - pw - 8, Math.max(RECT[0] + 8, u - pw / 2)), by = v - ph / 2;
+  g.fillStyle = 'rgba(7,11,17,.88)'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, pw, ph, ph / 2); g.fill(); g.stroke();
+  g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, bx + fs * 0.45, by + ph / 2); g.restore(); }
+function lwalls(L) { g.lineCap = 'round'; g.strokeStyle = '#e8eef5'; g.lineWidth = Math.max(3, 0.06 * view.k); for (const w of L) seg(...w); }
+function cross(x, y, r, col) { const [u, v] = P(x, y), d = r * view.k; g.strokeStyle = col; g.lineWidth = Math.max(4, 0.05 * view.k); g.beginPath(); g.moveTo(u - d, v - d); g.lineTo(u + d, v + d); g.moveTo(u + d, v - d); g.lineTo(u - d, v + d); g.stroke(); }
+function body(x, y, yaw, a = 1, col = '#9fb3c8') { const [u, v] = P(x, y); g.save(); g.globalAlpha *= a; g.translate(u, v); g.rotate(-yaw);
+  g.fillStyle = col; g.beginPath(); g.roundRect(-0.83 * view.k, -0.18 * view.k, 1.45 * view.k, 0.36 * view.k, 0.16 * view.k); g.fill();
+  g.fillStyle = '#c9a27e'; g.beginPath(); g.arc(0.75 * view.k, 0, 0.12 * view.k, 0, 7); g.fill(); g.restore(); }
+const L2 = (a, b, e) => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+function partial(pts, e) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const d = e * L[L.length - 1], out = [pts[0]]; for (let i = 1; i < pts.length; i++) { if (L[i] <= d) out.push(pts[i]); else { out.push(L2(pts[i - 1], pts[i], (d - L[i - 1]) / (L[i] - L[i - 1]))); break; } } return out; }
+const CAM = (x, y, h) => wedge(x, y, h, CFG.explore_m, CFG.cam_half_deg, 'rgba(34,199,232,.14)', 'rgba(34,199,232,.5)', 2);
+
+function status(txt, col = '#b4bfcb', a = 1) { if (a <= 0.01) return; const fs = Math.round(22 * FS); g.save(); g.globalAlpha *= a; g.font = `600 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+  const x = RECT[0] + 14 * FS, y = RECT[1] + RECT[3] - 14 * FS - fs, tw = g.measureText(txt).width; g.fillStyle = 'rgba(7,11,17,.85)'; g.beginPath(); g.roundRect(x - 8, y - 6, tw + 16 + fs * 1.4, fs + 12, 8); g.fill();
+  g.fillStyle = '#22c7e8'; g.fillText('›', x, y + fs * 0.85); g.fillStyle = col; g.fillText(txt, x + fs * 1.1, y + fs * 0.85); g.restore(); }
+function estMark(E, name, a = 1, state = '') { const [u, v] = P(...E); g.save(); g.globalAlpha *= a; g.fillStyle = 'rgba(34,199,232,.08)'; g.beginPath(); g.arc(u, v, 0.45 * view.k, 0, 7); g.fill();
+  ring(E[0], E[1], 0.45, state === 'x' ? 'rgba(255,95,87,.9)' : state === 'ok' ? 'rgba(46,230,166,.9)' : 'rgba(34,199,232,.8)', 3, [10, 8]);
+  g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(u, v, Math.max(5, 0.05 * view.k), 0, 7); g.fill(); g.restore();
+  if (state === 'x') cross(E[0], E[1], 0.16, '#ff5f57');
+  tag(E[0], E[1] - 0.68, name + (state === 'x' ? ' ✕' : state === 'ok' ? ' ✓' : ''), state === 'x' ? '#ff5f57' : state === 'ok' ? '#2ee6a6' : '#22c7e8', a); }
+
+// 1 · no one at the estimate. The views are a greedy next-best-view run over this little scene (same scoring as nbv.py:
+// new floor seen minus 0.25 m² per metre walked; a walk of >= 0.4 m or a turn on the spot). The 60 s run out before the
+// floor behind the box is seen; the revisit goes straight to the views that see it.
+const A_E = [2.6, 1.5], A_BOX = [3.0, 1.0, 3.35, 1.5], A_R = CFG.explore_m, A_HALF = CFG.cam_half_deg * Math.PI / 180;   // the camera as presented: 60°, 1.8 m
+const A_V1 = [[1.25, 1.3, 0], [1.75, 1.8, 0.393], [2.75, 2.05, 0], [2.5, 1.3, -1.571], [2.5, 1.8, 2.749], [2.5, 1.8, 0.785]];
+const A_V2 = [[3.95, 1.95, -2.2]];   // the one view that sees behind the box
+const inBox = (x, y) => x > A_BOX[0] && x < A_BOX[2] && y > A_BOX[1] && y < A_BOX[3];
+const angW = a => Math.atan2(Math.sin(a), Math.cos(a)), lerpA = (a, b, e) => a + angW(b - a) * e;
+const A_TILES = [];
+for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const x0 = A_E[0] - 1.25 + i * 0.25, y0 = A_E[1] - 1.25 + j * 0.25;
+  const cx = x0 + 0.125, cy = y0 + 0.125; if (!inBox(cx, cy)) A_TILES.push({ x0, y0, t: Infinity, pocket: cx > A_BOX[2] && cx < A_BOX[2] + 0.25 && cy > A_BOX[1] && cy < A_BOX[3], inner: Math.abs(cx - A_E[0]) < 0.75 && Math.abs(cy - A_E[1]) < 0.75 }); }
+const aSees = (v, T) => { let n = 0; for (const [dx, dy] of [[.0625, .0625], [.1875, .0625], [.0625, .1875], [.1875, .1875]]) { const x = T.x0 + dx, y = T.y0 + dy;
+    if (Math.hypot(x - v[0], y - v[1]) > A_R || Math.abs(angW(Math.atan2(y - v[1], x - v[0]) - v[2])) > A_HALF) continue;
+    let blocked = false; for (let q = 0; q <= 40; q++) if (inBox(v[0] + (x - v[0]) * q / 40, v[1] + (y - v[1]) * q / 40)) { blocked = true; break; } if (!blocked) n++; } return n >= 3; };
+const A_PLAN = []; let A_T = 0, A_CUR = [0.2, 1.5, 0];
+const aGo = (to, kind) => { const d = Math.hypot(to[0] - A_CUR[0], to[1] - A_CUR[1]), tm = d > 0.01 ? 0.25 + d * 0.32 : 0.35;
+  A_PLAN.push({ from: A_CUR, to, t0: A_T, t1: A_T + tm, kind }); A_T += tm; A_CUR = to;
+  if (kind === 'view' || kind === 'view2') { A_PLAN.push({ from: to, to, t0: A_T, t1: A_T + 0.55, kind: 'look' }); for (const T of A_TILES) if (T.t === Infinity && (kind === 'view2' || !T.pocket) && (aSees(to, T) || kind === 'view2' && T.pocket)) T.t = A_T; A_T += 0.55; } };
+A_V1.slice(0, 3).forEach(v => aGo(v, 'view')); const A_GROW = A_T; A_PLAN.push({ from: A_CUR, to: A_CUR, t0: A_T, t1: A_T + 1.0, kind: 'look' }); A_T += 1.0;   // first square scanned: no one, the area grows
+A_V1.slice(3).forEach(v => aGo(v, 'view'));
+{ const looks = A_PLAN.filter(q => q.kind === 'look');   // the first visit covers all but the two squares behind the box
+  for (const T of A_TILES) if (T.inner) T.t = Math.min(T.t, A_GROW - 0.3);   // the small square is done in the first scan
+  const late = looks.filter(q => q.t0 > A_GROW);   // the bigger square: its outer ring is searched after it grows
+  for (const T of A_TILES) if (!T.inner && !T.pocket) { let b = late[0]; for (const q of late) if (Math.hypot(q.to[0] - T.x0, q.to[1] - T.y0) < Math.hypot(b.to[0] - T.x0, b.to[1] - T.y0)) b = q; T.t = Math.max(T.t === Infinity ? 0 : T.t, b.t0 + 0.2); }
+  for (const T of A_TILES) if (T.t === Infinity && !T.pocket) { let b = looks[0]; for (const q of looks) if (Math.hypot(q.to[0] - T.x0, q.to[1] - T.y0) < Math.hypot(b.to[0] - T.x0, b.to[1] - T.y0)) b = q; T.t = b.t0 + 0.2; } }
+const A_TOUT = A_T, A_OUT = [0.15, 2.75, 2.4];
+aGo(A_OUT, 'leave'); const A_AWAY0 = A_T; A_T += 1.6; const A_AWAY1 = A_T;
+for (const v of A_V2) aGo(v, 'view2');
+const A_DONE = A_T, A_PER = A_T + 2.6;
+function aPose(lt) { const seg = A_PLAN.find(q => lt >= q.t0 && lt < q.t1);
+  if (!seg) { if (lt >= A_AWAY0 && lt < A_AWAY1) return null; const last = [...A_PLAN].reverse().find(q => q.t1 <= lt); return last ? last.to : A_PLAN[0].from; }
+  if (seg.kind === 'look') return seg.to;
+  const e = ss(seg.t0, seg.t1, lt), dir = Math.atan2(seg.to[1] - seg.from[1], seg.to[0] - seg.from[0]), moved = Math.hypot(seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]) > 0.01;
+  const h = moved ? (e < 0.65 ? lerpA(seg.from[2], dir, ss(0, 0.25, e)) : lerpA(dir, seg.to[2], ss(0.65, 1, e))) : lerpA(seg.from[2], seg.to[2], e);
+  return [seg.from[0] + (seg.to[0] - seg.from[0]) * e, seg.from[1] + (seg.to[1] - seg.from[1]) * e, h, seg]; }
+function edgeEmpty(lt) {
+  const [bx0, by0, bx1, by1] = A_BOX, [p0, q0] = P(bx0, by1); g.fillStyle = '#3a4757'; g.fillRect(p0, q0, (bx1 - bx0) * view.k, (by1 - by0) * view.k);
+  g.strokeStyle = '#e8eef5'; g.lineWidth = 3; g.strokeRect(p0, q0, (bx1 - bx0) * view.k, (by1 - by0) * view.k);
+  const away = lt >= A_TOUT + 0.3, pu = 0.5 + 0.5 * Math.sin(lt * 7);
+  const grow = ss(A_GROW, A_GROW + 0.6, lt);
+  for (const T of A_TILES) { const seen = lt >= T.t, [u, v] = P(T.x0, T.y0 + 0.25), sz = 0.25 * view.k; if (!T.inner && grow <= 0) continue;
+    g.save(); if (!T.inner) g.globalAlpha *= grow;
+    g.fillStyle = seen ? 'rgba(46,230,166,.3)' : away && lt < A_DONE ? `rgba(255,106,19,${0.22 + 0.3 * pu})` : 'rgba(255,106,19,.1)'; g.fillRect(u + 1.5, v + 1.5, sz - 3, sz - 3); g.restore(); }
+  { const hh = 0.75 + 0.5 * grow, [u, v] = P(A_E[0] - hh, A_E[1] + hh); g.strokeStyle = 'rgba(255,106,19,.75)'; g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(u, v, 2 * hh * view.k, 2 * hh * view.k); g.setLineDash([]); }
+  const gone = lt >= A_DONE; estMark(A_E, 'E1', 1, gone ? 'x' : '');
+  const fill = Math.min(1, Math.max(0, (lt - 0.6) / (A_TOUT - 0.6))), [cu, cv] = P(A_E[0], A_E[1] - 0.02);
+  if (lt < A_AWAY0) { g.strokeStyle = fill >= 1 ? '#ff5f57' : '#ff6a13'; g.lineWidth = Math.max(5, 0.06 * view.k); g.beginPath(); g.arc(cu, cv, 0.28 * view.k, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * fill); g.stroke();
+    g.fillStyle = '#f5f5f7'; g.font = `800 ${Math.round(22 * FS)}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${Math.round(60 * fill)} s`, cu, cv); g.textAlign = 'left'; }
+  // the robot's trail, the view it chose (orange), its camera (cyan)
+  const tr = []; for (let q = 0; q <= lt; q += 0.08) { const r = aPose(q); if (r) tr.push([r[0], r[1]]); else if (tr.length) { path(tr, 'rgba(245,245,247,.3)', 3, [4, 9]); tr.length = 0; } } path(tr, 'rgba(245,245,247,.3)', 3, [4, 9]);
+  const r = aPose(lt);
+  if (r) { const sg = r[3]; if (sg && (sg.kind === 'view' || sg.kind === 'view2')) wedge(sg.to[0], sg.to[1], sg.to[2], A_R, CFG.cam_half_deg, 'rgba(255,106,19,.18)', '#ff6a13', 3);
+    CAM(r[0], r[1], r[2]); robot(r[0], r[1], r[2]); }
+  tag(1.15, 2.95, lt < A_TOUT ? 'queue: E1 → E2 → E3' : lt < A_AWAY1 ? 'queue: E2 → E3 → E1' : 'queue: E1   (E2, E3 done)', '#22c7e8');
+  tag(3.85, 2.95, 'no one: the area grows', '#ff6a13', ss(A_GROW - 0.2, A_GROW, lt) * (1 - ss(A_GROW + 1.6, A_GROW + 1.8, lt)));
+  tag(3.85, 2.95, '60 s used: back of the queue', '#ff5f57', ss(A_TOUT - 0.2, A_TOUT, lt) * (1 - ss(A_AWAY0, A_AWAY0 + 0.3, lt)));
+  tag(3.85, 2.95, 'meanwhile: E2, E3 searched', '#b4bfcb', ss(A_AWAY0, A_AWAY0 + 0.3, lt) * (1 - ss(A_AWAY1 - 0.3, A_AWAY1, lt)));
+  tag(3.85, 0.05, 'back: only the unexplored area', '#ff6a13', ss(A_AWAY0, A_AWAY0 + 0.3, lt) * (1 - ss(A_DONE - 0.6, A_DONE - 0.3, lt)));
+  tag(A_E[0], 0.05, 'still no one: wrong estimate', '#ff5f57', ss(A_DONE, A_DONE + 0.3, lt));
+  status(lt < A_GROW ? 'E1: small square, next best view' : lt < A_TOUT ? 'E1: no one yet: bigger square' : lt < A_AWAY1 ? 'E1: 60 s visit used; to the back of the queue' : lt < A_DONE ? 'E1: back for the unexplored area only' : 'E1: searched out', lt >= A_DONE ? '#ff8a80' : '#b4bfcb');
+}
+
+// 2 · a person the drone missed (PLANNED, not in victim_mission.py yet): once the drone's list is done, explore all floor the
+// camera hasn't seen. Views: a greedy next-best-view run over this scene (same scoring); the person enters the wedge at view 3.
+const B_WALL = [2.6, 0.1, 2.6, 2.0], B_P = [3.95, 0.75], B_P0 = [1.05, 0.7], B_E1 = [1.25, 1.35];
+const bCross = (ax, ay, bx, by) => { const [x0, y0, x1, y1] = B_WALL, d = (bx - ax) * (y1 - y0) - (by - ay) * (x1 - x0); if (Math.abs(d) < 1e-9) return false;
+  const t = ((x0 - ax) * (y1 - y0) - (y0 - ay) * (x1 - x0)) / d, u = ((x0 - ax) * (by - ay) - (y0 - ay) * (bx - ax)) / d; return t > 0 && t < 1 && u >= 0 && u <= 1; };
+const B_TILES = [];
+for (let i = 0; i < 18; i++) for (let j = 0; j < 10; j++) { const x0 = 0.2 + i * 0.25, y0 = 0.2 + j * 0.25; B_TILES.push({ x0, y0, t: x0 + 0.125 < 2.6 && !(x0 > 2.1 && y0 > 1.95) ? -1 : Infinity }); }
+const bSees = (v, T) => { let n = 0; for (const [dx, dy] of [[.0625, .0625], [.1875, .0625], [.0625, .1875], [.1875, .1875]]) { const x = T.x0 + dx, y = T.y0 + dy;
+    if (Math.hypot(x - v[0], y - v[1]) <= A_R && Math.abs(angW(Math.atan2(y - v[1], x - v[0]) - v[2])) <= A_HALF && !bCross(v[0], v[1], x, y)) n++; } return n >= 3; };
+const B_V1 = [[2.5, 2.4, -0.393], [3.25, 1.65, 0], [3.25, 1.65, -1.0]], B_V2 = [[4.5, 1.4, -1.571], [4.5, 1.4, 1.178], [4.5, 1.9, 1.963], [3.75, 2.15, -3.142]];
+const B_PLAN = []; let B_T = 1.6, B_CUR = [1.7, 1.95, 0.3];
+const bGo = (to, kind, look = 0.5) => { const d = Math.hypot(to[0] - B_CUR[0], to[1] - B_CUR[1]), tm = d > 0.01 ? 0.2 + d * 0.3 : 0.3;
+  B_PLAN.push({ from: B_CUR, to, t0: B_T, t1: B_T + tm, kind }); B_T += tm; B_CUR = to;
+  if (look) { B_PLAN.push({ from: to, to, t0: B_T, t1: B_T + look, kind: kind === 'view' ? 'look' : kind }); if (kind === 'view') for (const T of B_TILES) if (T.t === Infinity && bSees(to, T)) T.t = B_T; B_T += look; } };
+for (const v of B_V1) bGo(v, 'view');
+const B_SEEN = B_T - 0.5, B_FACE = Math.atan2(B_P[1] - B_CUR[1], B_P[0] - B_CUR[0]);
+bGo([B_CUR[0], B_CUR[1], B_FACE], 'lock', 1.2); const B_LOCK = B_T;
+{ const d = Math.hypot(B_CUR[0] - B_P[0], B_CUR[1] - B_P[1]); bGo([B_P[0] + (B_CUR[0] - B_P[0]) * 0.9 / d, B_P[1] + (B_CUR[1] - B_P[1]) * 0.9 / d, B_FACE], 'sit', 1.1); }
+const B_REP = B_T - 1.1;
+for (const v of B_V2) bGo(v, 'view', 0.4);
+const B_DONE = B_T + 0.2, B_PER = B_T + 2.6;
+function bPose(lt) { if (lt < 1.6) return [1.7, 1.95, 0.3]; const seg = B_PLAN.find(q => lt >= q.t0 && lt < q.t1);
+  if (!seg) return B_PLAN[B_PLAN.length - 1].to;
+  if (seg.from === seg.to) return seg.to;
+  const e = ss(seg.t0, seg.t1, lt), dir = Math.atan2(seg.to[1] - seg.from[1], seg.to[0] - seg.from[0]), moved = Math.hypot(seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]) > 0.01;
+  const h = moved ? (e < 0.65 ? lerpA(seg.from[2], dir, ss(0, 0.25, e)) : lerpA(dir, seg.to[2], ss(0.65, 1, e))) : lerpA(seg.from[2], seg.to[2], e);
+  return [seg.from[0] + (seg.to[0] - seg.from[0]) * e, seg.from[1] + (seg.to[1] - seg.from[1]) * e, h, seg]; }
+function edgeMissed(lt) {
+  const pu = 0.5 + 0.5 * Math.sin(lt * 7);
+  for (const T of B_TILES) { const seen = lt >= T.t, [u, v] = P(T.x0, T.y0 + 0.25), sz = 0.25 * view.k;
+    g.fillStyle = seen ? 'rgba(46,230,166,.26)' : lt > 0.9 && lt < B_DONE ? `rgba(255,106,19,${0.18 + 0.22 * pu})` : 'rgba(255,106,19,.12)'; g.fillRect(u + 1.5, v + 1.5, sz - 3, sz - 3); }
+  lwalls([B_WALL]);
+  estMark(B_E1, 'E1', 1, 'ok'); body(B_P0[0], B_P0[1], 0); ring(B_P0[0], B_P0[1], 0.6, 'rgba(46,230,166,.7)', 3);
+  const found = lt >= B_SEEN; body(B_P[0], B_P[1], 0, found ? 1 : 0.22);
+  if (lt >= B_SEEN && lt < B_REP) { const q = ((lt - B_SEEN) % 0.7) / 0.7; ring(B_P[0], B_P[1], 0.3 + 0.5 * q, `rgba(255,106,19,${1 - q})`, 5); }
+  if (lt >= B_REP) ring(B_P[0], B_P[1], 0.6, 'rgba(46,230,166,.85)', 4);
+  const tr = []; for (let q = 1.6; q <= lt; q += 0.08) { const r = bPose(q); tr.push([r[0], r[1]]); } path(tr, 'rgba(245,245,247,.3)', 3, [4, 9]);
+  const r = bPose(lt), sg = r[3];
+  if (sg && sg.kind === 'view') wedge(sg.to[0], sg.to[1], sg.to[2], A_R, CFG.cam_half_deg, 'rgba(255,106,19,.18)', '#ff6a13', 3);
+  CAM(r[0], r[1], r[2]); robot(r[0], r[1], r[2], lt >= B_REP && lt < B_REP + 1.1 ? '#ff9a5c' : '#e4e9ef');
+  tag(0.95, 2.95, "drone's list: E1 ✓", '#2ee6a6');
+  tag(3.6, 2.95, 'how many people? unknown: explore the rest', '#ff6a13', ss(0.5, 0.8, lt) * (1 - ss(B_SEEN - 0.3, B_SEEN, lt)));
+  tag(3.6, 2.95, 'a person the drone missed', '#ff6a13', ss(B_SEEN, B_SEEN + 0.2, lt) * (1 - ss(B_REP, B_REP + 0.2, lt)));
+  tag(3.6, 2.95, 'reported · keep exploring', '#2ee6a6', ss(B_REP, B_REP + 0.2, lt) * (1 - ss(B_DONE - 0.2, B_DONE, lt)));
+  tag(3.6, 2.95, 'whole map seen: done', '#2ee6a6', ss(B_DONE, B_DONE + 0.3, lt));
+  status(lt < B_SEEN ? 'planned: list done -> explore unseen floor' : lt < B_REP ? 'planned: new victim -> lock, close in' : lt < B_DONE ? 'planned: reported -> keep exploring' : 'planned: exploration map complete', '#ffb36b');
+}
+function edgeSame(lt) {           // 2 · a reported person gets a zone their own size (1.7 m across); a person lying close is partly outside it: someone new
+  const P1 = [1.9, 1.45], P2 = [2.66, 1.45], Y1 = Math.PI / 2, Y2 = Math.PI / 2, ZR = 0.85;   // side by side: almost all inside, head and feet out
+  let rp, rh; const A = [0.7, 2.75], B = [4.0, 2.6];
+  if (lt < 4.0) { rp = A; rh = Math.atan2(P1[1] - A[1], P1[0] - A[0]); }
+  else { const e = ss(4.0, 5.2, lt); rp = L2(A, B, e); rh = e < 1 ? Math.atan2(B[1] - A[1], B[0] - A[0]) * (1 - ss(4.8, 5.2, lt)) + Math.atan2(P2[1] - B[1], P2[0] - B[0]) * ss(4.8, 5.2, lt) : Math.atan2(P2[1] - B[1], P2[0] - B[0]); }
+  wedge(rp[0], rp[1], rh, CFG.explore_m, CFG.cam_half_deg, 'rgba(34,199,232,.12)', 'rgba(34,199,232,.5)', 2);
+  { const [u, v] = P(...P1), a = ss(0.5, 1.0, lt); g.save(); g.globalAlpha *= a; g.fillStyle = 'rgba(255,106,19,.10)'; g.beginPath(); g.arc(u, v, ZR * view.k, 0, 7); g.fill(); g.restore();
+    ring(P1[0], P1[1], ZR, `rgba(255,106,19,${0.9 * a})`, 3, [12, 9]);
+    if (a > 0) { g.save(); g.globalAlpha *= a; const x0 = u - ZR * view.k * 1.3; g.strokeStyle = '#ff6a13'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, v - ZR * view.k); g.lineTo(x0, v + ZR * view.k);
+      g.moveTo(x0 - 10, v - ZR * view.k); g.lineTo(x0 + 10, v - ZR * view.k); g.moveTo(x0 - 10, v + ZR * view.k); g.lineTo(x0 + 10, v + ZR * view.k); g.stroke(); g.restore(); tag(P1[0] - ZR * 1.3 - 0.45, P1[1], '1.7 m', '#ff6a13', a); } }
+  body(P1[0], P1[1], Y1);
+  const p2seen = lt > 5.3; body(P2[0], P2[1], Y2, p2seen ? 1 : 0.25);
+  if (lt > 5.7) {                                   // the part of the second body outside the zone
+    const pu = 0.8 + 0.2 * Math.sin((lt - 5.7) * 6), [u, v] = P(...P1); g.save(); g.beginPath(); g.rect(RECT[0], RECT[1], RECT[2], RECT[3]); g.moveTo(u + ZR * view.k, v); g.arc(u, v, ZR * view.k, 0, 2 * Math.PI); g.clip('evenodd');
+    body(P2[0], P2[1], Y2, ss(5.7, 6.0, lt) * pu, '#2ee6a6'); g.restore(); }
+  ring(P1[0], P1[1], ZR, `rgba(255,106,19,${0.9 * ss(0.5, 1.0, lt)})`, 3, [12, 9]);   // the zone edge on top: where the body crosses it
+  robot(rp[0], rp[1], rh);   // the camera wedge is drawn under the people, the robot on top
+  if (lt > 1.2 && lt < 4.0) { const pu = ((lt - 1.2) % 0.8) / 0.8; ring(P1[0], P1[1], 0.2 + 0.4 * pu, `rgba(255,106,19,${1 - pu})`, 4); }
+  if (lt > 7.0) ring(P2[0], P2[1], ZR, 'rgba(46,230,166,.85)', 3, [12, 9]);
+  tag(3.05, 3.0, 'reported · a zone the size of a person', '#ff6a13', ss(0.6, 1.0, lt) * (1 - ss(3.9, 4.1, lt)));
+  tag(3.6, 0.15, 'seen again inside the zone: same person', '#ff6a13', ss(1.4, 1.7, lt) * (1 - ss(3.2, 3.4, lt)));
+  tag(3.6, 0.15, 'no second report', '#2ee6a6', ss(3.3, 3.5, lt) * (1 - ss(4.2, 4.4, lt)));
+  tag(3.6, 0.15, 'but some of the body is outside the zone', '#2ee6a6', ss(5.9, 6.2, lt));
+  tag(2.6, 3.0, 'a new person → report', '#2ee6a6', ss(7.0, 7.3, lt));
+  status(lt < 1.2 ? 'searching' : lt < 4.0 ? 'person seen: inside V1 zone: same person' : lt < 5.6 ? 'searching' : lt < 7.0 ? 'person seen: almost inside V1 zone' : 'new person: report');
+}
+const EDGE = [{ t: 'A person the drone missed  ·  planned', P: B_PER, f: edgeMissed }, { t: 'Same person, or a new one?', P: 9.5, f: edgeSame }, { t: 'No one at the estimate', P: A_PER, f: edgeEmpty }];
+function edgeRect(i, s) { const m = 16, tw = (W - 3 * m) / 2, th = (H - 3 * m) / 2;
+  if (s > 0 && s - 1 === i) return [m, m, W - 2 * m, H - 2 * m];
+  return i === 2 ? [(W - tw) / 2, 2 * m + th, tw, th] : [m + i * (tw + m), m, tw, th]; }
+function edgeTour(now) {
+  const saved = { ...view }, e = ss(0, 0.8, now - subT0), tt = now - subT0;   // every scene starts from 0 when it opens
+  const order = [0, 1, 2].sort((a, b) => (a === sub - 1) - (b === sub - 1));   // the zoomed one is drawn last, on top
+  for (const i of order) {
+    const A = edgeRect(i, subFrom), B = edgeRect(i, sub), R = A.map((v, k) => v + (B[k] - v) * e);
+    const visA = subFrom === 0 || subFrom - 1 === i ? 1 : 0, visB = sub === 0 || sub - 1 === i ? 1 : 0, alpha = visA + (visB - visA) * e;
+    if (alpha < 0.02) continue;
+    RECT = R; FS = 0.95 + 0.3 * Math.max(0, Math.min(1, (R[2] / (W - 32) - 0.49) / 0.51));   // readable in the grid, bigger when zoomed
+    g.save(); g.globalAlpha = alpha; g.beginPath(); g.roundRect(R[0], R[1], R[2], R[3], 18); g.fillStyle = 'rgba(7,11,17,.45)'; g.fill();
+    g.strokeStyle = sub - 1 === i ? 'rgba(255,106,19,.8)' : 'rgba(245,245,247,.16)'; g.lineWidth = 2; g.stroke(); g.clip();
+    const top = 52 * FS, k = Math.min(R[2] / 5.4, (R[3] - top) / 3.4);
+    view.k = k; view.x = 2.5 - (R[0] + R[2] / 2 - W / 2) / k; view.y = 1.5 + (R[1] + top + (R[3] - top) / 2 - H / 2) / k;
+    EDGE[i].f(tt % EDGE[i].P);
+    g.font = `800 ${Math.round(30 * FS)}px Inter, sans-serif`; g.textBaseline = 'middle'; g.fillStyle = '#ff6a13'; g.fillText(`${i + 1}`, R[0] + 18 * FS, R[1] + top / 2 + 4);
+    g.fillStyle = '#f5f5f7'; g.fillText(EDGE[i].t, R[0] + 52 * FS, R[1] + top / 2 + 4);
+    g.restore();
+  }
+  Object.assign(view, saved);
+}
+
+// ---------- frame ----------
+const SLOW = 2.8;                                      // step 4 starts with the first pick in slow motion
+function frame() {
+  const now = performance.now() / 1000, t = now - T0;
+  { const want = step in SPLIT ? 1500 : 2400; if (cv.width !== want) { cv.width = want; W = want; } }
+  if (step === 6) { g.clearRect(0, 0, W, H); const e = ss(0, 0.9, t); for (const k of ['x', 'y', 'k']) view[k] = fromView[k] + (AREA_S[k] - fromView[k]) * e; $('clock').style.opacity = 0; edgeTour(now); requestAnimationFrame(frame); return; }
+
+  // the mission clock (simulated time) and the playback speed
+  const t1 = M.leave0 / 2, sim = [0, Math.min(M.arrive, t < t1 ? t * 2 : M.leave0 + (t - t1) * 8), M.arrive, step === 3 ? Math.min(M.found, M.arrive + Math.max(0, t - SLOW) * 6) : 0, 0, Math.min(M.home, M.found + t * 6)][step];
+  $('clock').style.opacity = step ? 1 : 0; $('clk').textContent = fmt(sim); $('spd').textContent = ['', t < t1 ? '2× speed' : '8× speed', '', t < SLOW ? 'slow motion' : '6× speed', '', '6× speed'][step];
+  { let tgt = step === 0 ? PLAN : step === 5 ? NEXT : (step in SPLIT ? AREA_S : AREA);
+    if (step === 1) { const b = ss(M.leave0, M.leave0 + 8, sim); tgt = {}; for (const k of ['x', 'y', 'k']) tgt[k] = ZOOM1[k] + (FULL[k] - ZOOM1[k]) * b; }
+    const e = ss(0, 0.9, t); for (const k of ['x', 'y', 'k']) view[k] = fromView[k] + (tgt[k] - fromView[k]) * e; }
+  g.clearRect(0, 0, W, H);
+
+  if (step >= 1) seen(sim);
+  if (step === 2) tileLayer(CFG.halves[0], sim, ss(0.4, 1.2, t));
+  if (step === 3) { tileLayer(sim >= M.grow ? CFG.halves[1] : CFG.halves[0], sim); }
+  objects(); walls();
+  if (step <= 3 || (step === 5 && sim < M.found)) estimate(step === 0 ? ss(0, 0.5, t) : 1);
+  if (step === 0 || (step === 1 && sim < M.found0)) estimate(step === 0 ? ss(0, 0.5, t) : 1, EST0);
+  // estimate 1: the ideal case, the person right at the estimate
+  if (step === 1) person(sim < M.found0 ? 0.28 : 1, PERSON0, PERSON0_YAW);
+  else if (step >= 2) person(0.35, PERSON0, PERSON0_YAW);   // already reported
+
+  // the person: the robot does not know where, until the camera sees them
+  if (step >= 1 && step <= 3 && !(step === 3 && sim >= M.found)) person(0.28);
+  else if (step >= 3) person(1);
+
+  if (step === 0) {
+    const pl = S.path0.concat(S.leg1), n = Math.max(2, Math.floor(pl.length * ss(0.5, 2.2, t)));
+    path(pl.slice(0, n), '#22c7e8', 6);
+    robot(START[0] + 0.25, START[1] + 0.375, 0);
+    label(START[0] + 0.2, BELOW, 'Start mat', '#f5f5f7', 0.6);
+    g.globalAlpha = ss(0.3, 0.8, t); label(EST0[0] + 0.3, TOP, 'Estimate 1 · nearest', '#22c7e8', -0.6); label(EST[0] + 0.3, EST[1] - EST_R - 0.2, 'Estimate 2', '#22c7e8', 0.6); g.globalAlpha = 1;
+    g.globalAlpha = ss(2.0, 2.6, t); label(4.4, BELOW, 'Order by path length: 1, 2', '#22c7e8', 0.6); g.globalAlpha = 1;
+  }
+  if (step >= 1) {
+    const p = at(S.K, sim);
+    if (step === 1) { path(S.path, 'rgba(34,199,232,.45)', 5, [16, 10]);
+      // estimate 1: arrive, the person is right there, report
+      if (sim < M.leave0) { const lock = M.found0 + CFG.lock_s, p0 = at(S.K, sim);
+        if (sim >= M.found0) {                          // the camera has the person: a pin on the map at their x, y
+          const [u, v] = P(...PERSON0); g.strokeStyle = '#ff6a13'; g.lineWidth = 4; g.beginPath(); g.moveTo(u - 22, v); g.lineTo(u + 22, v); g.moveTo(u, v - 22); g.lineTo(u, v + 22); g.stroke();
+          g.fillStyle = '#ff6a13'; g.beginPath(); g.arc(u, v, 9, 0, 7); g.fill(); }
+        if (sim >= M.found0 && sim < lock) {            // seen, within 1.8 m: stop and lock the position
+          const [u0, v0] = P(M.seen0Pose[0], M.seen0Pose[1]), [u1, v1] = P(...PERSON0); g.strokeStyle = '#22c7e8'; g.lineWidth = 3; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); g.setLineDash([]);
+          const pu = ((sim - M.found0) % 0.7) / 0.7; ring(PERSON0[0], PERSON0[1], 0.3 + 0.5 * pu, `rgba(255,106,19,${1 - pu})`, 5);
+          label(PERSON0[0], TOP, sim < M.found0 + 0.9 ? 'Seen within 1.8 m: stop' : 'Put on the map: x, y', '#ff6a13', -0.6); }
+        else if (sim >= lock && sim < M.sit0) { ring(PERSON0[0], PERSON0[1], CFG.report_m + 0.1, 'rgba(255,106,19,.7)', 3, [10, 8]); oneM('#ff6a13'); label(PERSON0[0], TOP, 'Go to it', '#ff6a13', -0.6); }
+        else if (sim >= M.sit0) { const pu = ((sim - M.sit0) % 0.9) / 0.9; ring(PERSON0[0], PERSON0[1], 0.25 + 0.75 * pu, `rgba(46,230,166,${0.8 * (1 - pu)})`, 5);
+          const [u0, v0] = P(...PERSON0), [u1, v1] = P(p0.x, p0.y); g.strokeStyle = '#2ee6a6'; g.lineWidth = 4; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); g.setLineDash([]);
+          ring(PERSON0[0], PERSON0[1], 1.0, 'rgba(46,230,166,.85)', 3, [10, 8]); oneM('#2ee6a6');
+          { const [u0, v0] = P(...PERSON0), [u1, v1] = P(p0.x, p0.y); mtag(u1 - 20, v1 - 70, `${M.sit0Dist.toFixed(2)} m`, '#2ee6a6'); }
+          label(PERSON0[0], TOP, `Sit within 1 m: reported`, '#2ee6a6', -0.6); }
+        else if (sim < M.found0) { label(EST0[0], EST0[1] - 0.8, 'Estimate 1', '#22c7e8', 0.4); } }
+      else { ring(PERSON0[0], PERSON0[1], 1.0, 'rgba(46,230,166,.6)', 3); label(PERSON0[0], TOP, 'Reported', '#2ee6a6', -0.6);
+        // estimate 2: the edge case, the person behind a wall
+        ring(EST[0], EST[1], CFG.arrive_m, 'rgba(245,245,247,.6)', 3, [6, 8]);
+        if (sim >= M.arrive - 0.01) label(EST[0] + 2.0, EST[1] - 0.45, 'Within 1 m: search', '#f5f5f7', 0);
+        g.globalAlpha = ss(M.leave0 + 2, M.leave0 + 6, sim); label(PERSON[0] + 0.3, PERSON[1] + 1.0, 'Estimate 2: behind a wall?', '#9fb3c8', -0.4); g.globalAlpha = 1; } }
+    if (step === 3) {
+      path(trail(M.arrive, sim), 'rgba(255,106,19,.85)', 5);
+      if (t < SLOW) {                                  // slow motion: the views it tries from the first spot, best in orange
+        const pk = S.picks[0];
+        pk.top.forEach((v, i) => { const a = ss(0.15 + i * 0.03, 0.35 + i * 0.03, t); if (a > 0.01) { g.globalAlpha = a * 0.5; wedge(v.x, v.y, v.h, CFG.explore_m, CFG.nbv_half_deg, null, 'rgba(200,210,222,.7)', 2); g.globalAlpha = 1; } });
+        g.globalAlpha = ss(1.8, 2.2, t); wedge(pk.best.x, pk.best.y, pk.best.h, CFG.explore_m, CFG.nbv_half_deg, 'rgba(255,106,19,.30)', '#ff6a13', 5); g.globalAlpha = 1;
+        label(pk.x, pk.y + 1.5, `trying ${pk.top.length} of the best views`, '#ff6a13', -0.4);
+      } else if (sim < M.found) {                      // the view it is heading for
+        const pk = [...S.picks].reverse().find(q => q.t <= sim);
+        if (pk) { if (pk.way) path(pk.way, 'rgba(255,106,19,.5)', 3, [10, 10]); wedge(pk.best.x, pk.best.y, pk.best.h, CFG.explore_m, CFG.nbv_half_deg, 'rgba(255,106,19,.16)', '#ff6a13', 4); }
+        if (M.grow && sim >= M.grow && sim < M.grow + 8) label(EST[0], EST[1] + CFG.halves[1] + 0.1, 'small square done: grow to ±2.25 m', '#ff6a13', -0.3);
+      } else label(PERSON[0], PERSON[1] + 0.85, 'Seen!', '#ff6a13', -0.6);
+      const pk = t < SLOW ? S.picks[0] : [...S.picks].reverse().find(q => q.t <= sim);
+      if (pk) { $('lv-n').textContent = `${S.picks.indexOf(pk) + 1}`; $('lv-g').textContent = `${pk.best.gain.toFixed(2)} m²`; $('lv-w').textContent = `${pk.best.travel.toFixed(2)} m`; $('lv-s').textContent = pk.best.score.toFixed(2); }
+    }
+    if (step === 4) {
+      path(trail(M.found, sim), 'rgba(255,106,19,.9)', 6);
+      ring(PERSON[0], PERSON[1], 1.0, 'rgba(255,106,19,.55)', 3, [10, 8]);
+      if (sim < M.found + CFG.lock_s) { const pu = ((sim - M.found) % 0.7) / 0.7; ring(PERSON[0], PERSON[1], 0.3 + 0.5 * pu, `rgba(255,106,19,${1 - pu})`, 5); label(PERSON[0], PERSON[1] + 0.85, 'Stand 2 s · lock the position', '#ff6a13', -0.6); }
+      else if (sim < M.sit) label(PERSON[0], PERSON[1] + 0.85, 'To the locked position', '#ff6a13', -0.6);
+      else { const pu = ((sim - M.sit) % 0.9) / 0.9; ring(PERSON[0], PERSON[1], 0.25 + 0.75 * pu, `rgba(255,106,19,${0.8 * (1 - pu)})`, 5);
+        label(PERSON[0], PERSON[1] + 0.85, 'Victim reported', '#2ee6a6', -0.6); }
+      label(PERSON[0] - 1.45, PERSON[1] + 0.2, '1.0 m rule', '#ff6a13', 0);
+    }
+    if (step === 5) { path(trail(M.found, sim), 'rgba(245,245,247,.75)', 4, [4, 12]);
+      if (sim >= M.sit) { ring(PERSON[0], PERSON[1], 1.0, 'rgba(46,230,166,.6)', 3); label(PERSON[0], PERSON[1] + 0.85, 'Reported', '#2ee6a6', -0.6); }
+      else label(PERSON[0], PERSON[1] + 0.85, 'Seen: map it, go, report', '#ff6a13', -0.6);
+    }
+    // the robot and its camera (what the exploration map marks as seen)
+    if (!(step === 3 && t < SLOW) && !(step === 4 && sim >= M.sit)) wedge(p.x, p.y, p.h, CFG.explore_m, CFG.cam_half_deg, 'rgba(34,199,232,.16)', 'rgba(34,199,232,.55)', 2);
+    const sitting = (step === 5 && sim >= M.sit && sim < M.sit + 1.2 + CFG.sit_s) || (step === 1 && sim >= M.sit0 && sim < M.leave0);
+    robot(p.x, p.y, p.h, sitting ? '#ff9a5c' : '#e4e9ef');
+    if (step === 4 && sim >= M.sit) {                // the report distance: victim's centre to the dog's centre
+      const [u0, v0] = P(...PERSON), [u1, v1] = P(p.x, p.y), d = Math.hypot(PERSON[0] - p.x, PERSON[1] - p.y);
+      g.strokeStyle = '#2ee6a6'; g.lineWidth = 4; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(u0, v0); g.lineTo(u1, v1); g.stroke(); g.setLineDash([]);
+      for (const [u, v] of [[u0, v0], [u1, v1]]) { g.fillStyle = '#0b0f14'; g.beginPath(); g.arc(u, v, 11, 0, 7); g.fill(); g.fillStyle = '#2ee6a6'; g.beginPath(); g.arc(u, v, 7, 0, 7); g.fill(); }
+      const mx = (PERSON[0] + p.x) / 2, my = (PERSON[1] + p.y) / 2;
+      label(p.x + 1.0, p.y - 0.7, `${d.toFixed(2)} m centre to centre`, '#2ee6a6', 0);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { (b.id === 'nv-prev' ? prev : next)(); return; } if (e.clientX < innerWidth * 0.3) prev(); else next(); });
+window.go2ReplayStage?.((n, action, elapsed, stepElapsed) => {
+  if (pos !== n) show(n);
+  const now = performance.now() / 1000;
+  T0 = now - stepElapsed;
+  if (typeof action === 'number') {
+    setSub(action);
+    subT0 = now - elapsed;
+  }
+});
+</script>
+</body>
+</html>

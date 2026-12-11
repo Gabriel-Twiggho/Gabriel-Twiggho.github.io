@@ -4334,3 +4334,788 @@
 
     .sar-sensor, .sar-sensor-lines g { transition: none !important; }
 }
+
+/* Go2 Search & Rescue */
+
+#go2-sar-phase-2 {
+    container-type: inline-size;
+    --go2-ink: var(--color-text);
+    --go2-lavender: #f0eef8;
+    --go2-violet: #594185;
+    --go2-line: #e4dee9;
+    background: var(--color-white);
+    color: var(--go2-ink);
+    font-family: var(--font-main);
+}
+
+.go2-content {
+    --go2-opening-top: clamp(1.75rem, 4.5vh, 3.75rem);
+    width: min(100% - clamp(1.75rem, 3.4vw, 5.5rem), 120rem);
+    margin-inline: auto;
+    padding: var(--go2-opening-top) 0 clamp(4rem, 9vw, 8rem);
+}
+
+.go2-header {
+    width: min(100%, 85rem);
+    margin: 0 auto clamp(.9rem, 2.1vh, 1.4rem);
+    text-align: left;
+}
+
+.go2-header h1 {
+    margin: 0;
+    font-size: clamp(2.45rem, 5.3vw, 4.65rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -.05em;
+    text-wrap: balance;
+}
+
+.go2-header .project-kicker {
+    margin-bottom: .55rem;
+}
+
+#go2-sar-phase-2 a,
+#go2-sar-phase-2 button {
+    color: var(--go2-violet);
+}
+
+#go2-sar-phase-2 :is(a, button, iframe, img, video):focus-visible {
+    outline: 2px solid var(--go2-violet);
+    outline-offset: -3px;
+}
+
+.go2-opening {
+    display: flex;
+    min-height: calc(100svh - 48px - var(--go2-opening-top));
+    flex-direction: column;
+}
+
+.go2-hero {
+    --go2-hero-gutter: clamp(.7rem, 3.2vw, 3.6rem);
+    display: flex;
+    flex: 1;
+    width: calc(100cqw - 2 * var(--go2-hero-gutter));
+    margin-inline: calc((100% - 100cqw) / 2 + var(--go2-hero-gutter));
+}
+
+.go2-hero-video {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: clamp(19rem, 44svh, 35rem);
+    margin: 0;
+    overflow: hidden;
+    background: #151518;
+}
+
+.go2-hero-video video,
+.go2-workflow-view video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.go2-hero-video video {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+}
+
+.go2-hero-video video:fullscreen,
+.go2-workflow-view video {
+    object-fit: contain;
+}
+
+.go2-gallery figure {
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.go2-photo {
+    position: relative;
+    transition: transform .32s cubic-bezier(.22, 1, .36, 1), box-shadow .28s ease;
+}
+
+.go2-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    background: var(--go2-lavender);
+}
+
+.go2-photo:nth-child(even) {
+    --go2-hover-angle: -2deg;
+}
+
+.go2-photo:focus-within {
+    z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .go2-photo:is(:hover, :focus-within) {
+        z-index: 1;
+        transform: translateY(-4px) rotate(var(--go2-hover-angle, 2deg)) scale(1.025);
+        box-shadow: 0 10px 24px #291d3933;
+    }
+}
+
+.go2-problem {
+    width: min(100%, 46rem);
+    margin: clamp(2.5rem, 5vw, 4.5rem) auto clamp(3rem, 7vw, 6.5rem);
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    font-weight: 400;
+    line-height: 1.55;
+    text-wrap: pretty;
+}
+
+.go2-problem p + p {
+    margin-top: .9em;
+}
+
+.go2-section {
+    width: min(100%, 77rem);
+    margin-inline: auto;
+    margin-bottom: clamp(4rem, 9vw, 8rem);
+}
+
+.go2-section:last-child {
+    margin-bottom: 0;
+}
+
+.go2-section h2 {
+    font-size: clamp(1.35rem, 2.6vw, 2.2rem);
+    font-weight: 600;
+    letter-spacing: -.045em;
+    line-height: 1.16;
+}
+
+.go2-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 1.2rem;
+    row-gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.go2-section-header a {
+    font-size: .88rem;
+    font-weight: 500;
+}
+
+.go2-handoff {
+    padding-block-start: 1.75rem;
+}
+
+.go2-workflow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7.75rem, .39fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(.75rem, 1.8vw, 1.5rem);
+}
+
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+    .go2-workflow {
+        --go2-card-shift: 24px;
+        --go2-arrow-reveal: 0;
+        --go2-arrow-scale: .72;
+    }
+
+    .go2-drone-card,
+    .go2-drone-caption {
+        translate: var(--go2-card-shift) 0;
+    }
+
+    .go2-model,
+    .go2-model-caption {
+        translate: calc(-1 * var(--go2-card-shift)) 0;
+    }
+
+    .go2-transfer {
+        opacity: var(--go2-arrow-reveal);
+    }
+
+    .go2-arrow {
+        scale: var(--go2-arrow-scale) 1;
+    }
+}
+
+.go2-drone-card,
+.go2-transfer {
+    position: relative;
+    min-width: 0;
+}
+
+.go2-workflow-label {
+    position: absolute;
+    bottom: calc(100% + .5rem);
+    inset-inline: .15rem;
+    margin: 0;
+    font-size: clamp(.78rem, 1.15vw, .96rem);
+    font-weight: 600;
+    line-height: 1.24;
+    text-wrap: balance;
+}
+
+.go2-transfer .go2-workflow-label {
+    text-align: center;
+}
+
+.go2-workflow-caption {
+    align-self: start;
+    margin: -.5rem .15rem 0;
+    color: var(--color-text-muted);
+    font-size: .86rem;
+    line-height: 1.4;
+    text-wrap: pretty;
+}
+
+.go2-drone-caption {
+    grid-area: 2 / 1;
+}
+
+.go2-model-caption {
+    grid-area: 2 / 3;
+}
+.go2-workflow-view {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: clamp(1rem, 2.8vw, 2.5rem);
+}
+
+.go2-drone {
+    background: #151518;
+}
+
+.go2-model {
+    background: var(--go2-lavender) url("../go2-sar-presentation/overview/still_b.png") center / contain no-repeat;
+}
+
+.go2-model.is-ready {
+    background-color: #f2f8fe;
+    background-image: radial-gradient(ellipse at 50% 70%, #ccedfc, transparent 74%);
+}
+
+.go2-model canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+.go2-model.is-ready canvas {
+    opacity: 1;
+}
+
+.go2-arrow {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    color: #1799e6;
+    filter: drop-shadow(0 0 .28rem #67d6ffab);
+}
+
+.go2-arrow-line,
+.go2-arrow-tip {
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.go2-arrow-line {
+    opacity: .45;
+}
+
+.go2-arrow-dots {
+    opacity: 0;
+    stroke: currentColor;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: .1 24.9;
+    animation: go2-transfer-dot 1.2s linear infinite paused;
+}
+
+.go2-handoff.is-playing .go2-arrow-dots {
+    opacity: 1;
+    animation-play-state: running;
+}
+
+@keyframes go2-transfer-dot {
+    to { stroke-dashoffset: -25; }
+}
+
+.go2-presentation {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 28rem;
+    border: 1px solid var(--go2-line);
+    border-radius: clamp(1rem, 2.8vw, 2rem);
+    overflow: hidden;
+    background: #0a1119;
+}
+
+.go2-replay iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+}
+
+.go2-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.go2-presenter-inset {
+    position: absolute;
+    z-index: 1;
+    right: .65rem;
+    bottom: .65rem;
+    width: clamp(6.2rem, 25%, 25rem);
+    max-width: 38%;
+    overflow: hidden;
+    border: 1px solid #ffffff70;
+    border-radius: .7rem;
+    background: #151518;
+    box-shadow: 0 .4rem 1.25rem #0005;
+    cursor: grab;
+    touch-action: none;
+}
+
+.go2-presenter-inset:active {
+    cursor: grabbing;
+}
+
+.go2-presenter-inset:focus-visible {
+    outline: 2px solid var(--color-white);
+    outline-offset: -4px;
+}
+
+.go2-presenter-inset video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    pointer-events: none;
+}
+
+.go2-presenter-move {
+    position: absolute;
+    inset: .35rem auto auto .35rem;
+    display: grid;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 50%;
+    background: #000b;
+    color: var(--color-white);
+    font-size: .88rem;
+    line-height: 1;
+}
+
+.go2-replay-controls,
+.go2-replay-progress,
+.go2-replay-actions {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.go2-replay-controls {
+    position: relative;
+    z-index: 2;
+    flex-wrap: wrap;
+    padding-top: .6rem;
+}
+
+.go2-replay-progress {
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+
+.go2-replay-progress input {
+    flex: 1;
+    min-width: 0;
+}
+
+.go2-replay-progress span {
+    flex: none;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.go2-replay-actions {
+    flex-wrap: wrap;
+}
+
+.go2-replay-actions input {
+    width: clamp(3rem, 8vw, 5rem);
+}
+
+.go2-replay-controls input[type="range"] {
+    min-height: 44px;
+    accent-color: var(--go2-violet);
+}
+
+.go2-replay-controls button {
+    min-height: 44px;
+    padding: .35rem .65rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    font: inherit;
+    font-size: .82rem;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+.go2-replay-controls button:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+.go2-replay-controls button[aria-pressed="true"] {
+    border-color: var(--go2-violet);
+    background: var(--go2-lavender);
+}
+
+.go2-replay-options {
+    position: relative;
+}
+
+.go2-replay-options summary {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--go2-violet);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    list-style: none;
+}
+
+.go2-replay-options summary::-webkit-details-marker {
+    display: none;
+}
+
+.go2-replay-options summary:focus-visible {
+    outline: 2px solid var(--go2-violet);
+    outline-offset: -3px;
+}
+
+.go2-playback-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + .35rem);
+    z-index: 3;
+    display: grid;
+    width: 10rem;
+    max-height: min(68svh, 22rem);
+    padding: .4rem;
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    background: var(--color-white);
+    color: var(--go2-ink);
+    box-shadow: 0 .35rem 1.1rem #0002;
+}
+
+.go2-playback-menu p {
+    padding: .3rem .5rem;
+    font-size: .78rem;
+    font-weight: 600;
+}
+
+.go2-playback-menu button {
+    min-height: 34px;
+    border-color: transparent;
+    text-align: left;
+}
+
+.go2-playback-menu button:hover {
+    background: var(--go2-lavender);
+}
+
+.go2-replay:fullscreen {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    background: #0a1119;
+    color: var(--color-white);
+}
+
+.go2-replay:fullscreen .go2-presentation {
+    min-height: 0;
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+}
+
+.go2-replay:fullscreen .go2-replay-controls {
+    padding: .5rem 1rem;
+}
+
+.go2-replay:fullscreen input[type="range"] {
+    accent-color: #c5a8ed;
+}
+
+#go2-presentation .go2-section-header {
+    margin-bottom: .45rem;
+}
+
+.go2-presentation-note {
+    max-width: 45rem;
+    margin: 0 0 1rem;
+    color: var(--color-text-muted);
+    font-size: .9rem;
+    line-height: 1.55;
+}
+
+.go2-presentation-links {
+    display: flex;
+    margin-top: .9rem;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+@media (max-width: 600px) {
+    .go2-replay-actions {
+        flex-basis: 100%;
+    }
+
+    .go2-replay-controls {
+        gap: .4rem;
+    }
+}
+
+.go2-gallery-header {
+    margin-bottom: clamp(1rem, 2.7vw, 2rem);
+}
+
+.go2-gallery {
+    --go2-strip-gap: clamp(.5rem, 1vw, 1rem);
+    --go2-strip-photo-height: max(clamp(10rem, 28svh, 17rem), 8cqw);
+    display: grid;
+    width: 100cqw;
+    margin-inline: calc((100% - 100cqw) / 2);
+    gap: clamp(.2rem, .65vw, .6rem);
+}
+
+.go2-photo-strip {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    padding-block: .45rem;
+}
+
+.go2-photo-strip::-webkit-scrollbar {
+    display: none;
+}
+
+#go2-sar-phase-2 .go2-photo-strip.is-drag-edge img {
+    cursor: grab;
+}
+
+#go2-sar-phase-2 .go2-photo-strip.is-dragging,
+#go2-sar-phase-2 .go2-photo-strip.is-dragging img {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.go2-photo-strip:focus-visible {
+    outline: 2px solid var(--go2-violet);
+    outline-offset: -3px;
+}
+
+.go2-photo-track,
+.go2-photo-set {
+    display: flex;
+    width: max-content;
+}
+
+.go2-photo-set {
+    gap: var(--go2-strip-gap);
+    padding-inline-end: var(--go2-strip-gap);
+}
+
+.go2-gallery .go2-photo {
+    flex: none;
+    border-radius: clamp(.65rem, 1.6vw, 1.55rem);
+}
+
+.go2-gallery .go2-photo img {
+    width: auto;
+    height: var(--go2-strip-photo-height);
+    max-width: none;
+    object-fit: contain;
+}
+
+#go2-sar-phase-2 .project-footer-links a {
+    color: var(--color-text-muted);
+}
+
+#go2-sar-phase-2 .project-footer-links a:hover {
+    color: var(--color-accent);
+}
+.go2-contact-note {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    text-align: center;
+}
+
+.go2-contact-note + .go2-footer {
+    margin-top: 1.5rem;
+}
+.go2-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.3rem 2.5rem;
+    margin-top: clamp(2rem, 4.75vw, 4.25rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--go2-line);
+    font-size: .94rem;
+}
+
+.go2-footer h3 {
+    margin: 0 0 .65rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.go2-team,
+.go2-source-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.go2-footer a,
+.go2-presentation-source {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid var(--color-border);
+    padding: .55rem .75rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: border-color .2s ease, background-color .2s ease;
+}
+
+.go2-footer a:hover,
+.go2-presentation-source:hover {
+    border-color: var(--go2-violet);
+    background: var(--go2-lavender);
+}
+
+@media (max-width: 768px) {
+    .go2-opening {
+        min-height: auto;
+    }
+
+    .go2-hero-video {
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+    }
+
+    .go2-workflow {
+        grid-template-columns: minmax(0, 1fr) minmax(6.6rem, .4fr) minmax(0, 1fr);
+        gap: .65rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .go2-workflow {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .8rem;
+    }
+
+    .go2-handoff {
+        padding-block-start: 0;
+    }
+
+    .go2-workflow-caption {
+        grid-area: auto;
+        margin-top: -.4rem;
+    }
+    .go2-workflow-label {
+        position: static;
+        margin: 0 0 .4rem;
+    }
+
+    .go2-transfer .go2-workflow-label {
+        margin-bottom: .1rem;
+    }
+
+    .go2-arrow {
+        width: 4.25rem;
+        height: 4rem;
+        margin-inline: auto;
+        transform: rotate(90deg);
+    }
+
+    .go2-arrow-line,
+    .go2-arrow-tip {
+        stroke-width: 4;
+    }
+
+    .go2-arrow-line {
+        opacity: .7;
+    }
+
+    .go2-arrow-dots {
+        stroke-width: 8;
+    }
+
+    .go2-presentation {
+        aspect-ratio: 4 / 5;
+        min-height: 24rem;
+    }
+
+    .go2-gallery {
+        --go2-strip-photo-height: clamp(8rem, 36vw, 12rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .go2-photo-track {
+        min-width: 100%;
+        justify-content: center;
+    }
+
+    .go2-photo-mirror {
+        display: none;
+    }
+
+    .go2-photo {
+        transform: none !important;
+        transition: none;
+    }
+
+    .go2-arrow-dots {
+        animation: none;
+        display: none;
+    }
+}

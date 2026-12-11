@@ -1,0 +1,6 @@
+# Third-party notices
+
+- Three.js r160, including `lib/three.module.js` and `lib/BufferGeometryUtils.js`, is distributed under the MIT License. [Three.js source](https://github.com/mrdoob/three.js/tree/r160) · [License](licenses/Three.js-MIT.txt)
+- The Go2 meshes in `model/go2.bin` are adapted from Unitree Robotics’ `go2_description` meshes. They were simplified and converted from COLLADA into the presentation’s binary mesh format. [Unitree Go2 source](https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go2_description) · [BSD 3-Clause License](licenses/Unitree-BSD-3-Clause.txt)
+- The human mesh in `model/human.bin` is adapted from the Gazebo Classic walking actor. It was posed as a simulated victim and converted into the presentation’s binary mesh format. [Gazebo Classic actor source](https://github.com/gazebosim/gazebo-classic/blob/gazebo11/media/models/walk.dae) · [Upstream copyright notice](licenses/Gazebo-Apache-2.0.txt) · [Apache License 2.0](licenses/Apache-2.0.txt)
+- The WOFF2 fonts in `lib/fonts/` are distributed under the SIL Open Font License 1.1. [Google Fonts source](https://github.com/google/fonts) · [Archivo license](licenses/Archivo-OFL.txt) · [Inter license](licenses/Inter-OFL.txt) · [JetBrains Mono license](licenses/JetBrains-Mono-OFL.txt)

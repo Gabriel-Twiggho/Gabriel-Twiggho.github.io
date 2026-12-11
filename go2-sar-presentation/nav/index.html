@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Navigation</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<link rel="stylesheet" href="../nav-handoff.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+:root { --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8; --red: #ff5f57; --green: #2ee6a6;
+  --line: rgba(245,245,247,.14); --display: "Archivo", "Arial Black", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+.head { position: fixed; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: 80vw; }
+.kicker { margin: 0 0 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.02; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+.panel { position: fixed; left: 3vw; top: 27vh; width: 52vw; height: 64vh; border-radius: 22px; padding: 2.4vh 1.6vw; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); opacity: 0; }
+.panel svg { flex: 1; min-height: 0; width: 100%; display: block; }
+.cvw { flex: 1; min-height: 0; position: relative; } .cvw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cv0, #cv1 { object-fit: contain; }
+.cap { margin-top: 1vh; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--label); }
+.side { position: fixed; left: 58vw; top: 27vh; width: 39vw; height: 64vh; display: flex; flex-direction: column; gap: 1.6vh; opacity: 0; }
+.bx { flex: 1; display: flex; align-items: center; gap: 1.2vw; padding: 0 1.6vw; border-radius: 16px; background: rgba(245,245,247,.04); border: 1.5px solid var(--line); opacity: 0; }
+.bx i { flex: none; display: grid; place-items: center; width: 2.2em; height: 2.2em; border-radius: 50%; font: 800 max(calc(1.1 * var(--u)), 8px) var(--body); font-style: normal; color: var(--ink); background: var(--c, var(--accent)); }
+.bx .k { font-size: max(calc(1.5 * var(--u)), 10px); font-weight: 700; color: var(--fg); }
+.bx .o { margin-top: .5vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+.bx.res { background: rgba(46,230,166,.07); border-color: rgba(46,230,166,.35); }
+.bx.res .big { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.6 * var(--u)), 16px); color: var(--green); white-space: nowrap; }
+.bx .done { margin-left: auto; font: 700 max(calc(1.1 * var(--u)), 8px) var(--body); color: var(--green); opacity: 0; }
+.bx.c { border-color: color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.flowv .bx { justify-content: flex-start; } .arrow { text-align: center; color: var(--label); font-size: max(calc(1.25 * var(--u)), 8px); line-height: 1; opacity: 0; }
+.legend { margin-top: 1vh; display: flex; gap: 2vw; flex-wrap: wrap; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); }
+.legend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: .5em; }
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+@media (orientation: portrait) { .head { width: auto; right: 18px; top: 2vh; }
+  .panel { left: 4vw; top: 13vh; width: 92vw; height: 40vh; } .side { left: 4vw; top: 56vh; width: 92vw; height: 34vh; } }
+
+
+.panel { left: 3vw; top: 27vh; width: 94vw; height: 58vh; padding: 1.4vh 1vw; }
+#cv { object-fit: contain; }
+.recovery-diagram { position: absolute; inset: 0; display: none; pointer-events: none; }
+body[data-step="5"] .recovery-diagram { display: block; }
+.recovery-diagram ol { margin: 0; padding: 0; list-style: none; }
+.recovery-diagram :is(li, .temporary-wall-label) { position: absolute; transform: translateX(-50%);
+  text-align: center; font: 700 max(calc(1.25 * var(--u)), 8px)/1.12 var(--body); opacity: 0; }
+.recovery-diagram .sideways { transform: translateY(-50%); width: max-content; max-width: min(32vw, 12em); text-align: left; }
+.recovery-diagram .above { transform: translate(-50%, -100%); }
+.recovery-diagram small { display: block; margin-top: .25em; color: var(--fg2); font-size: .77em; white-space: nowrap; }
+.recovery-diagram .temporary-wall-label { color: var(--fg2); font-size: max(calc(0.95 * var(--u)), 8px);
+  transform: translate(-100%, -50%) rotate(180deg); writing-mode: vertical-rl; white-space: nowrap; }
+#cv3d, #planner-route, #planner-goal, #controller-phase, #go2-map-label, .local-note { visibility: hidden; }
+#cv3d { opacity: 0; transition: opacity .24s ease, visibility 0s .24s; }
+body.costmap-3d[data-arena="3d"] #cv3d { visibility: visible; opacity: 1; transition-delay: 0s; }
+body.costmap-3d[data-arena="3d"] #go2-map-label { visibility: visible; }
+body.costmap-3d[data-arena="3d"] #cv { visibility: hidden; }
+body.costmap-3d[data-step="1"] :is(#planner-route, #planner-goal) { visibility: visible; }
+body.costmap-3d[data-step="2"] :is(#planner-route, .local-note) { visibility: visible; }
+body.costmap-3d[data-step="4"] :is(#planner-route, #controller-phase) { visibility: visible; }
+body[data-step="5"] #planner-route { visibility: visible; }
+body[data-step="5"] #cv, body:is([data-step="5"], [data-step="6"], [data-step="7"]) #go2-map-label { display: none; }
+#yolo-view { position: absolute; inset: 0; display: none; place-items: center; container-type: size;
+  background: #0b1420; pointer-events: none; opacity: 0; visibility: hidden; }
+body:is([data-step="6"], [data-step="7"]) #yolo-view { display: grid; }
+.yolo-frame { width: min(100%, 428.85cqh); aspect-ratio: 2616 / 610;
+  border-radius: 8px; overflow: hidden; }
+.yolo-frame img { width: 100%; height: auto; display: block; }
+#victim-lock { position: absolute; display: none; pointer-events: none; width: 15px; height: 15px; opacity: 0;
+  transform: translate(-50%, -50%); border: 2px solid #fff0df; border-radius: 50%; background: #ff8945;
+  box-shadow: 0 0 0 5px #ff894533, 0 0 18px #ff894577; }
+body[data-step="7"] #victim-lock { display: block; }
+#victim-lock span { position: absolute; left: 100%; top: 50%; transform: translate(11px, -50%); width: max-content;
+  padding: .34em .56em; border-radius: 5px; border: 1px solid #ff9b5866; background: #101b29;
+  font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); color: #ffd5b9; }
+#planner-route { pointer-events: none; }
+#planner-goal { position: absolute; pointer-events: none; transform: translate(-50%, 45%); white-space: nowrap;
+  padding: .4em .66em; border: 1px solid rgba(34,199,232,.42); border-radius: .42em; background: #101b29;
+  color: #9aecfa; font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); }
+.local-note { position: absolute; pointer-events: none; border-radius: .42em; padding: .38em .62em;
+  background: #101b29; border: 1px solid rgba(255,155,88,.5); color: #ffb37e;
+  font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); opacity: 0; }
+#local-box-label { max-width: 45%; color: #f5dcbb; }
+#controller-phase { position: absolute; top: .9vh; left: .9vw; max-width: 62%; padding: .4em .66em; border-radius: .42em;
+  background: #101b29; border: 1px solid rgba(255,155,88,.5); color: #ffb37e; font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); }
+#go2-map-label { position: absolute; transform: translate(-50%, -105%); pointer-events: none; white-space: nowrap;
+  padding: .28em .55em; border: 1px solid rgba(255,106,19,.5); border-radius: .42em; background: #101b29;
+  color: var(--fg); font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); }
+.cvw { overflow: clip; }
+#sim-view { position: absolute; inset: 0; z-index: 2; display: none; overflow: hidden;
+  background: radial-gradient(ellipse 85% 90% at 50% 43%, #13243a, #0b1622 78%); }
+#sim-view.active { display: block; }
+.sim-legend { position: absolute; z-index: 1; top: .85vh; left: 0; right: 0; display: flex;
+  flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em 1.55em; pointer-events: none;
+  color: var(--fg2); font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); }
+.sim-legend span { display: flex; gap: .55em; align-items: center; }
+.sim-legend i { display: inline-block; width: .76em; height: .76em; }
+.sim-legend .start { border-radius: 50%; background: #4bddaa; }
+.sim-legend .goal { border-radius: 50%; border: 2px solid #61adff; }
+.sim-legend .route { width: 1.4em; height: .2em; border-radius: 3px; background: #ff9b58; }
+.sim-cards { display: none; }
+.plan-fallback .sim-cards { position: absolute; inset: 2em 1em .6em 30%; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr); gap: .5em; }
+.sim-map { min-width: 0; min-height: 0; }
+#sim-canvas { pointer-events: none; }
+.chipsbar { position: fixed; left: 3vw; right: 3vw; bottom: 5vh; display: grid; grid-template-columns: repeat(8, 1fr); gap: .8vw; }
+.chipsbar div { padding: 1.1vh .6vw; border-radius: 12px; text-align: center; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--label);
+  background: rgba(245,245,247,.03); border: 1.5px solid var(--line); transition: all .35s; }
+.chipsbar div b { margin-right: .4em; color: var(--label); }
+.chipsbar div.done { color: var(--fg2); border-color: rgba(245,245,247,.25); }
+.chipsbar div.now { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+.chipsbar div.now b { color: var(--ink); }
+.panel { width: 72vw; top: 17vh; height: 69vh; }
+.slide-aside { position: fixed; left: 77vw; right: 3vw; top: 17vh; height: 69vh; display: grid; align-items: center; }
+/* the facts as cards, the same look as the other slides' side cards */
+.slide-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.3vh;
+  font: 600 max(calc(1.25 * var(--u)), 9px)/1.3 var(--body); color: var(--fg2); }
+.slide-facts li { padding: 1.8vh 1.2vw; border-radius: 16px; background: rgba(255,106,19,.07); border: 1.5px solid rgba(255,106,19,.42); }
+.slide-facts strong { color: var(--fg); font: 800 max(calc(1.8 * var(--u)), 12px)/1.15 var(--display); font-stretch: 112%; }
+.costmap-key { display: flex; align-items: center; gap: .55em; margin: 1.35em 0 0;
+  color: var(--fg2); font: 600 max(calc(0.95 * var(--u)), 8px)/1.25 var(--body); }
+.costmap-key::before { content: ""; flex: none; width: .9em; height: .9em; border-radius: .2em; background: #459df2; }
+body[data-step="2"] .costmap-key::before { background: #ff9b58; }
+.slide-aside [hidden] { display: none; }
+.controller-tuning { min-width: 0; font: 600 max(calc(1.1 * var(--u)), 8px)/1.25 var(--body); }
+.simulation-count { margin: 0 0 .7em; color: var(--fg2); font-size: .84em; opacity: 0; visibility: hidden;
+  transition: opacity .28s ease, visibility 0s .28s; }
+body[data-step="3"] .simulation-count { opacity: 1; visibility: visible; transition-delay: 0s; }
+.simulation-count strong { color: var(--fg); }
+.controller-tuning table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.controller-tuning :is(th, td) { text-align: left; padding: .58em .50em; border-bottom: 1px solid var(--line); }
+.controller-tuning thead th { color: var(--fg2); font-size: .84em; }
+.controller-tuning tr > :last-child { text-align: right; }
+.controller-tuning tbody th { font-weight: 600; }
+.tuned-critic, .controller-settings :is(dt, dd) { transition: color .24s ease, background-color .24s ease; }
+.controller-tuning.tuned .tuned-critic { background: #ff6a132b; color: #ffb985; }
+.controller-tuning.tuned .tuned-critic th { font-weight: 800; }
+.controller-settings { margin: .8em 0; display: grid; gap: .42em; }
+.controller-settings div { display: flex; justify-content: space-between; gap: .6em; align-items: baseline; }
+.controller-settings dt { color: var(--fg2); }
+.controller-settings dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body[data-step="3"] .controller-tuning :is(td, .controller-settings dd, thead th:last-child) { visibility: hidden; }
+.controller-tuning.tuned .controller-settings :is(dt, dd) { color: #ffb985; }
+.controller-tuning.tuned dd { font-weight: 800; }
+@media (orientation: portrait) {
+  .panel { left: 4vw; width: 92vw; top: 14vh; height: 46vh; }
+  .slide-aside { left: 4vw; right: 4vw; top: 61vh; height: 16vh; }
+  .slide-facts { grid-template-columns: repeat(2, 1fr); gap: .55em 1.6em; }
+  .costmap-key { margin-top: .75em; }
+  body:is([data-step="3"], [data-step="4"]) .panel { width: 52vw; height: 59vh; }
+  body:is([data-step="3"], [data-step="4"]) .slide-aside { left: 59vw; top: 14vh; height: 59vh; }
+  .controller-tuning { font-size: max(calc(2.6 * var(--u)), 8px); }
+  .controller-tuning :is(th, td) { padding: .38em .20em; }
+  #victim-lock span { left: auto; right: 100%; transform: translate(-10px, -50%); }
+  .chipsbar { grid-template-columns: repeat(4, 1fr); bottom: 9vh; }
+}
+@media (prefers-reduced-motion: reduce) { :is(#cv3d, .simulation-count, .tuned-critic, .controller-settings dt, .controller-settings dd) { transition: none; } }
+</style>
+</head>
+<body>
+<div class="head"><p class="kicker">The robot · Navigation</p><h1 id="h1"></h1></div>
+<div class="panel" style="opacity:1"><div class="cvw">
+  <canvas id="cv"></canvas>
+  <canvas id="cv3d" role="img" aria-label="3D global costmap with a Go2 robot at the start. The blue floor shows higher travel cost closer to the walls."></canvas>
+  <canvas id="planner-route" aria-hidden="true"></canvas>
+  <span id="go2-map-label" aria-hidden="true">Go2</span>
+  <span id="planner-goal">Target</span>
+  <span id="controller-phase" aria-live="polite"></span>
+  <div class="recovery-diagram">
+    <span id="temporary-wall-label" class="temporary-wall-label">Temporary wall</span>
+    <ol id="recovery-moves" aria-label="Tight-space recovery options in priority order"></ol>
+  </div>
+  <div id="victim-lock" aria-hidden="true"><span>Goal</span></div>
+  <div id="yolo-view">
+    <div class="yolo-frame" id="yolo-frame">
+      <img id="yolo-prediction" src="yolo-prediction.png?v=scene-segmentation" width="2616" height="610"
+        alt="Three views of the same camera frame: the original image, the victim mask, and the victim, wall, and floor masks.">
+    </div>
+  </div>
+  <span class="local-note" id="local-box-label">Box detected by LiDAR</span>
+  <section id="sim-view" aria-label="Nine MPPI simulation maps">
+    <div class="sim-legend" id="sim-legend"><span><i class="start"></i>Go2 start + heading</span><span><i class="goal"></i>Goal + heading</span><span><i class="route"></i>Expected route</span></div>
+    <div class="sim-cards" id="sim-cards" aria-hidden="true"></div>
+    <canvas id="sim-canvas" aria-hidden="true"></canvas>
+  </section>
+</div></div>
+<aside class="slide-aside">
+  <div id="slide-notes">
+    <ul class="slide-facts" id="slide-facts"></ul>
+    <p class="costmap-key" id="costmap-key" hidden></p>
+  </div>
+  <section class="controller-tuning" id="controller-tuning" hidden aria-label="MPPI tuning">
+    <p class="simulation-count"><strong>45</strong> profiles tested · <strong>9</strong> scenarios</p>
+    <table aria-label="MPPI critics">
+      <thead><tr><th scope="col">Critic</th><th scope="col">Final weight</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">PathFollow</th><td>10.0</td></tr>
+        <tr class="tuned-critic"><th scope="row">PathAlign</th><td>6.0</td></tr>
+        <tr class="tuned-critic"><th scope="row">PreferForward</th><td>5.0</td></tr>
+        <tr><th scope="row">Goal</th><td>5.0</td></tr>
+        <tr><th scope="row">Cost</th><td>4.8</td></tr>
+        <tr><th scope="row">Constraint</th><td>4.0</td></tr>
+        <tr><th scope="row">GoalAngle</th><td>3.0</td></tr>
+        <tr><th scope="row">PathAngle</th><td>2.2</td></tr>
+      </tbody>
+    </table>
+    <dl class="controller-settings" aria-live="polite">
+      <div><dt>Controller refresh rate</dt><dd id="controller-rate">20 Hz</dd></div>
+      <div><dt>Batch size</dt><dd id="controller-batch">500</dd></div>
+    </dl>
+  </section>
+</aside>
+<div class="chipsbar" id="chips"></div>
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/" } }
+</script>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script type="module">
+import { WALLS, START, EST, VICT, grids, route } from '../arena.js';
+import { createHandoff, takeHandoff } from '../nav-handoff.js';
+import { morphPath, plannerPaths, routePose } from './planner-path.js';
+import { SIM_CASES, SIM_PREVIEWS } from './sim-cases.js';
+import { RECOVERY_MOVES, WALL_LENGTH, WALL_OFFSET, LOCAL_WINDOW, DEMO_CLEAR_SIZE, fromRobot } from './supervisor.js';
+const $ = id => document.getElementById(id);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const STEPS = [
+  ['Global costmap', 'Global <span>costmap</span>', ['<strong>5 cm</strong> per pixel', 'Soft inflation <strong>55 cm</strong>', 'Hard inflation <strong>16.5 cm</strong>']],
+  ['Global planner', 'Global <span>Planner</span>', ['<strong>Smac 2D</strong>', '<strong>2 Hz</strong>']],
+  ['Local costmap', 'Local <span>costmap</span>', ['<strong>5 × 5 m</strong> window', '<strong>2.5 cm</strong> per pixel', '<strong>5 Hz</strong>']],
+  ['Simulation', 'MPPI <span>OMNI</span>', []],
+  ['Controller', 'MPPI <span>OMNI</span>', []],
+  ['Supervisor', 'Supervisor, <span>recovery logic</span>', ['<strong>Tight space or stall</strong>', 'Clear local costmap<br><strong>1.5 × 1.5 m</strong> shown', 'Tight-space escape']],
+  ['YOLO', 'YOLO <span>spots the victim.</span>', ['<strong>1,197</strong> photos used']],
+  ['Victim lock', 'Victim position <span>locked</span>', ['<strong>Within 1.8 m</strong> (stop for 2 seconds)', 'Pin stays if YOLO loses sight']],
+];
+const YOLO_STEP = 6;
+const LAST = STEPS.length - 1;
+const stepFromHash = () => location.hash === '#end' ? LAST : Math.min(LAST, Number(/^#(\d)$/.exec(location.hash)?.[1] ?? 0));
+const initialStep = stepFromHash();
+$('chips').innerHTML = STEPS.map(([c], i) => `<div>${c}</div>`).join('');
+$('sim-cards').innerHTML = SIM_CASES.map(() => '<div class="sim-map"></div>').join('');
+$('recovery-moves').innerHTML = RECOVERY_MOVES.map(({ name, limit, side, above }) =>
+  `<li class="${side ? 'sideways' : above ? 'above' : ''}">${name}<small>${limit}</small></li>`).join('');
+const recoveryItems = [...$('recovery-moves').children];
+let step = 0, T0 = performance.now() / 1000, animationSkipped = false, viewRef = null, fromView = null;
+const simulationView = $('sim-view');
+const GALLERY_DURATION = 2.8, GALLERY_CLOSE_DISTANCE = 2.2;
+simulationView.setAttribute('aria-label', `Four featured MPPI simulations show start, goal and expected routes: ${SIM_CASES.map(test => test.title).join(', ')}. Five additional map layouts: ${SIM_PREVIEWS.map(test => test.title).join(', ')}.`);
+let galleryDraw = null, galleryLoad = null, controllerFromGallery = false;
+const entryHeading = takeHandoff();
+let handoff = initialStep === 0 && entryHeading !== null ? createHandoff(entryHeading) : null;
+let coverFading = false, costmap = null, costmapLoad = null, revealStart = null;
+const coverTimeout = handoff ? setTimeout(() => dismissHandoff(true), 1200) : null;
+
+function dismissHandoff(animate) {
+  if (!handoff) return;
+  clearTimeout(coverTimeout);
+  const { cover, arrow } = handoff;
+  if (!animate) {
+    cover.remove();
+    handoff = null;
+    return;
+  }
+  if (coverFading) return;
+  coverFading = true;
+  const timing = { duration: 430, easing: 'cubic-bezier(.25, .1, .2, 1)', fill: 'forwards' };
+  arrow.animate([{ scale: '1' }, { scale: '.42' }], timing);
+  cover.animate([{ opacity: 1 }, { opacity: 0 }], timing).finished.then(() => {
+    cover.remove();
+    handoff = null;
+  });
+}
+
+function loadCostmap() {
+  if (costmapLoad) return;
+  costmapLoad = import('./costmap.js').then(({ createCostmap }) => createCostmap($('cv3d'), $('go2-map-label'), R.at(-1),
+    { route: R, poseIndex: POSE_I, box: BOX, boxSize: BOX_S }))
+    .then(scene => {
+      const arrivingFromSlam = step === 0 && handoff && !coverFading && !reducedMotion.matches;
+      scene.draw(arrivingFromSlam ? 0 : 1);
+      costmap = scene;
+      document.body.classList.add('costmap-3d');
+      if (arrivingFromSlam) revealStart = performance.now() / 1000;
+      if (step === 2 && !animationSkipped && localMppiStart === null) T0 = performance.now() / 1000;
+      dismissHandoff(!reducedMotion.matches);
+    }).catch(error => {
+      console.warn('Showing the 2D costmap', error);
+      dismissHandoff(true);
+    });
+}
+
+function loadGallery() {
+  if (galleryLoad) return;
+  galleryLoad = Promise.all([import('./sim-gallery.js'), costmapLoad]).then(([{ createSimGallery, drawSimPlans }]) => {
+    const canvas = $('sim-canvas'), slots = [...simulationView.querySelectorAll('.sim-map')];
+    try {
+      galleryDraw = createSimGallery(canvas, costmap?.cloneRobot, GALLERY_CLOSE_DISTANCE);
+    } catch (error) {
+      console.warn('Showing the overhead simulation plans', error);
+      simulationView.classList.add('plan-fallback');
+      let width = 0, height = 0;
+      galleryDraw = () => {
+        if (width === canvas.clientWidth && height === canvas.clientHeight) return;
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
+        drawSimPlans(canvas, slots);
+      };
+    }
+    if (step === 3 && !animationSkipped) T0 = performance.now() / 1000;
+  });
+}
+
+function show(n) {
+  if (n > LAST) { location.href = '../exploration/index.html'; return; }
+  if (n < 0) { dismissHandoff(false); location.href = '../slam/index.html#end'; return; }
+  const keepHeading = (step === 2 && n === 3 && localMppiStart !== null) ||
+    (step === 3 && n === 4) || (step === 4 && n === 3);
+  if (viewRef) fromView = { ...viewRef };
+  controllerFromGallery = n === 4 && step === 3 && Boolean(galleryDraw && costmap);
+  if (n === 3 || n === 4) showTunedSettings(false);
+  if (n === 4) controllerPose = null;
+  if (n === 5) {
+    const { x, y, h } = SIM.at(-1);
+    supervisorPose = step === 4 && controllerPose ? controllerPose : [x, y, h];
+    recoveryItems.forEach(item => { item.style.opacity = 0; });
+    $('temporary-wall-label').style.opacity = 0;
+  }
+  if (n === YOLO_STEP) {
+    const { x, y, h } = SIM.at(-1);
+    yoloEntry = step === 5 ? supervisorPose : [x, y, h];
+    showYoloPhoto(0);
+  }
+  if (n === LAST) {
+    mapPhotoStart = step === YOLO_STEP ? Number($('yolo-view').style.opacity) : 1;
+    showYoloPhoto(mapPhotoStart);
+    $('victim-lock').style.opacity = 0;
+  }
+  step = n; T0 = performance.now() / 1000; animationSkipped = false;
+  history.replaceState(null, '', n === LAST ? '#end' : '#' + n);
+  $('h1').innerHTML = STEPS[n][1];
+  $('slide-facts').innerHTML = STEPS[n][2].map(fact => `<li>${fact}</li>`).join('');
+  $('slide-notes').hidden = STEPS[n][2].length === 0;
+  $('costmap-key').hidden = n > 2;
+  $('costmap-key').textContent = n === 2 ? 'Orange · Local costmap' : 'Blue · Global costmap';
+  $('controller-tuning').hidden = n !== 3 && n !== 4;
+  if (!keepHeading && !reducedMotion.matches) {
+    document.querySelector('.head').animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'ease-out' });
+  }
+  document.body.dataset.step = n;
+  document.body.dataset.arena = '3d';
+  simulationView.classList.toggle('active', n === 3 || controllerFromGallery);
+  simulationView.style.opacity = controllerFromGallery ? 1 : 0;
+  lastPlannerPaint = null;
+  smoothingStart = null;
+  localMppiStart = null;
+  plannerCanvas.style.opacity = 1;
+  $('local-box-label').style.opacity = 0;
+  $('controller-phase').textContent = '';
+  $('cv3d').setAttribute('aria-label', [
+    '3D global costmap with a Go2 robot at the start. The blue floor shows higher travel cost closer to the walls.',
+    '3D global costmap showing the planner route from the Go2 to the target.',
+    '3D local costmap rolling with the Go2. Orange shading highlights the walls and the box when it is detected.',
+    '3D arena behind the simulation scenario views.',
+    '3D local costmap showing the Go2 sampling and following trajectories around the box.',
+    'Five tight-space recovery arrows stay visible as a 1.5 metre square clears in the centre of the local costmap.',
+    'The camera tilts down behind the Go2 toward the seated mannequin, then fades into the YOLO prediction.',
+    'The view pulls back to the full arena. An orange goal marker shows the mannequin’s locked map position.',
+  ][n]);
+  document.querySelectorAll('#chips div').forEach((el, i) => { el.classList.toggle('now', i === n); el.classList.toggle('done', i < n); });
+  if (n !== 0) { revealStart = null; dismissHandoff(false); }
+  loadCostmap();
+  if (n === 3) loadGallery();
+}
+
+function showTunedSettings(tuned) {
+  $('controller-tuning').classList.toggle('tuned', tuned);
+  $('controller-rate').textContent = tuned ? '5 Hz' : '20 Hz';
+  $('controller-batch').textContent = tuned ? '380' : '500';
+}
+
+const G = grids(0.05), R = route(0.05), cv = $('cv'), g = cv.getContext('2d'), H = 900; let W = 2400; cv.width = W; cv.height = H;
+const plannerCanvas = $('planner-route'), plannerInk = plannerCanvas.getContext('2d');
+const examplePaths = plannerPaths(R);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const SMOOTH_DURATION = .42, COSTMAP_REVEAL_DURATION = 1.85, FALLBACK_VIEW_DURATION = .9, LOCAL_DURATION = 3.15;
+const LOCAL_MPPI_DURATION = .55;
+let lastPlannerPaint = null, smoothingStart = null, localMppiStart = null;
+const CONTROLLER_DURATION = 4.2, SUPERVISOR_DURATION = 1.95, YOLO_DURATION = 2.25, LOCK_DURATION = 2.25;
+const SLIDE_DURATIONS = [0, 0, LOCAL_DURATION, GALLERY_DURATION, CONTROLLER_DURATION, SUPERVISOR_DURATION, YOLO_DURATION, LOCK_DURATION];
+const YOLO_POSE = [2.42, VICT[1] + .04, 0];
+const YOLO_CAMERA = fromRobot(YOLO_POSE, .16, -.30);
+let controllerPose = null, supervisorPose = null, yoloEntry = null, mapPhotoStart = 0;
+
+function strokeProjected(points, start = 0, end = points.length - 1, project = costmap.project, pen = plannerInk) {
+  if (end <= start) return;
+  const lastPoint = Math.floor(end);
+  pen.beginPath();
+  pen.moveTo(...project(...points[start]));
+  for (let i = start + 1; i <= lastPoint; i++) pen.lineTo(...project(...points[i]));
+  if (end > lastPoint) {
+    const a = points[lastPoint], b = points[lastPoint + 1], f = end - lastPoint;
+    pen.lineTo(...project(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f));
+  }
+  pen.stroke();
+}
+
+function plannerSmoothing(time) {
+  if (step !== 1) return 1;
+  if (smoothingStart === null) return 0;
+  if (reducedMotion.matches) return 1;
+  const progress = Math.min(1, Math.max(0, (time - smoothingStart) / SMOOTH_DURATION));
+  return 1 - (1 - progress) ** 3;
+}
+
+function drawPlanner(time, reproject = false) {
+  const smooth = plannerSmoothing(time);
+  const width = plannerCanvas.clientWidth, height = plannerCanvas.clientHeight;
+  const pixelRatio = Math.min(devicePixelRatio, 2);
+  const pixelsWide = Math.round(width * pixelRatio), pixelsHigh = Math.round(height * pixelRatio);
+  const sizeChanged = plannerCanvas.width !== pixelsWide || plannerCanvas.height !== pixelsHigh;
+  if (smooth === lastPlannerPaint && !sizeChanged && !reproject) return;
+  lastPlannerPaint = smooth;
+  if (sizeChanged) { plannerCanvas.width = pixelsWide; plannerCanvas.height = pixelsHigh; }
+  plannerInk.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  plannerInk.clearRect(0, 0, width, height);
+
+  const [goalX, goalY] = costmap.project(...R.at(-1));
+  $('planner-goal').style.left = `${goalX}px`;
+  $('planner-goal').style.top = `${goalY + 4}px`;
+
+  const points = morphPath(examplePaths, smooth);
+  const start = examplePaths.firstVisible;
+  const pen = plannerInk;
+  if (smooth > 0 && smooth < 1) {
+    pen.lineWidth = 1.5;
+    pen.strokeStyle = `rgba(195,226,242,${1.6 * smooth * (1 - smooth)})`;
+    pen.setLineDash([3, 5]);
+    strokeProjected(examplePaths.raw, start);
+    pen.setLineDash([]);
+  }
+  pen.lineWidth = 2.4 + .8 * smooth;
+  pen.lineJoin = smooth > 0 ? 'round' : 'miter';
+  pen.lineCap = 'round';
+  pen.strokeStyle = smooth > 0 ? '#42ddf3' : '#a0edfa';
+  pen.shadowColor = 'rgba(34,199,232,.7)';
+  pen.shadowBlur = 6;
+  strokeProjected(points, start);
+  pen.shadowBlur = 0;
+}
+
+const POSE_I = Math.floor(R.length * 0.55);
+const BOX_I = POSE_I + 21, BOX = R[BOX_I], BOX_S = 0.45;                         // a box left on the floor, on the planned path
+const inBox = (x, y, r = 0) => Math.abs(x - BOX[0]) < BOX_S / 2 + r && Math.abs(y - BOX[1]) < BOX_S / 2 + r;
+const head = i => { const a = R[Math.max(0, i - 3)], b = R[Math.min(R.length - 1, i + 3)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+const FULL = { x: 0.4, y: -0.1, k: 100 }, ZOOM = { x: R[POSE_I][0], y: R[POSE_I][1], k: 150 };
+const view = { ...FULL }; viewRef = view; fromView = { ...FULL };
+const P = (x, y) => [W / 2 + (x - view.x) * view.k, H / 2 - (y - view.y) * view.k];
+const wallAt = (x, y) => { const [c, r] = G.toPx(x, y), ci = Math.floor(c), ri = Math.floor(r); return ci >= 0 && ri >= 0 && ci < G.W && ri < G.H && G.T[ri * G.W + ci] === 1; };
+const near = (x, y, rad) => { for (let a = 0; a < 6.28; a += 0.5) for (const rr of [0, rad * 0.5, rad]) if (wallAt(x + rr * Math.cos(a), y + rr * Math.sin(a))) return true; return false; };
+function seg(x0, y0, x1, y1) { const [a, b] = P(x0, y0), [c, d] = P(x1, y1); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+function walls(margin, alpha, rgb = '255,106,19') {
+  g.lineCap = 'round';
+  if (margin) { g.strokeStyle = `rgba(${rgb},${alpha})`; g.lineWidth = 2 * margin * view.k; for (const w of WALLS) seg(...w);
+    g.strokeStyle = `rgba(${rgb},${alpha * 1.4})`; g.lineWidth = margin * view.k; for (const w of WALLS) seg(...w); }
+  g.strokeStyle = '#e8eef5'; g.lineWidth = Math.max(3, 0.06 * view.k); for (const w of WALLS) seg(...w);
+}
+function robot(x, y, h, col = '#e4e9ef') { const [u, v] = P(x, y); g.save(); g.translate(u, v); g.rotate(-h + Math.PI / 2);
+  g.fillStyle = col; g.beginPath(); g.roundRect(-0.155 * view.k, -0.35 * view.k, 0.31 * view.k, 0.7 * view.k, 0.06 * view.k); g.fill();
+  g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(0, -0.3 * view.k, Math.max(4, 0.04 * view.k), 0, 7); g.fill(); g.restore(); }
+function path(pts, col, w, upto = 1, dash) { const n = Math.max(2, Math.floor(pts.length * upto)); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash || []);
+  g.beginPath(); for (let i = 0; i < n; i++) { const [u, v] = P(...pts[i]); i ? g.lineTo(u, v) : g.moveTo(u, v); } g.stroke(); g.setLineDash([]); }
+function label(x, y, txt, col, dy = -1) { const [u, v] = P(x, y); g.font = '700 34px Inter, sans-serif'; const tw = g.measureText(txt).width;
+  const bx = u - tw / 2 - 14, by = v + dy * 56 - 25; g.fillStyle = 'rgba(7,11,17,.85)'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.roundRect(bx, by, tw + 28, 50, 25); g.fill(); g.stroke();
+  g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, bx + 14, by + 25); }
+function square(cx, cy, half, col, dash) { const [a, b] = P(cx + half, cy + half), [c, d] = P(cx - half, cy - half); g.strokeStyle = col; g.lineWidth = 3; g.setLineDash(dash || []);
+  g.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); g.setLineDash([]); }
+function person(x, y) {
+  const [u, v] = P(x, y);
+  g.save(); g.translate(u, v); g.scale(view.k, view.k);
+  g.fillStyle = '#294d79';
+  g.beginPath(); g.roundRect(-.18, -.47, .36, .59, .12); g.fill();
+  g.fillStyle = '#c9a27e';
+  for (const xOffset of [-.15, .04]) {
+    g.beginPath(); g.roundRect(xOffset, .04, .11, .65, .055); g.fill();
+  }
+  g.beginPath(); g.ellipse(0, -.42, .083, .091, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+function ring(x, y, r, col, a = 1) { const [u, v] = P(x, y); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.arc(u, v, r * view.k, 0, 7); g.stroke(); g.globalAlpha = 1; }
+
+// controller samples (fixed, so the picture is steady)
+let sd = 4; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 - .5; };
+const SAMPLES = [-0.15, -0.075, 0, 0.075, 0.15].flatMap(vy => Array.from({ length: 7 }, (_, i) => [0.33, vy, -0.3 + 0.6 * i / 6]));   // our caps: 0.33 m/s forward, 0.15 sideways, 0.3 rad/s turn; 3 s each
+function rollout(x, y, h, [vx, vy, wz]) { const pts = [[x, y]]; for (let i = 0; i < 15; i++) { h += wz * 0.2; x += (vx * Math.cos(h) - vy * Math.sin(h)) * 0.2; y += (vx * Math.sin(h) + vy * Math.cos(h)) * 0.2; pts.push([x, y]); } return pts; }
+
+const localEndPose = routePose(R, POSE_I, 1);
+const localGo2Nose = fromRobot(localEndPose, 0, .34);
+const localCandidates = SAMPLES.filter((_, i) => i % 2 === 0)
+  .map(sample => rollout(...localGo2Nose, localEndPose[2], sample));
+
+function drawLocalCandidates(elapsed, pen, project, lineWidth) {
+  const reveal = reducedMotion.matches ? 1 : ss(localMppiStart, localMppiStart + LOCAL_MPPI_DURATION, elapsed);
+  pen.save();
+  pen.lineWidth = lineWidth;
+  pen.strokeStyle = 'rgba(218,239,255,.65)';
+  pen.lineCap = 'round';
+  pen.lineJoin = 'round';
+  for (const points of localCandidates) strokeProjected(points, 0, reveal * (points.length - 1), project, pen);
+  pen.restore();
+}
+
+const nearestR = (x, y) => { let bi = 0, bd = 1e9; for (let i = 0; i < R.length; i++) { const d = Math.hypot(R[i][0] - x, R[i][1] - y); if (d < bd) { bd = d; bi = i; } } return bi; };
+function pick(x, y, h) {                      // MPPI's choice: clear of walls and the box, close to the global path, furthest along it
+  const trs = SAMPLES.map(sm => rollout(x, y, h, sm)), hits = trs.map(tr => tr.some(([a, b]) => near(a, b, 0.04) || inBox(a, b, 0.2)));
+  const tgt = R[Math.min(R.length - 1, nearestR(x, y) + 30)]; let bi = -1, bs = 1e9;
+  trs.forEach((tr, i) => { if (hits[i]) return; let off = 0; for (const [a, b] of tr) { const j = nearestR(a, b); off += Math.hypot(R[j][0] - a, R[j][1] - b); }
+    const e = tr[tr.length - 1], sc = Math.hypot(tgt[0] - e[0], tgt[1] - e[1]) + 0.15 * off; if (sc < bs) { bs = sc; bi = i; } });
+  return { trs, hits, bi };
+}
+const SIM = (() => { let [x, y] = R[POSE_I], h = head(POSE_I); const out = [];
+  for (let k = 0; k < 40; k++) { const f = pick(x, y, h); out.push({ x, y, h, ...f }); if (f.bi < 0) break; const [vx, vy, wz] = SAMPLES[f.bi];
+    h += wz * 0.2; x += (vx * Math.cos(h) - vy * Math.sin(h)) * 0.2; y += (vx * Math.sin(h) + vy * Math.cos(h)) * 0.2;
+    if (nearestR(x, y) > BOX_I + 24) { out.push({ x, y, h, ...pick(x, y, h) }); break; } }
+  return out; })();
+function drawPick(f, alphaOf, bestA, thin) { f.trs.forEach((tr, i) => { const al = alphaOf(i); if (al > 0.01) { g.globalAlpha = al; path(tr, f.hits[i] ? 'rgba(255,95,87,.9)' : 'rgba(200,210,222,.6)', thin ? 2.5 : 4); g.globalAlpha = 1; } });
+  if (f.bi >= 0 && bestA > 0) { g.globalAlpha = bestA; path(f.trs[f.bi], '#ff6a13', thin ? 8 : 12); g.globalAlpha = 1; } }
+function localAnimation(elapsed) {
+  const time = reducedMotion.matches || localMppiStart !== null ? LOCAL_DURATION : Math.min(elapsed, LOCAL_DURATION);
+  const travel = ss(.27, 2.78, time);
+  return { time, travel, rolling: true, routeBlend: ss(.08, .54, time), scan: ss(.08, .47, time),
+    boxReveal: ss(.77, .97, travel), expansion: ss(.46, 1.23, time), zoom: ss(1.23, 2.78, time) };
+}
+
+function drawLocalCostmap(elapsed) {
+  const state = localAnimation(elapsed);
+  const { routeBlend, boxReveal } = state;
+  costmap.draw(1, state);
+
+  if (localMppiStart !== null) {
+    plannerCanvas.style.opacity = 1;
+    drawLocalCandidates(elapsed, clearMapOverlay().pen, costmap.project, 1.45);
+  } else {
+    plannerCanvas.style.opacity = 1 - routeBlend;
+    if (routeBlend < 1) drawPlanner(0, true);
+  }
+  const label = $('local-box-label');
+  const [x, y] = costmap.project(...BOX, .35);
+  const width = plannerCanvas.clientWidth;
+  const left = Math.max(8, Math.min(x + 17, width - label.offsetWidth - 8));
+  label.style.left = `${left}px`;
+  label.style.top = `${y - label.offsetHeight - 14}px`;
+  label.style.opacity = ss(.48, 1, boxReveal);
+}
+
+function drawSimulation(elapsed) {
+  const time = !galleryDraw ? 0 : reducedMotion.matches ? GALLERY_DURATION : Math.min(elapsed, GALLERY_DURATION);
+  const pushIn = ss(.03, .7, time);
+  costmap?.draw(1, { mode: 'simulation', time: Math.min(time, .7), zoom: 1, travel: 1,
+    closeDistance: GALLERY_CLOSE_DISTANCE, closeUp: pushIn, scan: 1, expansion: 1, boxReveal: 1, routeBlend: 1 });
+  $('go2-map-label').style.opacity = 1 - ss(.12, .54, time);
+  if (!galleryDraw) return;
+  simulationView.style.opacity = ss(.69, 1.04, time);
+  $('sim-legend').style.opacity = ss(1.65, 2.52, time);
+  galleryDraw(ss(1.04, 2.65, time), ss(1.5, GALLERY_DURATION, time));
+}
+
+function clearMapOverlay() {
+  const width = plannerCanvas.clientWidth, height = plannerCanvas.clientHeight;
+  const dpr = Math.min(devicePixelRatio, 2);
+  const w = Math.round(width * dpr), h = Math.round(height * dpr);
+  if (plannerCanvas.width !== w || plannerCanvas.height !== h) { plannerCanvas.width = w; plannerCanvas.height = h; }
+  const pen = plannerInk;
+  pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pen.clearRect(0, 0, width, height);
+  pen.lineJoin = pen.lineCap = 'round';
+  return { pen, width, height };
+}
+
+function drawControllerTrajectories(sample, initialTime, selected, driven, done) {
+  const { pen } = clearMapOverlay();
+  if (!done) {
+    pen.lineWidth = initialTime === null ? 1.15 : 1.6;
+    for (let i = 0; i < sample.trs.length; i++) {
+      const opacity = initialTime === null ? .35 : .8 * ss(.12 + i * .027, .35 + i * .027, initialTime);
+      if (opacity <= 0) continue;
+      const points = sample.trs[i];
+      const hit = sample.hits[i] ? points.findIndex(([x, y]) => inBox(x, y) || wallAt(x, y)) : -1;
+      pen.strokeStyle = sample.hits[i] ? '#ff746c' : '#dce8f4';
+      pen.globalAlpha = opacity;
+      strokeProjected(points, 5, hit >= 0 ? hit : points.length - 1);
+    }
+  }
+  pen.strokeStyle = '#ff9b58';
+  pen.lineWidth = 3.3;
+  pen.globalAlpha = 1;
+  if (driven.length > 1) strokeProjected(driven);
+  if (!done && sample.bi >= 0 && selected > 0) {
+    pen.globalAlpha = selected;
+    strokeProjected(sample.trs[sample.bi], 5);
+  }
+  pen.globalAlpha = 1;
+}
+
+function controllerAnimation(elapsed) {
+  const intro = controllerFromGallery ? .94 : 0;
+  const samplingDuration = 1.25, last = SIM.length - 1;
+  const time = reducedMotion.matches ? CONTROLLER_DURATION : Math.min(elapsed, CONTROLLER_DURATION);
+  const samplingTime = Math.max(0, time - intro) / samplingDuration * 2.25;
+  const travel = Math.max(0, (time - intro - samplingDuration) / (CONTROLLER_DURATION - intro - samplingDuration));
+  const q = Math.min(last, travel * last), index = Math.floor(q), f = q - index;
+  const a = SIM[index], b = SIM[Math.min(last, index + 1)];
+  const pose = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.h + (b.h - a.h) * f];
+  return { time, samplingTime, q, index, sample: a, pose, last, done: time === CONTROLLER_DURATION,
+    predicting: samplingTime < 2.25, arrival: intro ? ss(.61, intro, time) : 1 };
+}
+
+function drawController(elapsed) {
+  const { time, samplingTime, q, index, sample, pose, last, done, predicting, arrival } = controllerAnimation(elapsed);
+  if (simulationView.classList.contains('active')) {
+    const dissolve = ss(.40, .61, time);
+    if (dissolve === 1) simulationView.classList.remove('active');
+    else {
+      simulationView.style.opacity = 1 - dissolve;
+      $('sim-legend').style.opacity = 1 - ss(.02, .24, time);
+      galleryDraw(1 - ss(.02, .42, time), 1);
+    }
+  }
+  controllerPose = pose;
+  costmap.draw(1, { mode: 'controller', time, zoom: 1, travel: 1, rolling: true,
+    closeDistance: GALLERY_CLOSE_DISTANCE, closeUp: 1 - arrival,
+    scan: 1, expansion: 1, boxReveal: 1, routeBlend: 1, pose,
+    stride: !predicting && !done ? .13 * Math.sin(q * 1.6) : 0 });
+  $('go2-map-label').style.opacity = arrival;
+  const phase = $('controller-phase');
+  const caption = done ? 'Path around the box' : !predicting ? 'Tracking the path' :
+    samplingTime < 1.48 ? 'Sampling trajectories' : 'Choosing a low-cost move';
+  if (phase.textContent !== caption) phase.textContent = caption;
+  phase.style.opacity = arrival;
+  plannerCanvas.style.opacity = arrival;
+  const driven = SIM.slice(0, done ? last - 2 : Math.max(0, index - 3)).map(({ x, y }) => [x, y]);
+  drawControllerTrajectories(sample, predicting ? samplingTime : null, predicting ? ss(1.48, 1.88, samplingTime) : .85, driven, done);
+}
+
+function recoveryView(pose, heading, arenaOpacity, wallOpacity, diagramOpacity, wipe) {
+  return { focus: fromRobot(pose, .32, 0), heading, arenaOpacity, wall: fromRobot(pose, WALL_OFFSET, 0),
+    wallHeading: pose[2], wallOpacity, diagram: { pose, opacity: diagramOpacity, wipe } };
+}
+
+function drawSupervisor(elapsed) {
+  const time = reducedMotion.matches ? SUPERVISOR_DURATION : Math.min(elapsed, SUPERVISOR_DURATION);
+  const wipe = ss(1.09, 1.85, time);
+  const wipeOpacity = ss(.90, 1.11, time);
+  const zoom = ss(0, .77, time);
+  const diagramOpacity = ss(.34, .75, time);
+  const wallOpacity = ss(.38, .75, time);
+  const arenaOpacity = 1 - ss(.29, .72, time);
+  const pose = supervisorPose;
+  const [x, y, heading] = pose;
+  const turn = Math.atan2(-Math.cos(heading), Math.sin(heading));
+  const screenHeading = Math.PI / 2 + turn * zoom;
+  const recovery = recoveryView(pose, screenHeading, arenaOpacity, wallOpacity, diagramOpacity, wipe);
+  const { focus } = recovery;
+  costmap?.draw(1, { mode: 'supervisor', time, travel: 1, zoom: 1, closeUp: zoom, pose, stride: 0, rolling: true,
+    scan: arenaOpacity, expansion: 1, boxReveal: arenaOpacity, routeBlend: arenaOpacity,
+    recovery });
+
+  const { pen, width, height } = clearMapOverlay();
+  const startScale = Math.min(width / W, height / H) * ZOOM.k;
+  const closeScale = Math.min(width / (LOCAL_WINDOW + .9), height / (LOCAL_WINDOW + .5));
+  const scale = startScale * (closeScale / startScale) ** zoom;
+  const cx = ZOOM.x + (focus[0] - ZOOM.x) * zoom, cy = ZOOM.y + (focus[1] - ZOOM.y) * zoom;
+  const cos = Math.cos(screenHeading), sin = Math.sin(screenHeading);
+  const project = costmap ? costmap.project : (a, b) => [
+    width / 2 + ((a - cx) * sin - (b - cy) * cos) * scale,
+    height / 2 - ((a - cx) * cos + (b - cy) * sin) * scale,
+  ];
+  const point = ([right, forward], z = .02) => project(...fromRobot(pose, right, forward), z);
+  const traceSquare = (size, fraction = 1) => {
+    const left = -size / 2, top = size / 2;
+    const right = left + size * fraction, bottom = top - size;
+    pen.beginPath();
+    pen.moveTo(...point([left, top], .034)); pen.lineTo(...point([right, top], .034));
+    pen.lineTo(...point([right, bottom], .034)); pen.lineTo(...point([left, bottom], .034));
+    pen.closePath();
+  };
+  const place = (label, anchor, opacity) => {
+    const [left, top] = point(anchor);
+    label.style.left = `${left}px`;
+    label.style.top = `${top}px`;
+    label.style.opacity = opacity;
+  };
+
+  if (!costmap) {
+    if (diagramOpacity > 0) {
+      pen.globalAlpha = diagramOpacity;
+      pen.fillStyle = '#27202a';
+      pen.strokeStyle = '#ff9b58';
+      pen.lineWidth = 1.3;
+      pen.setLineDash([6, 4]);
+      traceSquare(LOCAL_WINDOW); pen.fill(); pen.stroke();
+      pen.setLineDash([]);
+      const a = point([WALL_OFFSET, -WALL_LENGTH / 2]), b = point([WALL_OFFSET, WALL_LENGTH / 2]);
+      pen.globalAlpha = .32 * diagramOpacity;
+      pen.strokeStyle = '#e77c44';
+      pen.lineWidth = 1.45 * scale;
+      pen.beginPath(); pen.moveTo(...a); pen.lineTo(...b); pen.stroke();
+      if (wipe > 0) {
+        pen.globalCompositeOperation = 'destination-out';
+        pen.globalAlpha = 1;
+        traceSquare(DEMO_CLEAR_SIZE, wipe); pen.fill();
+        pen.globalCompositeOperation = 'source-over';
+      }
+    }
+    pen.strokeStyle = '#899fb5';
+    pen.lineWidth = Math.max(2, .1 * scale);
+    pen.globalAlpha = arenaOpacity;
+    for (const [a, b, c, d] of WALLS) {
+      pen.beginPath(); pen.moveTo(...project(a, b)); pen.lineTo(...project(c, d)); pen.stroke();
+    }
+    pen.globalAlpha = wallOpacity;
+    pen.beginPath(); pen.moveTo(...point([WALL_OFFSET, -WALL_LENGTH / 2]));
+    pen.lineTo(...point([WALL_OFFSET, WALL_LENGTH / 2])); pen.stroke();
+    pen.globalAlpha = 1;
+    pen.save(); pen.translate(...project(x, y)); pen.rotate(screenHeading - heading - Math.PI / 2);
+    pen.fillStyle = '#e4e9ef';
+    pen.beginPath(); pen.roundRect(-.35 * scale, -.155 * scale, .70 * scale, .31 * scale, .04 * scale); pen.fill();
+    pen.fillStyle = '#22c7e8';
+    pen.beginPath(); pen.arc(.29 * scale, 0, .035 * scale, 0, 2 * Math.PI); pen.fill();
+    pen.restore();
+  }
+
+  if (wipeOpacity > 0) {
+    pen.globalAlpha = wipeOpacity;
+    pen.strokeStyle = '#42ddf3';
+    pen.fillStyle = '#42ddf322';
+    pen.lineWidth = 2.2;
+    if (wipe > 0) {
+      traceSquare(DEMO_CLEAR_SIZE, wipe);
+      pen.fill();
+      if (wipe < 1) pen.stroke();
+    }
+    pen.setLineDash([5, 4]);
+    traceSquare(DEMO_CLEAR_SIZE);
+    pen.stroke();
+    pen.setLineDash([]);
+    pen.globalAlpha = 1;
+  }
+  place($('temporary-wall-label'), [WALL_OFFSET - .12, 0], wallOpacity);
+  pen.strokeStyle = pen.fillStyle = '#ff9b58';
+  pen.lineWidth = Math.max(2, Math.min(4, height / 130));
+  RECOVERY_MOVES.forEach((move, index) => {
+    const start = .47 + index * .07;
+    const reveal = ss(start, start + .18, time);
+    place(recoveryItems[index], move.label, ss(start + .08, start + .26, time));
+    if (reveal === 0) return;
+
+    const points = move.arrow;
+    const end = reveal * (points.length - 1);
+    const i = Math.min(Math.floor(end), points.length - 2);
+    const [u, v] = points[i], [nextU, nextV] = points[i + 1], partial = end - i;
+    const a = point(points[i]), b = point([u + (nextU - u) * partial, v + (nextV - v) * partial]);
+    const next = point(points[i + 1]);
+    pen.globalAlpha = Math.min(1, reveal * 3);
+    pen.beginPath(); pen.moveTo(...point(points[0]));
+    for (let j = 1; j <= i; j++) pen.lineTo(...point(points[j]));
+    pen.lineTo(...b); pen.stroke();
+    const angle = Math.atan2(next[1] - a[1], next[0] - a[0]);
+    const arrowhead = Math.min(13, Math.max(8, height / 42));
+    pen.save(); pen.translate(...b); pen.rotate(angle);
+    pen.beginPath(); pen.moveTo(0, 0); pen.lineTo(-arrowhead, -.46 * arrowhead);
+    pen.lineTo(-arrowhead, .46 * arrowhead); pen.closePath(); pen.fill();
+    pen.restore();
+  });
+  pen.globalAlpha = 1;
+}
+
+function showYoloPhoto(amount) {
+  const prediction = $('yolo-prediction');
+  const photo = prediction.complete && prediction.naturalWidth > 0 ? amount : 0;
+  const photoView = $('yolo-view');
+  photoView.style.opacity = photo;
+  photoView.style.visibility = photo > 0 ? 'visible' : 'hidden';
+  $('yolo-frame').style.transform = `scale(${.95 + .05 * photo})`;
+  return photo;
+}
+
+function drawYolo(elapsed) {
+  const time = reducedMotion.matches ? YOLO_DURATION : Math.min(elapsed, YOLO_DURATION);
+  const entry = yoloEntry;
+  const tilt = ss(.04, 1.67, time);
+  const walk = ss(.23, 1.54, time);
+  const yaw = Math.atan2(Math.sin(-entry[2]), Math.cos(-entry[2]));
+  const pose = [entry[0] + (YOLO_POSE[0] - entry[0]) * walk,
+    entry[1] + (YOLO_POSE[1] - entry[1]) * walk, entry[2] + yaw * walk];
+  const revealArena = ss(.36, 1.26, time);
+  if (showYoloPhoto(ss(1.62, YOLO_DURATION, time)) === 1) return;
+
+  if (costmap) {
+    costmap.draw(1, { mode: 'yolo', time, zoom: 1, closeUp: 1, pose,
+      stride: .12 * Math.sin(walk * 20) * Math.sin(Math.PI * walk),
+      scan: 0, boxReveal: 0, routeBlend: 0, expansion: 1,
+      recovery: recoveryView(entry, entry[2], revealArena, 1 - ss(.07, .66, time), 1 - ss(.07, .62, time), 1),
+      yolo: { tilt, camera: YOLO_CAMERA } });
+  } else {
+    Object.assign(view, { x: 3, y: VICT[1], k: 370 });
+    g.clearRect(0, 0, W, H);
+    walls(.09, .2);
+    person(...VICT);
+    robot(...pose);
+  }
+}
+
+function drawVictimLock(elapsed) {
+  const time = reducedMotion.matches ? LOCK_DURATION : Math.min(elapsed, LOCK_DURATION);
+  const pullback = ss(.36, 2.03, time);
+  showYoloPhoto(mapPhotoStart * (1 - ss(.03, .64, time)));
+
+  let x, y;
+  if (costmap) {
+    costmap.draw(1, { mode: 'victim-lock', time, pose: YOLO_POSE, stride: 0, hideVictim: true,
+      scan: 0, boxReveal: 0, routeBlend: 0,
+      yolo: { tilt: 1 - pullback, camera: YOLO_CAMERA, floorBlend: 1 - ss(.78, 1.64, time) } });
+    [x, y] = costmap.project(...VICT);
+  } else {
+    Object.assign(view, { x: 3 * (1 - pullback), y: VICT[1] * (1 - pullback), k: 370 - 250 * pullback });
+    g.clearRect(0, 0, W, H);
+    walls(.55, .16, '61,165,255');
+    robot(...YOLO_POSE);
+    const scale = Math.min(cv.clientWidth / W, cv.clientHeight / H);
+    const [u, v] = P(...VICT);
+    x = cv.clientWidth / 2 + (u - W / 2) * scale;
+    y = cv.clientHeight / 2 + (v - H / 2) * scale;
+  }
+
+  const dot = $('victim-lock');
+  dot.style.left = `${x}px`;
+  dot.style.top = `${y}px`;
+  dot.style.opacity = ss(1.14, 1.65, time);
+}
+
+function frame() {
+  requestAnimationFrame(frame);
+  renderSlide(animationSkipped ? Infinity : performance.now() / 1000 - T0);
+}
+
+function renderSlide(elapsed) {
+  if (step === 3) { drawSimulation(elapsed); return; }
+  if (step === 4 && costmap) { drawController(elapsed); return; }
+  if (step === 5) { drawSupervisor(elapsed); return; }
+  if (step === YOLO_STEP) { drawYolo(elapsed); return; }
+  if (step === LAST) { drawVictimLock(elapsed); return; }
+  if (step <= 2 && costmap) {
+    if (step === 2) {
+      drawLocalCostmap(elapsed);
+      return;
+    }
+    costmap.draw(revealStart === null ? 1 : Math.min((performance.now() / 1000 - revealStart) / COSTMAP_REVEAL_DURATION, 1));
+    if (step === 1) drawPlanner(elapsed);
+    return;
+  }
+  const t = elapsed;
+  const controller = step === 4 ? controllerAnimation(t) : null;
+  const local = step === 2 ? localAnimation(t) : null;
+  const zoomed = step === 2 || step === 4, tgt = zoomed ? ZOOM : FULL;
+  const e = local?.zoom ?? (step === 1 ? 1 : ss(0, FALLBACK_VIEW_DURATION, t));
+  for (const k of ['x', 'y', 'k']) {
+    const from = local ? FULL[k] : fromView[k];
+    view[k] = from + (tgt[k] - from) * e;
+  }
+  g.clearRect(0, 0, W, H);
+  const [px, py, ph] = routePose(R, POSE_I, local?.travel ?? 1), GOAL = R[R.length - 1], BLUE = '61,165,255';
+  const boxDraw = (margin) => { const [u, v] = P(BOX[0] - BOX_S / 2, BOX[1] + BOX_S / 2), sz = BOX_S * view.k;
+    if (margin) { const m = margin * view.k; g.fillStyle = 'rgba(255,106,19,.22)'; g.beginPath(); g.roundRect(u - m, v - m, sz + 2 * m, sz + 2 * m, m); g.fill(); }
+    g.fillStyle = '#c8a97e'; g.fillRect(u, v, sz, sz); g.strokeStyle = '#8a6d45'; g.lineWidth = 3; g.strokeRect(u, v, sz, sz); };
+  // GLOBAL (blue): the costmap from the SLAM + drone map, and the planner's path. It does not know about the box.
+  walls(0.55, step === 0 ? 0.2 * ss(.3, FALLBACK_VIEW_DURATION, t) : (zoomed ? .08 : .16), BLUE);
+  if (step === 1) {
+    const smooth = plannerSmoothing(t);
+    path(morphPath(examplePaths, smooth), smooth ? '#42ddf3' : '#a0edfa', 6);
+  } else if (step >= 2) path(R, 'rgba(34,199,232,.75)', 6, 1, [16, 10]);
+  if (!zoomed) { person(VICT[0], VICT[1]); const [gx, gy] = P(...GOAL); g.fillStyle = '#22c7e8'; g.beginPath(); g.arc(gx, gy, 13, 0, 7); g.fill(); }
+  if (step === 0) robot(START[0] + 0.25, START[1] + 0.375, 0);
+  if (step === 1) { robot(START[0] + 0.25, START[1] + 0.375, 0); label(START[0], START[1] - 0.4, 'Start', '#f5f5f7', 0.6); label(GOAL[0], GOAL[1] + 0.5, "Goal: the person's position", '#22c7e8', -0.6); }
+  if (local && local.scan === 0) robot(px, py, ph);
+  else if (zoomed) {
+    // LOCAL (orange): a 5 x 5 m window, rebuilt live from the clean scan. It sees the box.
+    const win = 2.5, [a, b] = P(px + win, py + win), [c, d] = P(px - win, py - win), x0 = Math.min(a, c), y0 = Math.min(b, d), wpx = Math.abs(c - a), hpx = Math.abs(d - b);
+    g.fillStyle = 'rgba(7,11,17,.4)'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(x0, y0, wpx, hpx); g.clip();
+    g.clearRect(x0, y0, wpx, hpx); g.fillStyle = 'rgba(255,106,19,.04)'; g.fillRect(x0, y0, wpx, hpx);
+    const radius = local ? .55 + .20 * local.expansion : .75;
+    walls(radius, .14 * (local?.scan ?? 1));
+    if (!local || local.boxReveal > 0) {
+      g.globalAlpha = local?.boxReveal ?? 1;
+      boxDraw(radius);
+      g.globalAlpha = 1;
+    }
+    path(R, 'rgba(34,199,232,.75)', 6, 1, [16, 10]);
+    if (step === 2) { g.strokeStyle = 'rgba(245,245,247,.06)'; g.lineWidth = 1; const st = 0.25 * view.k; for (let q = x0; q < x0 + wpx; q += st) { g.beginPath(); g.moveTo(q, y0); g.lineTo(q, y0 + hpx); g.stroke(); } for (let q = y0; q < y0 + hpx; q += st) { g.beginPath(); g.moveTo(x0, q); g.lineTo(x0 + wpx, q); g.stroke(); } }
+    if (controller) {
+      const { predicting, samplingTime, sample, index, pose, done } = controller;
+      controllerPose = pose;
+      if (predicting) drawPick(sample, i => ss(.15 + i * .045, .28 + i * .045, samplingTime), ss(1.75, 2, samplingTime));
+      else {
+        path([...SIM.slice(0, index + 1).map(p => [p.x, p.y]), pose.slice(0, 2)], '#ff6a13', 7);
+        if (!done) drawPick(sample, () => .45, .9, true);
+      }
+    }
+    g.restore();
+    g.strokeStyle = `rgba(255,106,19,${.85 * (local?.scan ?? 1)})`; g.lineWidth = 3; g.setLineDash([14, 10]); g.strokeRect(x0, y0, wpx, hpx); g.setLineDash([]);
+    if (local && localMppiStart !== null) drawLocalCandidates(t, g, P, 3.4);
+    robot(...(controller?.pose ?? [px, py, ph]));
+    if (local) { g.globalAlpha = local.boxReveal; label(BOX[0] + 0.3, BOX[1] - 1.2, 'Box detected by LiDAR', '#e0c49a', 0.5); g.globalAlpha = 1; }
+    if (controller) label(px - .3, py + 1.6, controller.done ? 'Path around the box' :
+      controller.predicting ? 'Sampling trajectories' : 'Tracking the path', '#ff6a13', -.4);
+  }
+}
+show(initialStep);
+requestAnimationFrame(frame);
+addEventListener('hashchange', () => { if (stepFromHash() !== step) show(stepFromHash()); });
+
+function animationInProgress(now, elapsed) {
+  if (animationSkipped || reducedMotion.matches) return false;
+  if (step === 0) {
+    if (handoff) return true;
+    if (revealStart !== null) return now - revealStart < COSTMAP_REVEAL_DURATION;
+    return !costmap && elapsed < FALLBACK_VIEW_DURATION;
+  }
+  if (step === 1) return smoothingStart !== null && elapsed < smoothingStart + SMOOTH_DURATION;
+  if (step === 2 && localMppiStart !== null) return elapsed < localMppiStart + LOCAL_MPPI_DURATION;
+  return elapsed < SLIDE_DURATIONS[step];
+}
+
+function advance() {
+  const now = performance.now() / 1000, elapsed = now - T0;
+  if (animationInProgress(now, elapsed)) {
+    animationSkipped = true;
+    document.querySelector('.head').getAnimations().forEach(animation => animation.finish());
+    if (step === 0) {
+      revealStart = null;
+      dismissHandoff(false);
+    }
+    renderSlide(Infinity);
+    return;
+  }
+  if (step === 1 && smoothingStart === null) {
+    smoothingStart = elapsed;
+    renderSlide(elapsed);
+    return;
+  }
+  if (step === 2 && localMppiStart === null) {
+    animationSkipped = false;
+    localMppiStart = elapsed;
+    $('h1').innerHTML = STEPS[3][1];
+    $('cv3d').setAttribute('aria-label', 'Go2 on the local costmap with MPPI candidate trajectories fanning out from its front.');
+    renderSlide(elapsed);
+    return;
+  }
+  if (step === 4 && !$('controller-tuning').classList.contains('tuned')) { showTunedSettings(true); return; }
+  show(step + 1);
+}
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) {
+    if (e.repeat) { e.preventDefault(); return; }
+    if ((k === 'Enter' || k === ' ') && e.target.closest?.('.navbtns button')) return;
+    e.preventDefault();
+    advance();
+  }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); show(step - 1); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => {
+  if (e.target.closest?.('#controller-tuning')) return;
+  const b = e.target.closest?.('#nv-prev, #nv-next');
+  if (b?.id === 'nv-prev' || (!b && e.clientX < innerWidth * .3)) { show(step - 1); return; }
+  advance();
+});
+window.go2ReplayStage?.((n, action, elapsed, stepElapsed) => {
+  if (step !== n) show(n);
+  T0 = performance.now() / 1000 - stepElapsed;
+  const actionTime = stepElapsed - elapsed;
+  if (action === 'smooth') smoothingStart = actionTime;
+  if (action === 'mppi') {
+    animationSkipped = false;
+    localMppiStart = actionTime;
+    $('h1').innerHTML = STEPS[3][1];
+    $('cv3d').setAttribute('aria-label', 'Go2 on the local costmap with MPPI candidate trajectories fanning out from its front.');
+  }
+  if (action === 'tune') showTunedSettings(true);
+  renderSlide(stepElapsed);
+});
+</script>
+</body>
+</html>

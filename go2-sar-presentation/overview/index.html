@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The big picture</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+:root { --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8; --green: #2ee6a6;
+  --line: rgba(245,245,247,.13); --display: "Archivo", "Arial Black", system-ui, sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+
+/* heading */
+.head { position: fixed; left: 0; right: 0; top: 5vh; text-align: center; }
+.kicker { margin: 0 0 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.04; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+.sub { margin: 1.4vh 0 0; font-size: max(calc(1.25 * var(--u)), 9px); color: var(--fg2); }
+
+/* the two boxes */
+.box { position: fixed; top: 25vh; width: 41vw; height: 68vh; border-radius: 24px; display: flex; flex-direction: column; gap: 1.8vh; padding: 2.6vh 1.8vw 2.4vh;
+  background: linear-gradient(180deg, rgba(20,36,58,.92) 0%, rgba(11,22,34,.92) 100%); box-shadow: 0 0 0 1.5px var(--line), 0 24px 60px rgba(0,0,0,.35); }
+#w-b { view-transition-name: dogview; }
+::view-transition-old(dogview) { animation: none; opacity: 1; } ::view-transition-new(dogview) { animation: none; opacity: 0; }   /* hold the dog frame until the live view takes over */
+#box-a { left: 4vw; view-transition-name: box-a; --c: var(--cyan); --cr: 34,199,232; } #box-b { right: 4vw; view-transition-name: box-b; --c: var(--accent); --cr: 255,106,19; }
+.bh { display: flex; align-items: center; gap: 1.1vw; }
+.badge { flex: none; display: grid; place-items: center; width: 3.1vw; height: 3.1vw; border-radius: 50%; font: 800 max(calc(1.5 * var(--u)), 10px) var(--display); font-stretch: 112%;
+  color: var(--ink); background: var(--c); box-shadow: 0 0 0 5px rgba(var(--cr), .16); }
+.bt b { display: block; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.2 * var(--u)), 13px); line-height: 1.05; }
+.bt span { display: block; margin-top: .5vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+.foot { display: flex; gap: .9vw; align-items: stretch; } .foot .inchip { flex: 1.7; } .foot .outchip { flex: 1; } .outchip .v, .inchip b { white-space: nowrap; }
+.inchip { display: flex; align-items: center; gap: .7vw; padding: 1.4vh 1.1vw; border-radius: 14px; font-size: max(calc(1.1 * var(--u)), 9px); font-weight: 700; color: var(--fg);
+  background: rgba(245,245,247,.04); border: 1.5px dashed rgba(245,245,247,.22); }
+.inchip .k2 { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--fg2); white-space: nowrap; } .inchip .ok { color: var(--green); font-weight: 800; opacity: 0; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.08fr 1fr; gap: 1.2vw; }
+.cvw { position: relative; min-height: 0; } .body canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }   /* the 3D as a picture: shown at once, the live view takes over later */
+/* the steps: a numbered timeline */
+.steps { list-style: none; margin: 0; padding: 0 0 0 .2vw; display: flex; flex-direction: column; justify-content: space-around; position: relative; }
+.steps::before { content: ""; position: absolute; left: calc(.2vw + 1.15em); top: 12%; bottom: 12%; width: 2px; background: linear-gradient(rgba(var(--cr), .5), rgba(var(--cr), .12)); font-size: max(calc(1.1 * var(--u)), 8px); }
+.steps li { position: relative; display: flex; align-items: center; gap: .9vw; opacity: 0; }
+.steps i { flex: none; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: 50%; font: 800 max(calc(1.1 * var(--u)), 8px) var(--body); font-style: normal;
+  color: var(--c); background: #0d1824; border: 2px solid rgba(var(--cr), .7); }
+.steps b { display: block; font-size: max(calc(1.25 * var(--u)), 9px); font-weight: 700; line-height: 1.2; }
+.steps small { display: block; margin-top: .3vh; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg2); line-height: 1.3; }
+.outchip { display: flex; align-items: center; gap: .9vw; padding: 1.4vh 1.2vw; border-radius: 14px; background: rgba(var(--cr), .08); border: 1.5px solid rgba(var(--cr), .38); opacity: 0; }
+.outchip .k { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--c); white-space: nowrap; }
+.outchip .v { font-size: max(calc(1.1 * var(--u)), 9px); font-weight: 700; color: var(--fg); }
+.ico { flex: none; width: 2.2em; height: 2.2em; font-size: max(calc(0.95 * var(--u)), 8px); }
+
+/* the hand-over: a line from the drone's chip to the robot's, and the card that travels along it */
+#link { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; overflow: visible; }
+#packet { position: fixed; left: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: .6vw; padding: 1vh 1vw; border-radius: 14px; pointer-events: none;
+  font-size: max(calc(1.1 * var(--u)), 8px); font-weight: 700; color: var(--fg); white-space: nowrap; background: #0e1a27;
+  box-shadow: 0 0 0 2px rgba(255,106,19,.85), 0 10px 30px rgba(0,0,0,.45), 0 0 34px rgba(255,106,19,.35); opacity: 0; transform: translate(-50%, -50%); }
+
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+html.from-why .head { animation: ovHead .45s .05s cubic-bezier(0, 0, .2, 1) both; } @keyframes ovHead { from { opacity: 0; transform: translateY(8px); } }
+html.from-why .still { animation: ovIn .35s .05s ease-out both; } @keyframes ovIn { from { opacity: 0; } }
+@media (orientation: portrait) { .box { width: 92vw; height: 34vh; left: 4vw !important; right: auto; } #box-a { top: 17vh; } #box-b { top: 58vh; } .steps, .inchip { display: none; } .body { grid-template-columns: 1fr; } .sub { display: none; } #link { display: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="mapico" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M2.5 9h8M14 9v6M14 15h7.5M7 14v7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="5.8" r="2.6" fill="#ff6a13"/></symbol>
+</defs></svg>
+<div class="head"><p class="kicker">The big picture</p><h1>Two robots, <span>one job.</span></h1><p class="sub">The drone maps the building from above. The robot dog goes inside and finds the person.</p></div>
+
+<section class="box" id="box-a">
+  <div class="bh"><div class="badge">1</div><div class="bt"><b>The drone</b><span>Flies over first and maps from above</span></div></div>
+  <div class="body"><div class="cvw" id="w-a"><canvas id="cv-a" aria-label="The drone hovering over its camera's view"></canvas><img class="still" id="st-a" src="still_a.png" alt=""></div>
+    <ol class="steps">
+      <li><i>1</i><div><b>Take off from the mat</b><small>the mat is the map's (0, 0)</small></div></li>
+      <li><i>2</i><div><b>Fly the route</b><small>filming straight down</small></div></li>
+      <li><i>3</i><div><b>Stitch a rough map</b><small>walls found frame by frame</small></div></li>
+      <li><i>4</i><div><b>Spot the person</b><small>placed on the map as x, y</small></div></li>
+    </ol></div>
+  <div class="outchip" id="out-a"><svg class="ico" style="color:#22c7e8"><use href="#mapico"/></svg><span class="k">Hands over</span><span class="v">Rough map + the person's x, y</span></div>
+</section>
+
+<section class="box" id="box-b">
+  <div class="bh"><div class="badge">2</div><div class="bt"><b>The robot dog</b><span>Goes inside and finds the person</span></div></div>
+  <div class="body"><div class="cvw" id="w-b"><canvas id="cv-b" aria-label="The Go2 robot dog"></canvas><img class="still" id="st-b" src="still_b.png" alt=""></div>
+    <ol class="steps">
+      <li><i>1</i><div><b>Odometry</b><small>how far it went, which way</small></div></li>
+      <li><i>2</i><div><b>SLAM</b><small>builds the map as it walks</small></div></li>
+      <li><i>3</i><div><b>Navigation</b><small>plans a route, drives it safely</small></div></li>
+      <li><i>4</i><div><b>Find and report</b><small>says where the person is</small></div></li>
+    </ol></div>
+  <div class="foot"><div class="inchip" id="in-b"><svg class="ico" style="color:#b4bfcb"><use href="#mapico"/></svg><span class="k2">Starts with</span><b>map + x, y</b><span class="ok">✓</span></div>
+    <div class="outchip" id="out-b"><span class="k">Result</span><span class="v">Person found</span></div></div>
+</section>
+
+<svg id="link" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L10 6 L1 11" fill="none" stroke="#ff6a13" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <path id="lk-base" fill="none" stroke="rgba(245,245,247,.28)" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path id="lk-run" fill="none" stroke="#ff6a13" stroke-width="3" stroke-linecap="round" pathLength="1" marker-end="url(#ah)"/></svg>
+<div id="packet"><svg class="ico" style="color:#f5f5f7"><use href="#mapico"/></svg>map + x, y</div>
+
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/" } }
+</script>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script type="module">
+let THREE = null, draw3D = null, T3 = 0;   // the 3D is loaded after the page has arrived (it was what made the arrival lag)
+const STILL = new URLSearchParams(location.search).has('still');   // ?still=1: render the opening pose once, for the still pictures
+// clicks: 0 both · 1 the drone in focus (→ its pipeline) · 2 back from the drone: the hand-over travels across, then the robot in focus (→ odometry)
+const LAST = 2, $ = id => document.getElementById(id);
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, EZ = {};
+const ez = (key, on, dur = 0.5) => { const now = performance.now() / 1000, to = on ? 1 : 0, s = EZ[key] ??= { v: to, from: to, to, t0: now };
+  if (s.to !== to) { s.from = s.v; s.to = to; s.t0 = now; } s.v = s.from + (s.to - s.from) * eio(Math.min(1, Math.max(0, (now - s.t0) / dur))); return s.v; };
+const from = navigation?.activation?.from?.url || '', FROM_ODO = /\/odometry\//.test(from), FROM_WHY = /\/why\//.test(from);
+if (FROM_WHY) document.documentElement.classList.add('from-why');
+let step = 0, T0 = performance.now() / 1000;
+const go = u => { location.href = u; };
+function show(n) {
+  if (n > step) { if (step === 1) return startZoom(); if (step === 2) return go('../odometry/index.html'); }
+  if (n < step) { if (step === 0) return go('../why/index.html'); if (step === 2) return go('../mission/index.html#end'); }
+  step = Math.max(0, Math.min(LAST, n)); T0 = performance.now() / 1000; history.replaceState(null, '', '#' + step);
+}
+step = Math.min(LAST, (/^#(\d)$/.exec(location.hash) || [0, 0])[1] | 0);
+let TX0 = step === 2 && !FROM_ODO ? performance.now() / 1000 : -99;     // the hand-over plays when we come back from the drone (not when stepping back from odometry)
+
+// ---------- into the drone: the drone box grows to where the drone page's view sits, the camera moves in, the drone lands on the start mat ----------
+let ZT0 = -1, ZB0 = null, ZC0 = null;
+async function startZoom(replayElapsed = null) {
+  if (ZT0 >= 0) return;
+  if (!draw3D) await init3D();
+  ZT0 = performance.now() / 1000 - (replayElapsed ?? 0); ZB0 = $('box-a').getBoundingClientRect(); const c = $('cv-a'); ZC0 = c.getBoundingClientRect();
+  Object.assign(c.style, { position: 'fixed', zIndex: 4, left: ZC0.left + 'px', top: ZC0.top + 'px', width: ZC0.width + 'px', height: ZC0.height + 'px' });
+  if (replayElapsed !== null) return;
+  setTimeout(() => {   // hand the zoom's last frame to the drone page: it shows it at once, then swaps in its live 3D (no frozen gap, no jump)
+    try { draw3D(performance.now() / 1000); sessionStorage.setItem('zoomFrame', $('cv-a').toDataURL('image/webp', 0.92)); } catch (e) {}
+    go('../mission/index.html'); }, 620);
+}
+
+let init3Dp = null;
+const init3D = () => init3Dp ??= (async () => {
+  THREE = await import('three'); const { toCreasedNormals } = await import('three/addons/BufferGeometryUtils.js');
+// ---------- 3D ----------
+function view(canvas) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: STILL }); r.setClearColor(0, 0); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.02, 30), world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
+  scene.add(new THREE.HemisphereLight('#dbe7f5', '#0a1220', 1.3));
+  const key = new THREE.DirectionalLight('#fff1e0', 2.4); key.position.set(-2, 4, 3); scene.add(key); const rim = new THREE.DirectionalLight('#5fd4ff', 1.0); rim.position.set(3, 1.5, -3); scene.add(rim);
+  return { r, scene, cam, world, canvas };
+}
+const softDisc = (col, r) => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); };
+const A = view($('cv-a')), B = view($('cv-b'));
+// the drone, hovering over the patch of floor its camera sees
+const drone = new THREE.Group(); A.world.add(drone); drone.scale.setScalar(2.1);
+{ const dark = new THREE.MeshStandardMaterial({ color: '#2a3442', roughness: 0.4, metalness: 0.35 }), white = new THREE.MeshStandardMaterial({ color: '#e6ecf2', roughness: 0.35 });
+  drone.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.06), dark));
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), white); top.scale.set(1.35, 0.95, 0.45); top.position.z = 0.03; drone.add(top);
+  drone.userData.props = [];
+  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.016, 0.014), dark); arm.position.set(sx * 0.075, sy * 0.075, 0.012); arm.rotation.z = Math.atan2(sy, sx); drone.add(arm);
+    const mot = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12), dark); mot.rotation.x = Math.PI / 2; mot.position.set(sx * 0.15, sy * 0.15, 0.02); drone.add(mot);
+    const prop = new THREE.Group(); prop.position.set(sx * 0.15, sy * 0.15, 0.04); drone.add(prop);
+    prop.add(new THREE.Mesh(new THREE.CircleGeometry(0.075, 32), new THREE.MeshBasicMaterial({ color: '#cfe8ff', transparent: true, opacity: 0.14, depthWrite: false })));
+    prop.add(new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.012, 0.003), white)); drone.userData.props.push(prop);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.06), dark); leg.position.set(sx * 0.06, sy * 0.05, -0.055); drone.add(leg); }
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 16), new THREE.MeshStandardMaterial({ color: '#22c7e8', emissive: '#0a6f85' })); lens.rotation.x = Math.PI / 2; lens.position.set(0, 0, -0.062); drone.add(lens); }
+const FW = 0.5, FH = 0.36, view_ = new THREE.Group(); A.world.add(view_);                 // what its camera sees: a patch of floor, and the view lines to it
+const MAT = new THREE.Mesh(new THREE.PlaneGeometry(0.841, 1.189), new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true, opacity: 0 }));
+new THREE.TextureLoader().load('../mission/media/start_mat_a0.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; MAT.material.map = t; MAT.material.needsUpdate = true; });
+MAT.position.set(0.0025, 0.0015, 0.024); A.world.add(MAT);
+let DISC_A;
+{ const g = softDisc('rgba(30,52,78,.9)', 0.8); g.position.z = -0.002; A.world.add(g); DISC_A = g;
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(FW * 2, FH * 2), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0.1, depthWrite: false })); view_.add(patch);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(FW * 2, FH * 2)), new THREE.LineBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0.7 })); e.position.z = 0.002; view_.add(e);
+  const fr = new THREE.BufferGeometry(); fr.setAttribute('position', new THREE.Float32BufferAttribute(new Array(24).fill(0), 3));
+  view_.userData.fr = new THREE.LineSegments(fr, new THREE.LineBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0.32 })); A.world.add(view_.userData.fr); }
+// the Go2, standing on a soft pool of light
+const Lg = 0.213, FOOT_R = 0.022, HIP_X = 0.1934, HIP_Y = 0.0465, THIGH_Y = 0.0955, BODY_Z = 0.32, LEGS = {};
+let dog = null;
+{ const g = softDisc('rgba(30,52,78,.95)', 0.6); g.position.z = -0.002; B.world.add(g); }
+function legIK(leg, px, pz) { const d = Math.min(Math.max(Math.hypot(px, pz), 0.09), 2 * Lg - 1e-4);
+  const c = -Math.acos(THREE.MathUtils.clamp((d * d - 2 * Lg * Lg) / (2 * Lg * Lg), -1, 1)); leg.thigh.rotation.y = Math.atan2(-px, -pz) - c / 2; leg.calf.rotation.y = c; }
+await (async () => {
+  const [meta, bin] = await Promise.all([fetch('../model/go2.json').then(r => r.json()), fetch('../model/go2.bin').then(r => r.arrayBuffer())]);
+  const MATS = {}; const matFor = c => { const k = c.join(','); if (!MATS[k]) { const dk = c[0] < 0.1, wh = c[0] > 0.85;
+    MATS[k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(...(wh ? [0.86, 0.89, 0.9] : dk ? [0.025, 0.027, 0.03] : [0.5, 0.53, 0.6])), roughness: dk ? 0.55 : 0.42, metalness: dk ? 0.35 : 0.12 }); } return MATS[k]; };
+  const part = name => meta.meshes[name].reduce((grp, g) => { const q = new Uint16Array(bin, g.voff, g.nv * 3), pos = new Float32Array(g.nv * 3);
+    for (let i = 0; i < g.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = g.lo[k] + q[i * 3 + k] * g.sc[k];
+    const idx = g.i32 ? new Uint32Array(bin, g.ioff, g.ni) : new Uint16Array(bin, g.ioff, g.ni);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    grp.add(new THREE.Mesh(toCreasedNormals(geo, 0.6), matFor(g.color))); return grp; }, new THREE.Group());
+  dog = new THREE.Group(); dog.position.z = BODY_Z; B.world.add(dog); dog.add(part('base'));
+  const HIP_RPY = { FL: [0, 0], FR: [Math.PI, 0], RL: [0, Math.PI], RR: [Math.PI, Math.PI] };
+  for (const [n, sx, sy] of [['FL', 1, 1], ['FR', 1, -1], ['RL', -1, 1], ['RR', -1, -1]]) {
+    const hip = new THREE.Group(); hip.position.set(sx * HIP_X, sy * HIP_Y, 0); dog.add(hip);
+    const hv = part('hip'); hv.rotation.set(HIP_RPY[n][0], HIP_RPY[n][1], 0, 'ZYX'); hip.add(hv);
+    const thigh = new THREE.Group(); thigh.position.set(0, sy * THIGH_Y, 0); hip.add(thigh); thigh.add(part(sy > 0 ? 'thigh' : 'thigh_mirror'));
+    const calf = new THREE.Group(); calf.position.set(0, 0, -Lg); thigh.add(calf); calf.add(part(sy > 0 ? 'calf' : 'calf_mirror'));
+    const ft = new THREE.Group(); ft.position.set(0, 0, -Lg); calf.add(ft); ft.add(part('foot')); LEGS[n] = { sx, sy, thigh, calf }; legIK(LEGS[n], 0, FOOT_R - BODY_Z); }
+  const lz = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), new THREE.MeshBasicMaterial({ color: '#22c7e8' })); lz.position.set(0.282, 0, 0); dog.add(lz);
+})();
+const tv = new THREE.Vector3();
+function place(V, look, az, el, R) {
+  const w = V.canvas.clientWidth, h = V.canvas.clientHeight;
+  if (w && (V.canvas.width !== Math.round(w * V.r.getPixelRatio()) || V.canvas.height !== Math.round(h * V.r.getPixelRatio()))) { V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix(); }
+  tv.set(look.x + Math.cos(az) * Math.cos(el) * R, look.y + Math.sin(az) * Math.cos(el) * R, look.z + Math.sin(el) * R);
+  V.cam.position.copy(V.world.localToWorld(tv.clone())); V.cam.lookAt(V.world.localToWorld(look.clone())); V.r.render(V.scene, V.cam);
+}
+
+
+// ---------- the 3D part of each frame (time counted from when the 3D starts, so the live view begins exactly at the still pictures' pose) ----------
+draw3D = (nowAbs) => {
+  const now = STILL ? 0 : nowAbs - T3;
+  // 3D: the drone hovers with its props spinning and its view on the floor; the robot breathes; both turn slowly
+  const hz = 0.62 + 0.025 * Math.sin(now * 1.6), yaw = 0.3 * Math.sin(now * 0.22);
+  drone.position.set(0, 0, hz); drone.rotation.set(0.035 * Math.sin(now * 0.9), 0.03 * Math.sin(now * 1.1), yaw);
+  if (!STILL) for (const p of drone.userData.props) p.rotation.z += 0.9;
+  view_.rotation.z = yaw; view_.position.z = 0.003;
+  { const a = view_.userData.fr.geometry.attributes.position, c = Math.cos(yaw), s = Math.sin(yaw), lz = hz - 0.062 * 2.1;
+    [[FW, FH], [FW, -FH], [-FW, -FH], [-FW, FH]].forEach(([x, y], i) => { a.setXYZ(2 * i, 0, 0, lz); a.setXYZ(2 * i + 1, x * c - y * s, x * s + y * c, 0.004); }); a.needsUpdate = true; }
+  if (dog) { dog.position.z = BODY_Z + 0.004 * Math.sin(now * 2); for (const L of Object.values(LEGS)) legIK(L, 0, FOOT_R - dog.position.z); dog.rotation.z = 0.35 + 0.22 * Math.sin(now * 0.2); }
+  if (ZT0 >= 0) {                                    // zooming in: land on the mat and frame it exactly as the drone page opens
+    const z = eio(Math.min(1, (nowAbs - ZT0) / 0.58)), L = (a, b) => a + (b - a) * z;
+    drone.position.z = L(hz, 0.07); drone.scale.setScalar(L(2.1, 0.8)); drone.rotation.set(drone.rotation.x * (1 - z), drone.rotation.y * (1 - z), L(yaw, 0));
+    for (const p of drone.userData.props) p.rotation.z -= 0.9 * z;
+    view_.visible = view_.userData.fr.visible = z < 0.45; DISC_A.material.opacity = 1 - z; MAT.material.opacity = ss(0.15, 0.75, z);
+    if (Math.abs(A.cam.fov - L(30, 32)) > 1e-3) { A.cam.fov = L(30, 32); A.cam.updateProjectionMatrix(); }
+    place(A, new THREE.Vector3(L(0, -0.05), L(0, -0.175), L(0.36, 0)), L(-1.2, -Math.PI), L(0.46, 1.45), L(3.9, 3.6));
+  } else place(A, new THREE.Vector3(0, 0, 0.36), -1.2, 0.46, 3.9);
+  place(B, new THREE.Vector3(0.02, 0, 0.2), -1.2, 0.3, 2.75);
+
+};
+  T3 = performance.now() / 1000; draw3D(T3);                                 // first render (compiles the shaders) while everything is still
+  if (STILL) { window.__stills = [A.canvas.toDataURL('image/png'), B.canvas.toDataURL('image/png')]; return; }
+  for (const c of [A.canvas, B.canvas]) { c.style.transition = 'opacity .35s ease'; c.style.opacity = 1; }
+  setTimeout(() => { for (const id of ['st-a', 'st-b']) $(id).style.display = 'none'; }, 400);
+})();
+// ---------- the hand-over line: from the drone's "hands over" chip to the robot's "starts with" chip ----------
+function linkPath() {
+  const a = $('out-a').getBoundingClientRect(), b = $('in-b').getBoundingClientRect();
+  const x0 = a.right + 12, y0 = a.top + a.height / 2, x1 = b.left - 16, y1 = b.top + b.height / 2, mx = (x0 + x1) / 2;   // both chips sit on the bottom row: an almost straight line across the gap
+  return `M${x0.toFixed(1)},${y0.toFixed(1)} C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+}
+
+// ---------- frame ----------
+const pop = (el, a, dy = 10) => { el.style.opacity = a.toFixed(3); el.style.transform = `translateY(${((1 - a) * dy).toFixed(1)}px)`; };
+const T_LOAD = performance.now() / 1000 - (/\/mission\//.test(from) ? 9 : 0);   // from the drone page: everything is already in place (no fade-in)
+let saved = 0;
+function frame() {
+  const now = performance.now() / 1000, tl = now - T_LOAD, tx = now - TX0;
+  // the hand-over (click 2, coming back from the drone): the card leaves the drone's chip, travels the line, lands in the robot's chip; then the focus moves to the robot
+  const leave = ss(0.35, 0.7, tx), travel = eio(Math.min(1, Math.max(0, (tx - 0.55) / 1.5))), land = ss(2.0, 2.35, tx), done = step === 2 ? (TX0 < 0 ? 1 : ss(2.1, 2.7, tx)) : 0;
+  // focus: the box in focus keeps a coloured edge; the other steps back
+  const fa = ez('fa', !(step === 2 && done > 0.5), 0.6), fb = ez('fb', step !== 1, 0.6), ga = ez('ga', step === 1 || (step === 2 && done < 0.5), 0.6), gb = ez('gb', step === 2 && done > 0.5, 0.6);
+  for (const [id, f, g] of [['box-a', fa, ga], ['box-b', fb, gb]]) { const el = $(id);
+    el.style.opacity = (0.38 + 0.62 * f).toFixed(3); el.style.filter = f < 0.995 ? `saturate(${(0.35 + 0.65 * f).toFixed(2)})` : '';
+    el.style.boxShadow = `0 0 0 ${(1.5 + 1.5 * g).toFixed(2)}px rgba(var(--cr), ${(0.14 + 0.6 * g).toFixed(3)}), 0 0 ${Math.round(48 * g)}px rgba(var(--cr), ${(0.22 * g).toFixed(3)}), 0 24px 60px rgba(0,0,0,.35)`; }
+  // contents come in on load, drone first, then the robot
+  document.querySelectorAll('#box-a .steps li').forEach((el, i) => pop(el, ss(0.15 + i * 0.07, 0.45 + i * 0.07, tl)));
+  document.querySelectorAll('#box-b .steps li').forEach((el, i) => pop(el, ss(0.3 + i * 0.07, 0.6 + i * 0.07, tl)));
+  pop($('out-a'), ss(0.45, 0.75, tl)); pop($('out-b'), ss(0.55, 0.85, tl));
+  { const ok = step === 2 ? (TX0 < 0 ? 1 : land) : 0, el = $('in-b');      // the robot's "starts with" chip: dashed and grey until the hand-over lands, then solid orange with a tick
+    el.style.borderStyle = ok > 0.5 ? 'solid' : 'dashed'; el.style.borderColor = `rgba(255,106,19,${(0.22 + 0.6 * ok).toFixed(3)})`; el.style.background = `rgba(255,106,19,${(0.1 * ok).toFixed(3)})`;
+    el.querySelector('.ok').style.opacity = ok; el.querySelector('use').parentNode.style.color = ok > 0.5 ? '#ff6a13' : '#b4bfcb'; pop(el, ss(0.5, 0.8, tl), 6); }
+  // the line: dotted at rest; on the hand-over it fills in orange behind the card
+  { const d = linkPath(), base = $('lk-base'), run = $('lk-run'); base.setAttribute('d', d); run.setAttribute('d', d);
+    base.style.opacity = ss(0.7, 1.0, tl) * (0.5 + 0.5 * Math.min(fa, fb));
+    const fill = step === 2 ? (TX0 < 0 ? 1 : travel) : 0; run.style.strokeDasharray = 1; run.style.strokeDashoffset = 1 - fill; run.style.opacity = fill > 0.005 ? 1 : 0;
+    const pk = $('packet'), L = base.getTotalLength(), P = base.getPointAtLength(L * travel), A0 = $('out-a').getBoundingClientRect();
+    const on = step === 2 && TX0 > 0 ? leave * (1 - land) : 0;
+    const sx = travel < 0.001 ? A0.left + A0.width * 0.62 : P.x, sy = travel < 0.001 ? A0.top + A0.height / 2 : P.y;      // starts on the chip, lifts off, then rides the line
+    pk.style.left = sx.toFixed(1) + 'px'; pk.style.top = (sy - 4 * Math.sin(Math.PI * travel) * 6).toFixed(1) + 'px'; pk.style.opacity = on.toFixed(3);
+    pk.style.transform = `translate(-50%, -50%) scale(${(0.85 + 0.15 * leave - 0.15 * land).toFixed(3)})`;
+    $('out-a').style.boxShadow = step === 2 && TX0 > 0 ? `0 0 0 ${(3 * leave * (1 - travel)).toFixed(1)}px rgba(34,199,232,.6)` : 'none'; }
+  if (draw3D) draw3D(now);
+  if (ZT0 < 0 && ++saved === 20) { const r = $('w-b').getBoundingClientRect();   // where the dog's view sits, for the drone page's exit
+    try { sessionStorage.setItem('ovDog', JSON.stringify({ l: r.left, t: r.top, w: r.width, h: r.height, W: innerWidth, H: innerHeight })); } catch (e) {} }
+  if (ZT0 >= 0) {
+    const zr = Math.min(1, (now - ZT0) / 0.6), z = eio(zr), out = 1 - ss(0, 0.32, zr), W = innerWidth, H = innerHeight, T = [0.44 * W, 0.04 * H, 0.53 * W, 0.92 * H];
+    const set = (el, r0) => Object.assign(el.style, { left: (r0.left + (T[0] - r0.left) * z).toFixed(1) + 'px', top: (r0.top + (T[1] - r0.top) * z).toFixed(1) + 'px',
+      width: (r0.width + (T[2] - r0.width) * z).toFixed(1) + 'px', height: (r0.height + (T[3] - r0.height) * z).toFixed(1) + 'px', right: 'auto' });
+    set($('box-a'), ZB0); set($('cv-a'), ZC0);
+    for (const el of [$('box-a').querySelector('.bh'), $('box-a').querySelector('.steps'), $('link'), document.querySelector('.head')]) el.style.opacity = out.toFixed(3);   // set once here
+    for (const el of [$('out-a'), $('box-b'), $('packet')]) el.style.opacity = (parseFloat(el.style.opacity || 1) * out).toFixed(3);                                       // reset every frame above, so scale
+    $('box-a').style.boxShadow = `0 0 0 ${(3 - 2 * z).toFixed(2)}px rgba(34,199,232,${(0.74 - 0.64 * z).toFixed(3)}), 0 24px 60px rgba(0,0,0,.35)`;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if (STILL) init3D(); else setTimeout(() => init3D(), TX0 > 0 ? 3000 : 1000);
+// warm the drone page's files while this slide is up, so the zoom lands on a 3D view that is ready (no frozen frame)
+setTimeout(() => { const M = '../mission/';
+  for (const u of ['../model/human.json', '../model/human.bin', '../model/go2.json', '../model/go2.bin', M + 'real4/flight04.json', M + 'real4/frames/index.json',
+    M + 'real4/route/index.json', M + 'real4/drone_map.png', M + 'media/start_mat_a0.jpg', '../lib/three.module.js', '../lib/BufferGeometryUtils.js']) fetch(u, { priority: 'low' }).catch(() => {});
+  for (let i = 0; i < 40; i++) { const im = new Image(); im.src = M + `real4/frames/f${String(i).padStart(3, '0')}.jpg`; } }, 1500);
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); show(step + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); show(step - 1); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { show(b.id === 'nv-prev' ? step - 1 : step + 1); return; } if (e.clientX < innerWidth * 0.3) show(step - 1); else show(step + 1); });
+window.go2ReplayStage?.((n, action, elapsed, stepElapsed) => {
+  const now = performance.now() / 1000;
+  step = n;
+  T0 = now - stepElapsed;
+  TX0 = n === 2 ? T0 : -99;
+  history.replaceState(null, '', '#' + n);
+  if (action === 'zoom') startZoom(elapsed);
+});
+</script>
+</body>
+</html>

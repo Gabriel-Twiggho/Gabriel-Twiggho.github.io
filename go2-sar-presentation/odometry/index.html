@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../replay-mode.js?v=20261211-1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odometry</title>
+<link rel="stylesheet" href="../lib/fonts/fonts.css">
+<style>
+:root { --u: min(1vw, 1.7778vh); }   /* 1% of the width of the largest 16:9 box that fits the screen: text scales with it on any screen */
+html { font-size: calc(.833 * var(--u)); }   /* base size: fixed by the slide (16 px on a 1920 screen), so a browser's own default font size cannot blow text and spacing up */
+
+@view-transition { navigation: auto; }   /* page to page: a soft crossfade instead of a cut */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+
+:root {
+  --bg: #070b11; --fg: #f5f5f7; --fg2: #b4bfcb; --label: #8e9bab; --accent: #ff6a13; --ink: #0b0f14; --cyan: #22c7e8; --red: #ff5f57; --green: #2ee6a6; --blue: #3da5ff;
+  --line: rgba(245,245,247,.16);
+  --display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; color: var(--fg); overflow: hidden; }
+body { font-family: var(--body); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 70% 80% at 50% 55%, #14243a 0%, #0b1420 50%, var(--bg) 100%); }
+.head { position: fixed; left: max(3.5vw, env(safe-area-inset-left)); top: max(5vh, env(safe-area-inset-top)); width: 70vw; }
+.kicker { margin: 0 0 1.2vh; font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-stretch: 112%; line-height: 1.02; font-size: max(calc(2.9 * var(--u)), 16px); }
+h1 span { color: var(--accent); }
+.sub { margin: 1.4vh 0 0; font-size: max(calc(1.25 * var(--u)), 8px); color: var(--fg2); }
+canvas#scene { position: fixed; left: 3vw; top: 22vh; width: 23vw; height: 73vh; display: block; border-radius: 22px;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #1b2d44 0%, #0d1724 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); }
+#stage { position: fixed; inset: 0; transform-origin: 0 0; pointer-events: none; }
+svg#wires { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+.card { position: fixed; padding: 2vh 1.3vw; border-radius: 18px; background: rgba(12,21,32,.9); border: 1.5px solid var(--line); opacity: 0; transform: translateY(8px); }
+.card .t { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); line-height: 1.05; }
+.card .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 1vw; }
+.card .hz { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); line-height: 1.05; color: var(--fg); white-space: nowrap; }
+.card .hz small { font: 700 .55em var(--body); color: var(--label); margin-left: .25em; }
+.card .d { margin-top: 1vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+.chips { margin-top: 1.5vh; display: flex; flex-wrap: wrap; gap: 1vh .5vw; }
+.chip { font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); padding: .4em .7em; border-radius: 999px; white-space: nowrap; }
+.good { background: rgba(46,230,166,.1); color: var(--green); border: 1.5px solid rgba(46,230,166,.35); }
+.bad { background: rgba(255,95,87,.08); color: var(--red); border: 1.5px solid rgba(255,95,87,.35); }
+#c-legs { left: 29.5vw; bottom: 5vh; width: 23.5vw; border-color: rgba(255,176,32,.55); }
+#c-laser { left: 29.5vw; top: 22vh; width: 23.5vw; border-color: rgba(34,199,232,.55); }
+#c-legs .t { color: #ffb020; } #c-laser .t { color: var(--cyan); }
+#c-laser .hd { align-items: baseline; }
+#c-laser .liostrip { display: block; width: 100%; height: auto; margin: 1vh 0 .2vh; }
+#c-laser .liostrip .ls { font: 600 12px Inter, sans-serif; fill: #c3ccd7; text-anchor: middle; } #c-laser .liostrip .lh { font: 800 12.5px Inter, sans-serif; fill: #f5f5f7; text-anchor: middle; } #c-laser .liostrip .lb { font: 800 10.5px Inter, sans-serif; letter-spacing: .14em; fill: #8e9bab; text-anchor: middle; } #c-laser .liostrip .lj { font: 700 12.5px Inter, sans-serif; fill: #22c7e8; text-anchor: middle; }
+#ekf { position: fixed; left: 58.3vw; top: 58.5vh; width: 9.6vw; height: 9.6vw; min-width: 64px; min-height: 64px; translate: -50% -50%; border-radius: 50%;
+  display: grid; place-items: center; background: #24140a; border: 2px solid var(--accent); box-shadow: 0 0 30px rgba(255,106,19,.35);
+  font: 800 max(calc(1.5 * var(--u)), 10px) var(--display); font-stretch: 112%; color: var(--accent); opacity: 0; text-align: center; line-height: 1.05; }
+#ekf small { display: block; margin-top: .3vh; font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); letter-spacing: .14em; color: var(--label); }
+#ekf .hz { display: block; margin-top: .9vh; font: 800 max(calc(1.5 * var(--u)), 10px) var(--display); font-stretch: 112%; color: var(--fg); letter-spacing: 0; }
+#ekf .hz em { font: 700 .55em var(--body); font-style: normal; color: var(--label); margin-left: .2em; }
+#ekf .qa { display: block; margin-top: .4vh; font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--green); letter-spacing: 0; }
+#c-out { display: none; left: 63vw; top: 22vh; width: 34vw; border-color: rgba(255,106,19,.7); background: rgba(42,22,6,.55); }
+#c-out .t { color: var(--accent); }
+#c-out .net { margin-top: 1.6vh; padding-top: 1.2vh; border-top: 1px solid var(--line); font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg2); }
+#c-out .net b { color: var(--fg); }
+.card .t small { font: 600 .5em var(--body); color: var(--label); }
+.oss { margin-top: 1vh; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--label); }
+.card .d .pl { color: var(--cyan); font-weight: 700; }
+#walkmap { position: fixed; left: 3vw; top: 22vh; width: 52vw; height: 73vh; border-radius: 22px; opacity: 0; pointer-events: none; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); padding: 2.4vh 1.6vw; }
+#walkmap svg { flex: 1; min-height: 0; width: 100%; }
+#walkmap .legend { display: flex; gap: 2vw; flex-wrap: wrap; justify-content: center; font: 600 max(calc(1.1 * var(--u)), 9px) var(--body); color: var(--fg); }
+#walkmap .legend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: .5em; }
+#walkmap .legend i.tri { width: 0; height: 0; border-radius: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #f5f5f7; background: none; }
+#walkmap .mcap { margin-top: 1vh; text-align: center; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg2); }
+#valid { position: fixed; left: 3.5vw; top: 22vh; width: 93vw; height: 73vh; display: flex; flex-direction: column; gap: 1.4vh; opacity: 0; pointer-events: none; }
+#valid .vrow.tests { flex: 1.3; }
+#valid .vlabel { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--label); opacity: 0; }
+#valid .vrow { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6vw; }
+#valid .vp, #valid .vt { min-height: 0; display: flex; flex-direction: column; border-radius: 20px; background: rgba(12,21,32,.8); box-shadow: 0 0 0 1px rgba(245,245,247,.09); opacity: 0; }
+#valid .vp { padding: 1.6vh 1.2vw 2vh; text-align: center; }
+#valid .vp svg { flex: 1; min-height: 0; display: block; width: 100%; }
+#valid .vc { margin-top: 1.2vh; font-size: max(calc(1.25 * var(--u)), 9px); font-weight: 500; color: var(--fg2); }
+#valid .vc b { color: var(--fg); font-weight: 700; }
+#valid .vt { padding: 2vh 1.6vw 2.2vh; }
+#valid .vth { display: flex; align-items: baseline; gap: .7vw; font-size: max(calc(1.5 * var(--u)), 10px); font-weight: 700; }
+#valid .vth b { color: var(--blue); } #valid .vr { margin-left: auto; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: 1.45em; color: var(--green); }
+#valid .vt svg { flex: 1; min-height: 0; display: block; width: 100%; margin: 1.2vh 0 1.4vh; }
+#valid .vbig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(4.2 * var(--u)), 18px); color: var(--fg); white-space: nowrap; }
+#valid .vbig small { font: 700 .45em var(--body); color: var(--label); margin-left: .3em; }
+#valid .vd { font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg); text-align: center; white-space: nowrap; } #valid .vd span { color: var(--label); }
+#valid .vfoot { text-align: center; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); opacity: 0; }
+#topview { position: fixed; left: 3vw; top: 22vh; width: 52vw; height: 73vh; border-radius: 22px; opacity: 0; pointer-events: none; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); padding: 2.4vh 1.6vw; }
+#topview svg { flex: 1; min-height: 0; width: 100%; } #topview .mcap { margin-top: 1vh; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--label); }
+#odo { position: fixed; left: 58vw; top: 22vh; width: 39vw; height: 73vh; display: flex; flex-direction: column; gap: 1.6vh; pointer-events: none; opacity: 0; }
+#odo .bx { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; border-radius: 16px; background: rgba(255,106,19,.07); border: 1.5px solid rgba(255,106,19,.32); }
+#odo .k { font-size: max(calc(1.25 * var(--u)), 8px); font-weight: 600; color: var(--fg2); }
+#odo .v { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.6 * var(--u)), 14px); color: var(--accent); font-variant-numeric: tabular-nums; }
+#c-ekf { left: 63.6vw; top: 22vh; bottom: 5vh; width: 33.4vw; border-color: rgba(255,106,19,.55); background: rgba(42,22,6,.5); padding: 2.6vh 1.8vw;
+  display: flex; flex-direction: column; justify-content: space-between; }
+#c-ekf .et { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); color: var(--accent); }
+#c-ekf .er { display: grid; grid-template-columns: auto 1fr auto; column-gap: 1vw; align-items: center; padding: 2vh 1.2vw; border-radius: 14px;
+  background: rgba(255,106,19,.06); border: 1.5px solid rgba(255,106,19,.28); }
+#c-ekf .er i { display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--accent); color: #0b0f14;
+  font: 800 max(calc(0.95 * var(--u)), 8px) var(--body); font-style: normal; }
+#c-ekf .er b { display: block; font-size: max(calc(1.25 * var(--u)), 9px); font-weight: 700; color: var(--fg); line-height: 1.2; }
+#c-ekf .er small { display: block; margin-top: .5vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+#c-ekf .er .v { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.2 * var(--u)), 13px); color: var(--fg); white-space: nowrap; }
+#c-ekf .res { text-align: center; font: 700 max(calc(1.25 * var(--u)), 9px) var(--body); color: var(--green); }
+#c-ekf .plot { padding: 1.2vh 1vw .8vh; border-radius: 14px; background: rgba(12,21,32,.6); border: 1px solid var(--line); }
+#c-ekf .pt { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; color: var(--fg2); }
+#c-ekf .ekfplot { display: block; width: 100%; height: auto; }
+#c-ekf .ekfplot .ax { font: 600 12px Inter, sans-serif; fill: #8e9bab; } #c-ekf .ekfplot .an { font: 700 12.5px Inter, sans-serif; fill: #ffb27a; }
+#c-ekf .ekfplot .an2 { font: 700 12.5px Inter, sans-serif; fill: #ff5f57; }
+#c-ekf .ekfplot .lr, #c-ekf .ekfplot .lg { font: 800 15px Inter, sans-serif; } #c-ekf .ekfplot .lr2, #c-ekf .ekfplot .lg2 { font: 600 13.5px Inter, sans-serif; }
+#c-ekf .ekfplot .lr, #c-ekf .ekfplot .lr2 { fill: #ff5f57; } #c-ekf .ekfplot .lg, #c-ekf .ekfplot .lg2 { fill: #2ee6a6; }
+#c-ekf .pk { font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg2); } #c-ekf .pk .tk { display: inline-block; width: 3px; height: .9em; background: #22c7e8; border-radius: 2px; margin-right: .5em; vertical-align: -1px; }
+#c-ekf .er { padding: 1.3vh 1.2vw; }
+#c-ekf .ekftl { display: block; width: 100%; height: auto; margin-top: .6vh; }
+#c-ekf .ekftl .rl { font: 700 13px Inter, sans-serif; fill: #c3ccd7; text-anchor: end; } #c-ekf .ekftl .rt { font: 600 12px Inter, sans-serif; fill: #ffb020; text-anchor: end; }
+#c-ekf .ekftl .cl { font: 800 13px Inter, sans-serif; fill: #2ee6a6; } #c-ekf .ekftl .ax { font: 600 11.5px Inter, sans-serif; fill: #8e9bab; text-anchor: end; } #c-ekf .ekftl .cap { font: 500 12px Inter, sans-serif; fill: #8e9bab; }
+#c-ekf .pt .pr { float: right; font-weight: 500; color: var(--label); }
+#c-ekf .gapm { display: block; width: 100%; height: auto; margin-top: .4vh; }
+#c-ekf .gapm .gx { font: 600 11.5px Inter, sans-serif; fill: #8e9bab; text-anchor: middle; } #c-ekf .gapm .gx2 { font: 500 11.5px Inter, sans-serif; fill: #8e9bab; text-anchor: middle; }
+#c-ekf .gapm .gc { font: 800 13.5px Inter, sans-serif; fill: #2ee6a6; text-anchor: middle; } #c-ekf .gapm .gw { font: 700 12.5px Inter, sans-serif; fill: #f5f5f7; text-anchor: middle; }
+#c-ekf .gapm .go { font: 700 12.5px Inter, sans-serif; fill: #ff6a13; } #c-ekf .gapm .gx3 { font: 600 11.5px Inter, sans-serif; fill: #8e9bab; }
+#c-laser .lio2 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: .6vw; margin: 1.3vh 0 .4vh; }
+#c-laser .lio2 .blk { padding: 1vh .6vw; border-radius: 12px; background: rgba(34,199,232,.06); border: 1.5px solid rgba(34,199,232,.3); text-align: center; display: flex; flex-direction: column; justify-content: center; }
+#c-laser .lio2 .bt { font: 800 max(calc(1.1 * var(--u)), 8px) var(--body); color: var(--fg); }
+#c-laser .lio2 svg { display: block; width: 70%; height: auto; margin: .6vh auto .4vh; }
+#c-laser .lio2 .bd { font-size: max(calc(0.95 * var(--u)), 8px); color: var(--fg2); line-height: 1.25; }
+#c-laser .lio2 .bv { margin-top: .5vh; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.5 * var(--u)), 10px); }
+#c-laser .lio2 .bv.vg { color: var(--green); } #c-laser .lio2 .bv.vb { color: var(--red); }
+#c-laser .lio2 .arw { align-self: center; text-align: center; font: 700 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--cyan); white-space: nowrap; }
+#c-laser .lio2 .arw span { display: block; font-size: 1.6em; line-height: 1; color: var(--label); }
+#c-ekf .fus3 { display: block; width: 100%; height: auto; cursor: pointer; }
+#c-ekf .fus3 .ph rect { fill: rgba(245,245,247,.05); stroke: rgba(245,245,247,.15); } #c-ekf .fus3 .ph rect.on { fill: rgba(255,106,19,.25); stroke: #ff6a13; }
+#c-ekf .fus3 .ph text { font: 700 13.5px Inter, sans-serif; fill: #f5f5f7; text-anchor: middle; }
+#c-ekf .fus3 .f3w { font: 600 12px Inter, sans-serif; fill: #8e9bab; } #c-ekf .fus3 .f3c { font: 800 13.5px Inter, sans-serif; fill: #22c7e8; }
+#c-ekf .fus3 .f3o { font: 700 13px Inter, sans-serif; fill: #ff6a13; } #c-ekf .fus3 .f3g { font: 800 13.5px Inter, sans-serif; fill: #2ee6a6; }
+#c-ekf .fus3 .f3f { font: 600 13px Inter, sans-serif; fill: #c3ccd7; } #c-ekf .fus3 .f3f2 { font: 700 13px Inter, sans-serif; fill: #2ee6a6; }
+#c-ekf .pk { text-align: right; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--label); }
+#c-ekf .fusg { display: block; width: 100%; height: auto; cursor: pointer; margin-top: .4vh; }
+#c-ekf .fusg .ax { font: 600 13px Inter, sans-serif; fill: #8e9bab; text-anchor: end; }
+#c-ekf .fusg .lg { font: 800 13.5px Inter, sans-serif; fill: #2ee6a6; } #c-ekf .fusg .lg2 { font: 600 12px Inter, sans-serif; fill: #2ee6a6; }
+#c-ekf .fusg .lr { font: 800 13.5px Inter, sans-serif; fill: #ff5f57; } #c-ekf .fusg .lr2 { font: 600 12px Inter, sans-serif; fill: #ff5f57; }
+#c-ekf .fusg .lc { font: 800 13px Inter, sans-serif; fill: #22c7e8; } #c-ekf .fusg .lc2 { font: 600 12px Inter, sans-serif; fill: #22c7e8; }
+#c-ekf .fusg .gp { font: 800 15px Inter, sans-serif; fill: #f5f5f7; } #c-ekf .fusg .bn { font: 800 13px Inter, sans-serif; fill: #0b0f14; text-anchor: middle; }
+#c-ekf .fusg .lg, #c-ekf .fusg .lr, #c-ekf .fusg .lc { font-size: 16px; }
+#c-ekf .lgd { display: flex; flex-direction: column; gap: 1vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+#c-ekf .lgd b { color: var(--fg); } #c-ekf .lgd .b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; margin-right: .6em;
+  font: 800 .85em var(--body); color: #0b0f14; vertical-align: middle; }
+#c-err { left: 110.6vw; top: 22vh; bottom: 5vh; width: 46vw; border-color: rgba(245,245,247,.14); padding: 2.4vh 1.8vw; display: flex; flex-direction: column; justify-content: space-between; }
+#c-err .et { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(1.8 * var(--u)), 11px); color: var(--fg); }
+#c-err .modes { display: flex; flex-direction: column; gap: 1vh; }
+#c-err .mode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.1vw; align-items: center; padding: .9vh 1vw .9vh .8vw;
+  border-radius: 14px; background: rgba(245,245,247,.035); border: 1.5px solid rgba(245,245,247,.13); }
+#c-err .mode svg { display: block; width: 100%; height: 7.8vh; overflow: visible; }
+#c-err .mode b { display: flex; align-items: center; gap: .55vw; font-size: max(calc(1.25 * var(--u)), 9px); font-weight: 700; color: var(--fg); line-height: 1.15; }
+#c-err .mode b i { display: grid; place-items: center; flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: rgba(245,245,247,.9); color: #0b0f14;
+  font: 800 .78em var(--body); font-style: normal; }
+#c-err .mode small { display: block; margin-top: .6vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); line-height: 1.3; text-wrap: balance; }
+/* the four little films: text in SVG units, colours from the row */
+.fm text { font: 700 13px Inter, sans-serif; fill: #e6edf5; text-anchor: middle; }
+.fm .lab { font: 600 12.5px Inter, sans-serif; fill: #8e9bab; }
+.fm .bad { fill: #ff5f57; } .fm .nd { fill: rgba(245,245,247,.06); stroke: rgba(245,245,247,.35); stroke-width: 1.5; }
+.fm * { transform-box: fill-box; }
+/* 1 · link: packets flow on the cable, then it is cut */
+.fm1 .pk { animation: fm1pk 1.1s linear infinite; } .fm1 .pk2 { animation-delay: -.37s; } .fm1 .pk3 { animation-delay: -.74s; }
+@keyframes fm1pk { from { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(78px); opacity: 0; } }
+.fm1 .pkg { animation: fm1on 4s infinite; } .fm1 .cutL { animation: fm1L 4s infinite; } .fm1 .cutR { animation: fm1R 4s infinite; } .fm1 .x { animation: fm1x 4s infinite; }
+@keyframes fm1on { 0%, 50% { opacity: 1; } 53%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes fm1L { 0%, 50% { transform: translateX(0); } 55%, 86% { transform: translateX(-7px); } 92%, 100% { transform: translateX(0); } }
+@keyframes fm1R { 0%, 50% { transform: translateX(0); } 55%, 86% { transform: translateX(7px); } 92%, 100% { transform: translateX(0); } }
+@keyframes fm1x { 0%, 51% { opacity: 0; } 56%, 86% { opacity: 1; } 90%, 100% { opacity: 0; } }
+/* 2 · quiet: LiDAR positions arrive as ticks, then a 1 s gap scrolls past */
+.fm2 .tape { animation: fm2 5s linear infinite; }
+@keyframes fm2 { from { transform: translateX(0); } to { transform: translateX(-216px); } }
+/* 3 · jumps: the LiDAR's robot (cyan) lands far from ours, shifted and turned; the counter fills to 4 */
+.fm3 .ld { transform-origin: center; animation: fm3j 1.4s ease-in-out infinite; }
+@keyframes fm3j { 0%, 30% { transform: translate(0, 0) rotate(0); opacity: 0; } 38% { transform: translate(0, 0) rotate(0); opacity: 1; } 50%, 75% { transform: translate(18px, -30px) rotate(-9deg); opacity: 1; } 90% { transform: translate(0, 0) rotate(0); opacity: 0; } 100% { opacity: 0; } }
+.fm3 .gap { animation: fm3g 1.4s ease-in-out infinite; }
+@keyframes fm3g { 0%, 42% { opacity: 0; } 52%, 74% { opacity: 1; } 84%, 100% { opacity: 0; } }
+.fm3 .seg { fill: rgba(245,245,247,.12); animation: 4s steps(1) infinite; } .fm3 .s1 { animation-name: fm3s1; } .fm3 .s2 { animation-name: fm3s2; } .fm3 .s3 { animation-name: fm3s3; } .fm3 .s4 { animation-name: fm3s4; }
+@keyframes fm3s1 { 0% { fill: rgba(245,245,247,.12); } 12%, 100% { fill: #ff5f57; } }
+@keyframes fm3s2 { 0% { fill: rgba(245,245,247,.12); } 37%, 100% { fill: #ff5f57; } }
+@keyframes fm3s3 { 0% { fill: rgba(245,245,247,.12); } 62%, 100% { fill: #ff5f57; } }
+@keyframes fm3s4 { 0% { fill: rgba(245,245,247,.12); } 87%, 100% { fill: #ff5f57; } }
+/* 4 · stand-up jolt: rendered frames of the Go2 standing up, next to its body-height trace (driven together by the script below) */
+.fm .st { text-anchor: start; } .fm .en { text-anchor: end; }
+@media (prefers-reduced-motion: reduce) { .fm * { animation: none !important; } }
+#c-err .flow3 { margin-top: 0; display: flex; align-items: center; gap: .8vw; }
+#c-err .flow3 span { flex: 1; text-align: center; padding: 1.3vh 0; border-radius: 12px; background: rgba(255,106,19,.1); border: 1.5px solid rgba(255,106,19,.45);
+  font: 700 max(calc(1.25 * var(--u)), 9px) var(--body); color: var(--accent); }
+#c-err .flow3 span { animation: fl3 4s infinite; } #c-err .flow3 span:nth-of-type(2) { animation-delay: .8s; } #c-err .flow3 span:nth-of-type(3) { animation-delay: 1.6s; }
+@keyframes fl3 { 0%, 4% { background: rgba(255,106,19,.1); color: var(--accent); } 8%, 20% { background: var(--accent); color: #0b0f14; } 26%, 100% { background: rgba(255,106,19,.1); color: var(--accent); } }
+#c-err .ok { margin-top: -1.2vh; text-align: center; font: 700 max(calc(1.1 * var(--u)), 8px) var(--body); color: var(--green); animation: ok3 4s infinite; }
+@keyframes ok3 { 0%, 62% { opacity: 0; } 68%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #c-err .flow3 span, #c-err .ok { animation: none; } #c-err .ok { opacity: 1; } }
+#c-err .flow3 i { font-style: normal; font-size: max(calc(1.5 * var(--u)), 11px); color: var(--label); }
+#c-err .big2 { margin-top: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; }
+#c-err .big2 b { display: block; font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.2 * var(--u)), 14px); line-height: 1; }
+#c-err .big2 small { display: block; margin-top: .8vh; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--fg2); }
+#c-err .w0 { color: var(--red); } #c-err .w1 { color: var(--green); }
+#topview { position: fixed; left: 3vw; top: 22vh; width: 52vw; height: 73vh; border-radius: 22px; opacity: 0; pointer-events: none; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse 90% 80% at 50% 40%, #13243a 0%, #0b1622 75%); box-shadow: 0 0 0 1px rgba(245,245,247,.10); padding: 2.4vh 1.6vw; }
+#topview svg { flex: 1; min-height: 0; width: 100%; } #topview .mcap { margin-top: 1vh; font-size: max(calc(0.95 * var(--u)), 8px); color: var(--label); }
+#odo { position: fixed; left: 58vw; top: 22vh; width: 39vw; height: 73vh; display: flex; flex-direction: column; gap: 1.6vh; pointer-events: none; opacity: 0; }
+#odo .bx { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; border-radius: 16px; background: rgba(255,106,19,.07); border: 1.5px solid rgba(255,106,19,.32); }
+#odo .k { font-size: max(calc(1.25 * var(--u)), 8px); font-weight: 600; color: var(--fg2); }
+#odo .v { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.6 * var(--u)), 14px); color: var(--accent); font-variant-numeric: tabular-nums; }
+#boxes { position: fixed; left: 58vw; top: 22vh; width: 39vw; height: 73vh; display: flex; flex-direction: column; gap: 1.6vh; pointer-events: none; }
+#boxes .bx { border-radius: 16px; background: rgba(46,230,166,.07); border: 1.5px solid rgba(46,230,166,.3); opacity: 0; }
+#boxes .chart { flex: 1.55; min-height: 0; display: flex; flex-direction: column; padding: 1.8vh 1.2vw 1vh; background: rgba(12,21,32,.8); border-color: var(--line); }
+#boxes .ct { font-size: max(calc(1.1 * var(--u)), 9px); font-weight: 700; color: var(--fg); }
+#boxes .chart svg { flex: 1; min-height: 0; width: 100%; }
+#driftsvg .ax line { stroke: rgba(245,245,247,.10); stroke-width: 1.5; } #driftsvg .ax text { fill: #8e9bab; font: 600 17px Inter, sans-serif; }
+#driftsvg .lr, #driftsvg .lg { font: 800 22px Inter, sans-serif; } #driftsvg .lr { fill: #ff5f57; } #driftsvg .lg { fill: #2ee6a6; }
+#boxes .tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; }
+#boxes .tiles .bx { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5vh; text-align: center; padding: 1vh .6vw; }
+#boxes .v { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-size: max(calc(2.6 * var(--u)), 16px); line-height: 1; color: var(--green); white-space: nowrap; }
+#boxes .k { font-size: max(calc(1.1 * var(--u)), 8px); font-weight: 600; color: var(--fg); }
+#boxes .o { font-size: max(calc(0.95 * var(--u)), 8px); font-weight: 700; color: var(--red); }
+.keys { position: fixed; right: max(2.5vw, env(safe-area-inset-right)); bottom: 1vh; font: 600 12px var(--body); color: var(--label); }
+.navbtns { display: none; position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); gap: 10px; z-index: 5; }
+.navbtns button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(245,245,247,.25); background: rgba(12,21,32,.85); color: #f5f5f7; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+html.touch .navbtns { display: flex; } html.touch .keys { display: none; }
+@media (orientation: portrait) {
+  .head { width: auto; right: 18px; left: 18px; top: 2vh; } .sub { display: none; }
+  canvas#scene { left: 4vw; top: 13vh; width: 92vw; height: 26vh; }
+  #c-laser { left: 4vw; top: 42vh; width: 44vw; } #c-legs { left: 52vw; top: 42vh; width: 44vw; }
+  #ekf { left: 50vw; top: 66vh; } #c-out { left: 8vw; top: 74vh; width: 84vw; }
+  #walkmap { left: 4vw; top: 13vh; width: 92vw; height: 34vh; } #boxes { left: 4vw; top: 50vh; width: 92vw; height: 42vh; }
+  #valid { top: 13vh; height: 84vh; } #valid .vrow { gap: 2vw; } #valid .vt svg { display: none; }
+  #topview { left: 4vw; top: 13vh; width: 92vw; height: 40vh; } #odo { left: 4vw; top: 56vh; width: 92vw; height: 34vh; } #c-err, #c-ekf { display: none; }
+  .card { padding: 1.2vh 3vw; }
+}
+#walkmap .wc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ghost { position: fixed; z-index: 2; pointer-events: none; opacity: 0; border-radius: 16px; }
+.head { view-transition-name: head; }
+::view-transition-old(dogview) { animation: vt-out .2s ease-in both; }   /* the overview's dog view simply fades with its page: nothing travels across the screen */
+canvas#scene:not(.on) { opacity: 0 !important; } canvas#scene.on { animation: sceneIn .35s ease-out backwards; } @keyframes sceneIn { from { opacity: 0; } }   /* the 3D fades in once its first frame is drawn */
+#topview { display: none !important; }   /* click 0 is now the dog itself, with the odometer beside it */
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+::view-transition-old(head) { animation: vt-out .18s cubic-bezier(.4, 0, 1, 1) both; }   /* old title leaves first, new one comes in after: no overlapping text */
+::view-transition-new(head) { animation: vt-in .3s .12s cubic-bezier(0, 0, .2, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } } @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+.tvl { position: fixed; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font: 600 max(calc(0.95 * var(--u)), 8px) var(--body); color: var(--fg2); opacity: 0; }
+.tvl.ax { font-weight: 700; color: var(--fg); } .tvl.ang { padding: .25em .65em; border-radius: 99px; font-weight: 800; font-size: max(calc(1.1 * var(--u)), 8px); color: var(--ink); background: var(--accent); }
+.tvl.o { font-weight: 700; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="head">
+  <p class="kicker">The robot · Odometry</p>
+  <h1 id="h1"></h1>
+  <p class="sub" id="sub"></p>
+</div>
+<div id="stage">
+<canvas id="scene"></canvas>
+<div class="card" id="c-legs">
+  <div class="hd"><div class="t">Legs <small>from leg movement</small></div><div class="hz">150<small>Hz</small></div></div>
+  <div class="chips"><span class="chip good">quick: 150 positions a second</span><span class="chip bad">feet slip, it drifts</span></div>
+</div>
+<div class="card" id="c-laser">
+  <div class="hd"><div class="t">LIO <small>LiDAR inertial odometry</small></div><div class="hz">1.7<small>Hz</small></div></div>
+  <div class="lio2">
+    <div class="blk"><div class="bt">1 scan</div><svg viewBox="0 0 80 50"><path d="M40,44 L67.9,24.5 A34,34 0 0 0 12.1,24.5 Z" fill="#22c7e8" fill-opacity=".3" stroke="#22c7e8" stroke-opacity=".8" stroke-width="1.5"/><circle cx="40" cy="44" r="3.5" fill="#f5f5f7"/></svg>
+      <div class="bd">too sparse</div><div class="bv vg">15 / s</div></div>
+    <div class="arw">stack 8<span>→</span></div>
+    <div class="blk"><div class="bt">8 stacked</div><svg viewBox="0 0 80 50"><circle cx="40" cy="25" r="23" fill="#22c7e8" fill-opacity=".3" stroke="#22c7e8" stroke-opacity=".8" stroke-width="1.5"/><circle cx="40" cy="25" r="3.5" fill="#f5f5f7"/></svg>
+      <div class="bd">enough wall</div><div class="bv vb">1.7 / s</div></div>
+  </div>
+  <div class="chips"><span class="chip good">accurate</span><span class="chip bad">slow: 1.7 positions a second</span></div>
+</div>
+<div id="ekf"><div>Fusion<small>EKF</small><span class="hz">150<em>Hz</em></span><span class="qa">fast + accurate</span></div></div>
+<div class="card" id="c-out">
+  <div class="hd"><div class="t">Quick and accurate</div><div class="hz">150<small>Hz</small></div></div>
+  <div class="d">The robot drives on this</div>
+</div>
+<div class="card" id="c-ekf">
+  <div class="et">How the EKF fuses them</div>
+  <div class="plot" onclick="const f=document.getElementById('fusg'); f.animationsPaused() ? f.unpauseAnimations() : f.pauseAnimations()"><div class="pt">Distance walked in 6 s, recorded on the real robot <span class="pr">click to pause</span></div><svg class="fusg" id="fusg" viewBox="0 0 560 330" aria-hidden="true">
+<defs><clipPath id="fgclip"><rect x="0" y="0" width="0" height="330"><animate attributeName="width" values="56;560;560" keyTimes="0;0.86;1" dur="7s" repeatCount="indefinite"/></rect></clipPath></defs>
+<line x1="56" x2="440" y1="300.0" y2="300.0" stroke="rgba(245,245,247,.07)"/><text x="48" y="305.0" class="ax">0 cm</text><line x1="56" x2="440" y1="201.4" y2="201.4" stroke="rgba(245,245,247,.07)"/><text x="48" y="206.4" class="ax">50 cm</text><line x1="56" x2="440" y1="102.9" y2="102.9" stroke="rgba(245,245,247,.07)"/><text x="48" y="107.9" class="ax">100 cm</text><text x="56.0" y="322" class="ax" text-anchor="middle">0 s</text><text x="184.0" y="322" class="ax" text-anchor="middle">2 s</text><text x="312.0" y="322" class="ax" text-anchor="middle">4 s</text><text x="440.0" y="322" class="ax" text-anchor="middle">6 s</text>
+<g clip-path="url(#fgclip)"><path d="M56.1,300.0 L58.3,298.6 L60.2,297.4 L62.3,295.7 L64.9,294.1 L67.1,292.9 L69.2,291.7 L71.1,290.5 L72.8,289.7 L74.9,288.6 L77.1,287.4 L79.2,286.2 L81.3,285.2 L83.5,283.8 L85.4,282.5 L87.5,281.1 L89.7,279.7 L91.8,278.3 L93.7,276.9 L95.6,275.8 L98.0,274.4 L100.1,273.2 L102.3,271.8 L104.4,270.6 L106.5,269.0 L108.7,267.5 L110.6,266.1 L112.7,264.7 L114.8,263.5 L117.0,262.3 L119.1,261.4 L121.2,260.4 L123.6,259.2 L125.6,258.4 L127.6,257.6 L129.7,256.0 L131.9,254.9 L134.3,253.3 L136.4,251.9 L138.7,250.3 L140.9,248.9 L143.2,247.6 L145.3,246.6 L147.5,245.2 L149.6,244.0 L151.5,242.6 L153.7,241.1 L155.8,239.7 L157.9,238.1 L160.0,237.1 L161.7,235.9 L163.8,234.9 L166.0,233.8 L168.1,232.6 L170.3,231.8 L172.4,230.6 L174.7,229.4 L176.4,228.2 L178.6,227.1 L180.7,225.7 L182.8,224.3 L185.0,222.9 L187.1,221.5 L189.2,220.4 L191.4,219.2 L193.3,218.2 L195.3,217.0 L197.4,215.6 L199.5,214.0 L201.4,212.7 L203.5,211.3 L205.7,210.1 L207.6,208.9 L209.5,207.9 L211.6,206.8 L213.6,205.8 L215.7,204.6 L217.7,203.6 L219.6,202.6 L221.6,201.4 L223.6,200.0 L225.6,198.9 L227.6,197.3 L229.8,196.1 L231.9,194.5 L234.0,193.1 L236.2,192.0 L238.4,190.8 L240.4,189.4 L242.7,188.4 L244.7,186.4 L246.7,185.1 L248.8,183.7 L251.1,182.3 L253.2,181.1 L255.4,179.9 L257.5,179.0 L259.6,178.0 L261.8,177.0 L263.8,176.0 L265.9,175.0 L268.0,173.8 L270.1,172.4 L272.3,171.1 L274.4,169.7 L276.5,168.1 L278.7,166.7 L280.6,165.7 L282.7,164.6 L284.9,163.2 L287.0,162.0 L289.1,160.6 L291.3,159.0 L293.4,157.5 L295.5,156.1 L298.0,154.7 L300.2,153.5 L302.3,152.3 L304.4,151.4 L306.4,150.2 L308.5,149.2 L310.7,148.0 L312.8,147.0 L314.9,145.6 L316.9,144.5 L319.0,143.1 L321.2,141.7 L323.2,140.3 L325.2,139.1 L327.3,137.8 L329.6,136.8 L331.5,135.4 L333.4,134.4 L335.4,133.0 L337.5,131.2 L339.6,130.1 L341.8,128.3 L343.9,127.1 L346.1,125.9 L348.2,124.9 L350.3,123.8 L352.4,122.6 L354.6,121.6 L356.5,120.6 L358.8,119.2 L360.8,118.0 L362.8,116.7 L365.2,114.9 L367.2,113.9 L369.3,112.5 L371.5,111.1 L373.4,110.0 L375.5,108.8 L377.6,107.6 L379.7,106.2 L381.9,104.8 L384.1,103.3 L386.2,101.9 L388.3,100.3 L390.4,99.1 L392.6,97.7 L394.7,96.7 L396.8,95.6 L399.0,94.4 L401.1,93.4 L403.2,92.2 L405.3,91.0 L407.5,89.8 L409.9,88.1 L412.0,86.9 L414.1,85.7 L416.3,84.3 L418.1,83.1 L420.3,82.0 L422.4,80.8 L424.6,79.6 L426.7,78.8 L428.8,77.4 L431.0,76.8 L433.2,76.0 L435.2,75.8 L437.4,75.7 L439.5,75.7" fill="none" stroke="#ff5f57" stroke-width="3.5"/><path d="M56.1,300.0 L58.3,298.6 L60.2,297.0 L62.3,295.3 L64.9,293.7 L67.1,292.9 L69.2,291.5 L71.1,290.1 L72.8,288.8 L74.9,287.8 L77.1,286.4 L79.2,285.0 L81.3,283.8 L83.5,282.3 L85.4,280.7 L87.5,279.3 L89.7,277.7 L91.8,275.8 L93.7,274.4 L95.6,272.8 L98.0,271.4 L100.1,269.6 L102.3,268.3 L104.4,267.7 L106.5,265.9 L108.7,264.1 L110.6,262.5 L112.7,260.6 L114.8,259.2 L117.0,257.8 L119.1,256.4 L121.2,255.2 L123.6,254.1 L125.6,252.7 L127.6,251.7 L129.7,250.5 L131.9,248.9 L134.3,247.4 L136.4,245.4 L138.7,244.0 L140.9,242.2 L143.2,242.2 L145.3,240.7 L147.5,239.3 L149.6,237.9 L151.5,236.3 L153.7,234.7 L155.8,233.0 L157.9,231.0 L160.0,229.4 L161.7,228.2 L163.8,227.1 L166.0,225.7 L168.1,224.5 L170.3,223.3 L172.4,221.9 L174.7,220.7 L176.4,219.4 L178.6,218.0 L180.7,217.0 L182.8,215.4 L185.0,213.8 L187.1,212.3 L189.2,210.7 L191.4,209.3 L193.3,207.7 L195.3,206.6 L197.4,205.4 L199.5,203.6 L201.4,201.6 L203.5,200.2 L205.7,198.5 L207.6,197.1 L209.5,195.7 L211.6,194.7 L213.6,193.3 L215.7,192.2 L217.7,193.0 L219.6,191.8 L221.6,190.4 L223.6,189.0 L225.6,187.4 L227.6,185.9 L229.8,184.3 L231.9,182.7 L234.0,181.1 L236.2,179.5 L238.4,178.2 L240.4,176.6 L242.7,175.0 L244.7,173.4 L246.7,171.5 L248.8,169.9 L251.1,168.3 L253.2,169.1 L255.4,167.5 L257.5,166.5 L259.6,165.2 L261.8,164.0 L263.8,163.0 L265.9,162.0 L268.0,160.6 L270.1,159.0 L272.3,157.7 L274.4,155.9 L276.5,154.3 L278.7,152.7 L280.6,151.0 L282.7,149.8 L284.9,148.4 L287.0,146.8 L289.1,145.4 L291.3,144.8 L293.4,142.9 L295.5,141.1 L298.0,139.5 L300.2,137.9 L302.3,136.8 L304.4,135.4 L306.4,134.2 L308.5,132.8 L310.7,131.6 L312.8,130.5 L314.9,128.9 L316.9,127.5 L319.0,126.1 L321.2,124.3 L323.2,123.0 L325.2,121.4 L327.3,119.8 L329.6,118.8 L331.5,117.4 L333.4,116.1 L335.4,114.9 L337.5,113.1 L339.6,111.1 L341.8,109.2 L343.9,107.6 L346.1,106.4 L348.2,105.0 L350.3,103.8 L352.4,102.5 L354.6,101.1 L356.5,99.9 L358.8,98.7 L360.8,97.3 L362.8,95.6 L365.2,93.6 L367.2,91.8 L369.3,90.6 L371.5,89.1 L373.4,87.5 L375.5,86.1 L377.6,84.7 L379.7,83.3 L381.9,81.8 L384.1,80.2 L386.2,78.2 L388.3,76.4 L390.4,74.9 L392.6,73.5 L394.7,72.1 L396.8,70.7 L399.0,69.5 L401.1,68.2 L403.2,66.2 L405.3,64.8 L407.5,63.4 L409.9,61.9 L412.0,60.1 L414.1,58.7 L416.3,57.3 L418.1,55.5 L420.3,54.4 L422.4,52.8 L424.6,51.6 L426.7,50.2 L428.8,49.0 L431.0,47.7 L433.2,46.9 L435.2,46.1 L437.4,45.9 L439.5,45.7" fill="none" stroke="#2ee6a6" stroke-width="3.5"/><circle cx="64.6" cy="292.1" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="102.0" cy="265.5" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="139.6" cy="242.0" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="177.0" cy="215.4" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="214.1" cy="192.0" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="251.4" cy="167.7" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="288.6" cy="143.1" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="326.3" cy="116.9" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="363.3" cy="90.0" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="400.8" cy="62.0" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><circle cx="438.1" cy="34.8" r="6" fill="#22c7e8" stroke="#0b0f14" stroke-width="2"/><path d="M450.0,45.7 h5 V75.7 h-5" fill="none" stroke="#f5f5f7" stroke-width="1.6"/><text x="462.0" y="65.7" class="gp">15 cm</text></g>
+<circle cx="470.0" cy="23.7" r="11" fill="#2ee6a6"/><text x="470.0" y="28.7" class="bn">3</text><text x="488.0" y="28.7" class="lg">Fused</text>
+<circle cx="470.0" cy="101.7" r="11" fill="#ff5f57"/><text x="470.0" y="106.7" class="bn">1</text><text x="488.0" y="106.7" class="lr">Legs</text>
+<line x1="251.2" y1="175.7" x2="280.0" y2="228.9" stroke="#22c7e8" stroke-width="1.4"/><circle cx="280.0" cy="240.9" r="11" fill="#22c7e8"/><text x="280.0" y="245.9" class="bn">2</text><text x="298.0" y="245.9" class="lc">LIO updates</text></svg></div>
+  <div class="lgd">
+    <div><span class="b" style="background:#ff5f57">1</span><b>Legs</b> are fast, but 15 cm short after 6 s</div>
+    <div><span class="b" style="background:#22c7e8">2</span><b>LIO</b> is accurate, but only 1.7 positions a second</div>
+    <div><span class="b" style="background:#2ee6a6">3</span><b>Fused</b> uses the legs in between, corrected by each LIO update</div>
+  </div>
+  <div class="res">Result: fast and accurate</div>
+</div>
+<div class="card" id="c-err">
+  <div class="et">LiDAR failure modes</div>
+  <div class="modes">
+    <div class="mode">
+      <svg class="fm fm1" viewBox="0 0 220 90" aria-hidden="true">
+        <rect class="nd" x="2" y="28" width="50" height="34" rx="8"/><text x="27" y="49">Go2</text>
+        <rect class="nd" x="146" y="22" width="72" height="46" rx="8"/><text x="182" y="42">Onboard</text><text x="182" y="57">computer</text>
+        <line class="cutL" x1="54" y1="45" x2="99" y2="45" stroke="rgba(245,245,247,.5)" stroke-width="3" stroke-linecap="round"/>
+        <line class="cutR" x1="99" y1="45" x2="144" y2="45" stroke="rgba(245,245,247,.5)" stroke-width="3" stroke-linecap="round"/>
+        <g class="pkg"><circle class="pk" cx="60" cy="45" r="4.5" fill="#f5f5f7"/><circle class="pk pk2" cx="60" cy="45" r="4.5" fill="#f5f5f7"/><circle class="pk pk3" cx="60" cy="45" r="4.5" fill="#f5f5f7"/></g>
+        <text class="lab" x="99" y="24">cable</text>
+        <g class="x"><path d="M93 39 L105 51 M105 39 L93 51" stroke="#ff5f57" stroke-width="3" stroke-linecap="round"/><text class="bad" x="99" y="78">no data 0.2 s</text></g>
+      </svg>
+      <div><b><i>1</i>Link drops</b><small>No data on the cable for&nbsp;0.2&nbsp;s.</small></div>
+    </div>
+    <div class="mode">
+      <svg class="fm fm2" viewBox="0 0 220 90" aria-hidden="true">
+        <defs><clipPath id="fm2c"><rect x="0" y="0" width="220" height="90"/></clipPath></defs>
+        <line x1="0" y1="62" x2="220" y2="62" stroke="rgba(245,245,247,.25)" stroke-width="1.5"/>
+        <g clip-path="url(#fm2c)"><g class="tape"><rect x="4" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="22" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="40" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="58" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="76" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="184" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="202" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="220" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="238" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="256" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="274" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="292" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="400" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="418" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="436" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="454" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="472" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="490" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="508" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="616" y="38" width="7" height="24" rx="2" fill="#22c7e8"/><rect x="634" y="38" width="7" height="24" rx="2" fill="#22c7e8"/>
+          <g><path d="M92 34 V28 H176 V34" fill="none" stroke="#ff5f57" stroke-width="2"/></g><g><path d="M308 34 V28 H392 V34" fill="none" stroke="#ff5f57" stroke-width="2"/></g><g><path d="M524 34 V28 H608 V34" fill="none" stroke="#ff5f57" stroke-width="2"/></g></g></g>
+        <text class="lab" x="110" y="84">LiDAR positions over time</text><text class="bad" x="110" y="16">gap: 1 s with no LiDAR</text>
+      </svg>
+      <div><b><i>2</i>LiDAR quiet</b><small>No LiDAR position for 1 s.</small></div>
+    </div>
+    <div class="mode">
+      <svg class="fm fm3" viewBox="0 0 220 90" aria-hidden="true">
+        <defs><filter id="fmcy" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".12 .12 .12 0 0  .45 .45 .45 0 .12  .52 .52 .52 0 .16  0 0 0 .92 0"/></filter></defs>
+        <image href="fm/top.png" x="50" y="52" width="60" height="27.8"/>
+        <g class="gap"><line x1="80" y1="66" x2="98" y2="36" stroke="#ff5f57" stroke-width="1.6" stroke-dasharray="3 3"/>
+          <text class="lab" x="98" y="14">LiDAR</text><text class="bad st" x="136" y="46">&gt; 30 cm</text></g>
+        <g class="ld"><image href="fm/top.png" x="50" y="52" width="60" height="27.8" filter="url(#fmcy)"/></g>
+        <text class="lab" x="80" y="89">ours</text>
+      </svg>
+      <div><b><i>3</i>LiDAR jumps</b><small>Over 30 cm or 5° off our position, 4× in a row.</small></div>
+    </div>
+    <div class="mode">
+      <svg class="fm fm4" viewBox="0 0 300 90" aria-hidden="true">
+        <image id="fm4img" href="fm/stand_00.png" x="0" y="20" width="96" height="54.3"/>
+        <line x1="4" y1="80" x2="96" y2="80" stroke="rgba(245,245,247,.2)" stroke-width="1"/>
+        <defs><clipPath id="fm4c"><rect id="fm4r" x="101.0" y="0" width="0" height="90"/></clipPath></defs>
+        <line x1="104.0" y1="66" x2="296" y2="66" stroke="rgba(245,245,247,.14)" stroke-width="1"/><line x1="104.0" y1="26" x2="296" y2="26" stroke="rgba(245,245,247,.14)" stroke-width="1"/>
+        <text class="lab st" x="104.0" y="12">body height</text>
+        <text class="lab st" x="105.9" y="80">sitting</text><text class="lab en" x="296" y="40">standing</text>
+        <g id="fm4m" opacity="0"><line x1="192.4" y1="6" x2="192.4" y2="72" stroke="#ff5f57" stroke-width="1.5" stroke-dasharray="3 3"/><text class="bad st" x="198.9" y="80">jolt</text></g>
+        <path clip-path="url(#fm4c)" d="M104.0 66 H178.4 C184.0 66 186.8 12 192.4 10 C197.9 8 199.8 32 205.4 30 C210.9 28 212.8 22 218.4 23 C224.0 24 227.7 26 297.4 26" fill="none" stroke="#f5f5f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><b><i>4</i>Stand-up jolt</b><small>Standing up after a report can throw the LiDAR off.</small></div>
+    </div>
+  </div>
+  <div class="flow3"><span>Stop</span><i>›</i><span>Re-check</span><i>›</i><span>Restart</span></div>
+  <div class="ok">✓ back on track</div>
+  <div class="big2"><div><b class="w0">5 of 21</b><small>cable drops broke it, before</small></div><div><b class="w1">0 of 21</b><small>with stop, re-check, restart</small></div></div>
+</div>
+</div>
+<svg id="wires"></svg>
+<div id="topview">
+  <svg viewBox="-90 -345 470 445" aria-label="Top view: the robot walks from 0, 0; its odometry counts how far it walked and how much it turned">
+    <g id="tv-grid"></g>
+    <polyline id="tv-trail" fill="none" stroke="#ff6a13" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 9"/>
+    <g id="tv-start"><circle r="7" fill="#f5f5f7"/><text x="12" y="26" fill="#f5f5f7" style="font:700 17px Inter, sans-serif">0, 0 · start</text></g>
+    <g id="tv-bot"><rect x="-32" y="-16" width="64" height="32" rx="10" fill="#e4e9ef"/><rect x="26" y="-11" width="14" height="22" rx="4" fill="#cfd6de"/><circle cx="37" cy="0" r="4" fill="#2ee6a6"/></g>
+  </svg>
+  <div class="mcap">Top view. Every step and every turn is counted from where it started.</div>
+</div>
+<div id="odo">
+  <div class="bx"><div class="k">Walked</div><div class="v" id="r-walk">0.0 m</div></div>
+  <div class="bx"><div class="k">Turned</div><div class="v" id="r-turn">0°</div></div>
+  <div class="bx"><div class="k">Now at</div><div class="v" id="r-pos">x 0.0 · y 0.0</div></div>
+</div>
+<div id="walkmap"><div class="wc">
+  <svg viewBox="30 120 760 450" preserveAspectRatio="xMidYMid meet" aria-label="One 8.5-minute walk from above: the legs' path wanders off, ours stays on the real path">
+    <image id="walls" href="lab_walls.png" x="-25.7" y="-27.8" width="885.2" height="680.4" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+    <polyline id="pl-legs" pathLength="1" fill="none" stroke="#ff5f57" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="664.8,265.6 665.1,266.9 667.1,266.5 669.5,265.4 672.0,263.9 674.8,262.5 677.3,261.2 680.2,259.9 682.7,258.4 685.5,257.0 688.1,255.5 690.8,254.3 693.4,252.6 696.2,251.2 698.9,249.9 701.6,248.7 704.3,247.2 707.1,245.9 709.7,244.5 712.5,243.1 715.0,241.6 717.8,240.2 720.3,238.8 722.4,237.8 722.1,239.0 722.8,241.1 723.5,243.5 724.6,246.0 725.4,248.7 726.5,251.6 727.3,254.2 727.6,255.4 729.1,257.8 730.4,260.0 732.2,262.6 734.1,265.0 735.0,266.7 735.7,268.1 736.3,271.2 737.3,274.0 737.8,277.3 739.0,280.5 739.7,283.3 741.2,283.5 740.2,282.6 740.4,281.4 739.0,281.4 738.6,279.9 737.8,276.9 736.5,274.0 735.6,270.6 734.1,267.4 733.0,264.0 731.6,260.7 730.5,257.6 729.0,254.5 727.9,251.2 726.4,248.2 725.4,244.7 723.8,241.6 722.5,238.1 720.9,234.9 719.7,231.5 718.2,228.6 717.2,225.1 715.8,221.8 714.8,218.3 713.5,215.9 713.6,213.7 714.3,210.7 715.4,207.6 715.9,204.5 716.9,201.5 717.3,198.4 718.2,195.3 718.6,191.9 719.5,188.9 719.9,185.7 720.8,182.7 721.2,179.7 721.5,178.5 723.1,180.6 724.2,181.3 724.6,183.0 725.0,185.8 725.1,188.1 726.1,191.4 726.7,194.1 727.5,196.9 728.3,199.7 728.8,202.4 729.7,203.6 730.4,205.8 730.9,207.9 731.3,210.2 731.9,212.8 732.8,215.4 733.0,216.7 730.9,217.8 728.6,219.6 726.5,221.8 724.1,223.7 722.1,225.8 719.7,227.8 717.6,230.1 715.1,231.9 713.4,234.2 711.1,236.1 709.1,238.4 706.7,240.3 704.5,242.8 702.2,245.0 700.5,246.6 699.1,246.8 696.7,246.9 694.3,247.1 691.8,247.6 689.3,248.0 686.7,248.6 683.7,249.2 680.9,249.7 678.0,250.2 675.3,251.0 672.3,251.5 669.7,252.5 666.7,253.2 663.9,253.8 660.9,254.4 658.1,255.3 655.1,256.0 652.4,256.9 649.5,257.5 646.8,258.5 643.8,259.1 640.8,259.8 637.8,260.7 635.0,261.4 632.1,262.4 629.2,263.4 626.2,264.4 623.4,265.3 620.4,266.2 617.2,266.7 614.5,267.7 611.5,268.6 608.4,269.7 605.2,270.4 602.2,271.7 599.2,272.4 596.0,273.6 592.8,274.4 589.6,275.8 586.5,276.8 582.9,278.2 579.5,279.0 576.4,280.4 573.1,281.1 569.9,282.6 566.4,283.5 563.2,284.7 559.5,285.6 556.3,287.0 553.0,287.9 550.5,288.9 551.6,289.6 552.9,289.1 551.7,288.9 550.4,288.1 551.0,289.7 552.3,292.1 553.5,295.3 555.0,298.4 556.3,301.6 557.8,304.6 558.6,306.7 559.8,309.0 560.5,312.0 561.2,314.9 561.8,316.0 563.0,319.3 564.1,322.3 564.8,324.2 566.2,326.5 567.4,329.6 568.7,332.9 570.0,336.5 571.4,339.6 572.5,343.1 574.0,346.7 574.9,350.4 575.5,353.9 575.9,357.6 577.0,360.9 578.3,364.4 579.8,367.6 581.2,370.8 582.3,372.8 583.9,375.7 585.0,378.1 586.5,380.8 587.9,383.6 589.2,386.5 590.8,389.3 592.2,392.0 593.8,394.9 595.1,397.6 596.8,400.3 597.8,402.1 595.3,402.7 592.6,404.3 591.0,405.3 591.8,404.1 591.6,402.7 590.3,402.4 591.5,401.9 589.7,400.6 587.7,399.2 586.3,397.9 585.0,395.2 584.6,393.5 583.5,390.0 582.5,387.2 581.8,386.0 581.3,383.9 580.2,381.6 579.0,378.9 577.9,375.9 576.4,373.0 575.3,369.8 574.5,368.1 574.1,366.9 574.1,365.1 574.0,363.6 573.3,361.2 572.5,358.3 571.5,355.1 570.7,352.1 569.6,348.9 568.8,345.6 567.6,342.5 566.6,339.4 565.6,336.2 564.7,333.0 563.6,329.8 562.6,326.7 561.3,323.5 560.4,320.4 559.1,317.0 558.2,313.5 556.7,310.4 556.0,307.0 554.5,304.1 553.5,300.8 552.1,297.6 551.1,293.9 549.5,291.2 548.7,287.8 547.6,285.1 547.5,281.9 547.0,278.8 546.6,275.7 545.8,272.8 545.3,269.7 544.3,266.9 544.2,264.2 545.2,263.5 542.2,264.6 539.6,265.5 537.0,266.8 533.9,267.9 531.0,269.1 527.7,270.2 524.5,271.4 521.4,272.6 518.4,273.9 515.3,275.1 512.5,276.5 509.3,277.7 506.2,279.0 503.1,280.2 500.3,281.5 497.2,282.7 494.5,284.0 492.2,285.0 491.1,285.6 488.7,286.2 486.5,286.6 487.0,285.5 487.0,284.1 486.9,285.4 486.1,286.3 483.4,286.7 480.0,287.2 476.8,287.9 473.4,288.3 470.3,289.2 467.1,289.5 464.0,290.5 460.9,290.8 459.4,291.3 456.0,292.3 454.8,292.2 452.1,291.9 449.1,293.1 446.6,294.9 445.4,296.7 445.3,298.4 444.1,300.8 442.7,303.6 441.2,306.6 439.9,309.6 438.4,312.6 437.2,315.2 436.9,316.4 433.5,315.3 430.7,314.2 428.8,313.1 427.2,312.2 426.0,311.5 423.3,309.5 421.1,307.6 418.7,305.7 416.3,303.5 414.0,301.8 411.5,299.7 408.8,298.0 406.6,295.9 403.9,294.1 401.5,291.9 399.5,290.5 400.5,291.6 401.3,293.0 401.5,296.1 401.7,299.7 402.1,303.0 401.9,305.4 401.7,308.3 401.3,312.0 401.2,313.9 402.6,314.4 404.6,316.0 407.1,317.7 409.6,319.7 412.3,321.0 414.7,322.9 417.4,324.2 419.8,325.6 419.8,324.3 416.3,322.9 413.3,321.8 410.1,320.5 406.9,319.6 403.9,318.2 400.7,317.5 397.8,316.1 394.5,315.4 392.0,314.6 392.3,315.8 391.3,316.9 392.4,316.4 394.7,316.2 394.8,317.5 391.1,318.0 388.5,318.9 385.9,319.7 384.4,320.2 382.2,320.1 379.7,319.8 377.0,319.4 374.2,319.2 371.1,318.7 368.2,318.6 365.6,318.8 362.9,319.8 359.8,320.5 356.9,321.1 353.4,321.4 350.2,321.8 347.1,322.2 344.0,322.9 340.8,323.6 337.9,324.6 334.8,325.7 332.2,326.6 329.2,327.3 326.3,328.3 323.3,329.1 320.1,330.0 317.1,330.9 314.0,331.7 310.9,332.7 308.0,333.7 304.7,334.6 301.7,335.5 301.9,336.7 303.1,337.3 304.2,336.8 304.8,338.0 305.8,340.4 307.0,342.9 308.0,345.8 309.3,348.5 310.5,351.3 311.7,353.8 312.6,356.4 314.0,359.1 315.1,361.8 316.4,364.5 317.5,367.3 318.3,368.9 317.1,368.2 317.2,367.0 315.5,367.0 314.1,366.7 312.7,366.0 311.9,363.6 311.1,360.5 310.0,357.3 309.1,354.1 308.0,350.8 307.1,347.6 306.1,344.5 305.1,341.0 303.8,337.9 302.9,334.7 302.1,332.7 301.1,333.7 297.8,334.7 295.1,335.6 292.0,336.3 288.9,337.3 285.7,338.1 282.5,339.2 279.3,339.7 276.2,340.9 272.8,341.6 269.7,342.8 266.3,343.8 263.0,344.7 259.5,345.4 256.5,346.7 253.1,347.5 250.1,348.7 248.5,349.1 244.7,349.9 241.7,350.3 238.2,350.2 235.7,350.4 234.5,350.9 231.9,351.5 229.1,352.4 225.9,352.8 222.9,353.6 219.5,354.1 216.4,355.0 213.2,355.2 210.0,356.1 206.8,356.6 203.7,357.4 200.2,357.9 197.0,358.7 193.5,359.2 190.4,360.2 186.9,360.8 184.0,361.6 180.6,361.9 177.4,362.9 173.5,363.4 170.2,364.2 166.5,364.7 163.2,365.7 159.8,365.8 156.3,367.0 152.7,367.5 150.1,368.2 151.1,367.4 152.0,368.2 154.2,369.8 156.6,371.5 159.3,373.2 162.1,374.9 164.6,376.7 166.6,378.0 170.0,378.5 173.2,378.9 176.4,379.3 179.8,379.6 183.3,380.0 186.7,380.2 190.0,380.5 193.3,380.7 195.1,381.1 197.1,384.0 198.3,386.9 199.9,389.8 201.4,392.7 203.3,395.7 204.8,398.7 206.6,401.6 208.1,404.8 210.0,407.7 211.5,411.0 213.4,413.7 215.1,416.7 217.2,420.0 218.7,423.3 220.8,426.3 222.1,428.4 221.9,427.2 221.1,424.2 219.4,420.9 217.5,417.5 215.4,414.3 213.3,411.3 211.1,408.0 208.9,404.8 206.5,401.5 204.5,398.4 202.4,395.1 200.9,392.5 199.9,390.6 200.0,387.8 200.4,384.6 200.4,381.1 200.8,377.6 200.9,374.0 201.3,370.5 201.4,367.0 201.5,364.1 198.9,364.1 195.4,364.7 192.1,365.6 188.4,366.1 184.9,367.3 181.7,367.9 178.2,369.0 174.7,369.7 170.9,370.8 167.1,371.7 163.5,372.6 160.2,372.5 156.9,372.1 154.0,371.1 151.0,369.9 147.9,369.0 144.7,367.7 141.6,367.0 138.4,365.8 135.4,365.3 134.1,364.9 131.2,365.7 128.3,366.8 125.1,367.7 121.7,368.8 118.4,369.7 114.8,371.0 111.3,371.6 107.9,372.8 104.5,373.6 101.4,374.9 99.3,375.8 100.7,376.1 101.5,375.0 102.8,374.5 104.7,373.0 106.8,371.1 108.9,369.1 111.3,366.9 113.6,364.8 115.9,362.7 118.5,360.3 120.9,358.0 123.4,355.9 125.7,353.6 128.0,351.3 128.5,350.1 131.6,349.2 133.6,348.7 136.2,349.2 139.6,349.5 143.2,349.5 147.2,349.6 150.9,348.9 154.8,348.5 158.4,347.5 162.0,346.8 165.6,345.7 169.3,344.7 172.1,344.1 173.4,344.0 175.8,344.6 179.1,345.8 182.7,346.3 185.7,347.4 189.2,348.1 192.6,349.3 196.1,349.8 197.7,350.4 199.3,349.6 202.1,348.5 205.6,347.4 207.1,346.9 210.8,347.2 213.9,346.8 216.6,346.2 219.4,345.4 222.5,345.0 225.7,344.0 229.4,343.6 232.8,342.4 236.4,341.8 239.6,340.8 243.0,340.2 246.0,339.0 249.7,338.4 253.0,337.4 256.6,336.7 259.8,335.6 263.0,335.2 264.2,334.9 265.9,335.2 268.2,335.0 269.6,334.6 271.6,333.9 274.4,333.3 277.0,332.5 279.9,332.1 282.4,331.0 285.6,330.4 288.5,329.6 290.1,328.9 293.2,328.4 295.4,328.0 296.9,327.8 299.0,327.3 301.7,326.9 304.4,326.3 307.3,325.9 309.9,325.3 312.9,324.9 315.6,324.2 318.7,323.8 321.5,323.1 324.5,322.7 327.5,322.0 330.4,321.6 333.4,320.9 336.3,320.4 339.2,319.6 342.1,319.1 344.8,318.3 347.8,317.9 350.7,317.1 353.6,316.4 356.4,315.6 359.5,314.9 362.3,314.0 365.2,313.5 366.5,313.2 365.1,313.3 364.6,314.5 366.6,314.2 369.4,313.4 372.5,312.3 375.9,311.4 379.4,310.2 383.2,309.2 386.7,307.8 390.3,306.8 393.8,305.3 397.6,304.4 400.6,302.8 403.0,302.0 404.5,301.5 407.0,301.0 409.8,300.6 412.0,300.8 415.0,300.9 418.5,301.2 422.1,301.0 425.8,301.5 429.8,301.4 433.5,301.8 437.0,301.5 440.4,301.8 443.9,301.6 447.5,302.2 450.9,301.7 454.6,302.1 458.5,302.1 461.1,302.2 464.1,301.5 467.2,301.1 470.8,300.9 474.3,300.3 478.2,300.1 481.7,299.4 485.3,299.3 488.6,298.4 492.2,298.4 495.7,297.4 499.4,297.2 503.0,296.5 506.6,296.4 510.3,295.5 513.8,295.3 517.3,294.6 521.0,294.4 524.4,293.7 527.9,293.4 529.6,293.1 528.4,293.1 528.4,290.0 528.6,286.8 528.7,283.6 528.9,280.2 528.8,277.4 527.6,277.7 529.1,277.7 532.4,278.2 536.0,278.7 539.7,279.5 543.4,279.8 547.2,280.8 551.0,281.2 554.5,282.1 558.3,282.3 562.0,283.2 565.6,283.4 569.2,284.4 573.0,284.7 577.0,285.1 580.6,285.1 584.4,285.5 586.1,285.5 589.4,284.9 592.6,284.3 596.1,284.2 599.7,283.8 603.3,283.8 606.9,283.4 610.4,283.6 614.0,283.2 617.5,283.2 621.4,282.8 624.9,282.8 628.7,282.3 632.0,282.4 634.8,282.1 637.8,281.9 640.9,281.7 644.3,281.3 648.1,281.1 651.7,280.9 655.3,280.6 658.7,280.7 662.3,281.1 665.9,281.3 669.5,281.2 673.0,281.0 676.6,280.7 680.1,280.6 683.5,280.4 687.1,280.0 690.4,279.9 690.4,282.2 690.4,283.7"/>
+    <polyline id="pl-ours" pathLength="1" fill="none" stroke="#2ee6a6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="664.8,265.6 663.6,265.7 665.0,266.1 665.5,267.3 667.1,266.8 669.9,265.7 672.8,264.2 676.2,262.1 679.2,260.6 682.3,259.4 685.4,257.7 688.6,256.1 692.2,254.0 694.6,252.3 697.7,250.5 700.3,248.5 703.5,247.0 706.1,245.3 709.0,243.6 712.2,242.2 715.4,240.3 718.6,238.9 720.7,236.9 723.7,234.9 726.6,233.4 728.6,232.0 727.5,231.5 728.7,232.3 729.5,234.4 730.2,237.2 731.4,239.9 732.9,242.6 734.2,245.8 735.8,249.2 735.9,250.9 737.5,253.0 738.7,255.4 740.7,258.2 743.4,260.9 745.1,262.7 746.3,263.6 747.1,267.0 748.6,270.5 749.6,273.7 750.9,277.3 752.0,280.8 754.0,281.5 753.8,280.3 753.0,279.0 753.1,277.7 751.4,277.2 750.5,278.1 749.7,279.0 749.8,280.4 749.7,278.4 749.0,274.9 747.5,271.8 746.6,267.8 745.2,263.9 743.8,260.4 742.5,256.6 741.0,252.9 739.6,249.6 738.6,245.7 736.4,242.1 734.7,238.2 733.2,234.5 731.5,230.6 729.9,226.9 728.8,223.1 727.0,219.5 726.1,215.5 724.5,212.1 723.1,208.1 721.9,205.2 721.7,203.9 721.1,205.2 721.5,202.8 722.2,200.4 722.9,196.3 723.7,192.8 725.1,188.9 725.8,185.5 727.0,181.8 727.6,178.1 728.8,174.7 728.8,171.3 729.4,167.9 730.1,164.6 730.6,163.5 728.8,163.2 728.1,161.4 728.7,162.5 730.3,164.0 731.2,164.8 732.2,167.0 732.6,169.5 733.0,172.2 734.3,173.5 735.0,175.2 735.8,178.6 736.7,181.9 737.7,184.8 738.3,187.8 739.1,189.2 741.0,191.6 741.7,193.8 742.0,196.8 742.7,199.7 743.6,202.3 744.5,203.8 743.1,205.3 740.7,207.5 738.5,210.2 735.6,212.1 733.3,214.6 730.9,216.6 729.0,219.8 726.4,222.0 725.0,224.5 722.6,226.8 720.6,230.0 718.2,232.7 715.8,235.7 713.2,238.2 711.1,239.5 710.7,240.8 708.6,241.0 705.9,241.3 704.6,241.7 702.7,242.3 699.7,242.7 696.7,243.6 694.2,244.6 690.9,245.9 687.7,246.7 684.5,247.7 681.7,249.1 678.8,250.3 675.7,251.7 672.5,252.6 669.8,254.1 666.6,255.8 663.3,256.8 660.6,258.5 657.8,259.8 654.9,261.0 651.2,261.9 647.9,262.8 645.1,264.4 641.5,265.6 638.3,266.7 635.5,268.4 632.0,270.2 628.8,271.3 626.1,272.2 622.6,272.9 619.4,274.3 616.3,276.1 612.9,277.3 609.4,278.8 606.2,280.9 602.8,281.8 599.6,283.5 596.0,284.5 592.4,286.2 588.8,287.3 584.8,288.9 581.2,290.5 578.1,292.8 574.4,293.8 571.3,295.9 567.3,297.0 564.1,299.1 560.4,300.2 556.8,301.9 552.9,303.5 550.5,305.2 551.0,306.3 549.7,307.1 551.1,307.1 552.3,306.7 553.3,305.3 552.3,304.4 550.4,305.0 549.4,305.9 548.2,306.3 547.2,305.0 547.6,303.8 548.7,305.6 550.1,308.1 551.6,311.8 553.2,315.4 555.1,318.9 557.5,322.2 558.4,324.6 560.1,326.7 561.4,329.8 562.2,333.1 562.9,334.8 563.0,336.3 563.8,338.4 565.0,341.7 566.4,343.8 568.3,346.1 569.5,349.7 571.5,353.0 573.5,357.6 575.0,361.2 576.4,364.6 578.3,368.3 579.3,372.6 580.5,376.7 580.9,380.8 582.6,384.1 584.4,388.0 585.9,391.6 588.2,395.2 589.8,397.6 591.7,400.6 593.0,403.4 594.6,405.8 596.8,408.9 598.1,412.2 599.9,415.4 601.5,418.9 603.2,422.1 605.1,425.3 606.9,428.4 608.6,430.1 609.9,430.1 609.8,428.7 606.6,430.3 603.8,431.9 602.0,433.1 600.9,433.6 602.4,432.4 602.5,430.9 601.5,430.1 600.3,429.5 598.9,428.4 596.6,427.0 594.6,426.1 593.2,423.7 592.6,421.7 591.8,420.1 590.6,417.5 589.4,415.0 588.0,414.1 586.6,411.4 585.3,408.9 583.9,406.6 582.1,403.8 580.3,400.6 578.3,397.0 576.9,394.6 576.2,393.3 576.0,391.7 575.4,390.5 574.5,387.9 573.9,384.6 572.6,381.1 571.5,377.7 570.1,374.0 569.0,370.4 567.2,367.0 566.1,363.8 564.7,360.2 563.1,356.0 561.3,352.9 560.0,349.4 558.2,346.0 557.0,342.5 554.9,338.8 553.5,335.1 551.7,331.6 551.0,327.4 548.7,324.6 547.5,320.9 545.0,317.9 542.9,314.3 541.0,311.3 539.9,307.6 538.5,304.5 537.7,300.8 536.4,297.8 535.7,294.4 534.4,291.3 533.6,287.6 532.4,284.5 531.8,281.5 531.4,279.8 531.8,281.3 529.7,281.0 529.5,279.7 529.1,278.5 530.6,278.2 531.9,278.4 530.5,280.3 527.7,281.6 525.9,283.6 522.6,285.2 519.3,287.8 516.3,289.7 512.9,291.5 509.8,293.9 506.7,295.7 503.5,297.4 500.5,299.6 497.0,302.0 493.7,303.8 491.2,305.7 488.3,307.5 484.9,310.0 482.5,311.6 480.0,313.1 480.0,314.7 477.1,316.1 474.7,316.8 473.5,317.9 474.7,317.3 474.4,316.1 473.5,315.2 471.7,315.8 472.1,313.5 473.4,313.7 474.7,314.5 473.7,315.5 472.3,316.0 470.6,316.1 471.7,316.8 473.1,316.6 474.8,316.7 473.5,317.2 470.6,318.0 467.1,319.2 463.2,320.6 459.5,321.5 456.5,323.3 453.0,324.1 449.8,326.3 446.5,327.8 444.9,328.6 443.7,328.8 441.6,329.9 440.5,330.5 441.8,330.6 443.1,330.6 441.2,330.2 438.1,330.2 434.8,332.1 432.3,334.1 430.7,336.3 430.5,337.5 431.7,338.9 430.6,341.7 429.4,344.9 428.0,348.7 426.8,352.2 425.9,356.2 425.1,359.0 424.9,360.4 426.2,360.2 424.9,360.1 422.5,360.1 418.7,359.5 416.4,358.6 414.0,358.1 411.8,357.3 409.6,356.3 406.8,354.5 403.9,353.0 400.6,351.2 397.7,349.6 394.6,348.1 391.3,346.8 388.4,344.9 384.9,343.9 381.8,341.9 379.1,340.9 378.1,340.0 377.5,341.1 376.7,342.4 378.0,342.4 379.8,342.3 380.7,341.2 381.4,342.3 381.9,345.8 382.2,349.0 383.3,353.1 383.9,356.4 384.0,359.7 383.8,362.9 383.1,365.4 383.9,366.5 385.9,366.5 387.4,367.6 390.4,369.3 392.4,371.7 396.5,372.7 399.4,374.8 403.0,375.7 405.9,377.1 406.1,375.9 404.7,375.6 405.1,374.2 407.1,375.2 405.9,375.8 403.0,374.8 400.1,374.1 395.8,373.5 392.1,373.0 388.5,371.9 384.8,371.6 381.3,370.5 377.6,370.8 374.6,370.3 373.4,371.0 374.9,371.5 374.4,373.0 373.3,373.6 372.1,374.1 374.7,372.8 373.6,373.5 374.2,374.8 375.7,375.2 377.1,374.7 373.9,375.4 371.4,377.2 368.5,378.5 366.8,379.3 364.8,379.9 362.0,379.9 358.9,379.9 355.5,380.5 352.0,380.3 349.3,380.8 346.4,381.3 343.2,382.7 340.5,383.8 337.2,384.8 333.1,386.1 330.0,387.6 326.5,388.4 324.0,389.6 320.5,390.8 317.4,392.9 314.7,394.7 311.9,396.0 309.3,397.5 305.3,399.0 302.0,400.2 298.9,402.4 295.6,403.7 292.8,405.7 289.8,407.6 286.6,409.0 282.5,410.2 279.2,411.9 278.1,412.8 279.5,413.0 281.2,413.2 282.4,414.0 282.8,412.7 283.4,415.2 284.9,417.9 286.3,421.5 288.5,424.4 290.0,427.5 291.5,429.7 292.7,432.6 294.6,435.8 296.5,438.3 298.1,441.3 299.5,444.1 300.4,445.8 301.6,445.6 300.3,444.9 299.2,445.5 298.2,446.7 297.2,446.0 298.0,444.8 299.0,444.1 300.0,444.8 300.7,445.9 298.8,445.7 299.3,447.2 299.5,448.6 298.3,449.1 297.6,447.0 296.4,444.4 294.5,440.4 291.9,437.1 290.4,433.5 287.3,430.2 284.7,426.6 283.1,423.2 281.0,419.2 279.1,415.8 278.3,412.0 277.8,409.2 279.1,409.3 277.8,410.0 277.0,411.3 274.2,412.3 271.8,413.9 268.7,415.1 265.3,416.6 261.6,418.1 258.4,419.8 254.9,420.8 251.3,422.1 247.5,423.3 244.1,425.6 240.5,427.5 236.7,428.9 232.9,430.5 230.4,432.6 226.6,433.8 224.0,436.2 222.2,436.8 220.7,437.9 218.4,438.6 215.0,439.3 211.8,440.3 208.9,440.8 206.4,441.6 203.5,442.5 201.4,443.6 198.3,445.2 195.0,446.3 191.0,447.2 188.2,448.8 184.5,449.4 180.9,451.0 177.3,451.8 174.2,453.4 170.5,454.9 167.0,456.2 162.8,457.1 159.3,458.9 155.5,459.8 152.6,461.4 148.8,462.0 145.4,464.0 141.6,465.4 137.9,466.7 134.3,468.0 130.9,469.9 127.0,470.4 123.2,471.9 119.1,472.8 116.8,474.4 115.5,474.9 116.2,473.8 117.9,475.7 120.1,478.2 123.1,479.6 126.2,481.5 129.8,482.9 132.0,484.3 134.1,483.9 136.6,484.1 139.3,484.6 142.9,484.9 146.7,485.9 150.8,485.3 154.6,485.5 158.6,485.0 162.0,485.6 164.1,485.9 165.1,484.5 167.4,486.9 168.7,489.3 171.1,492.6 172.9,495.8 175.7,498.7 178.0,501.9 180.1,505.1 181.6,508.9 183.9,512.1 185.7,515.9 188.4,518.2 190.4,521.5 193.7,524.8 195.6,528.8 198.1,532.1 199.9,534.3 201.3,534.5 200.1,533.7 199.8,532.5 202.0,532.4 203.0,533.3 203.7,535.0 202.3,531.0 199.8,528.2 197.3,524.6 193.6,521.2 190.2,517.9 187.3,514.4 184.3,510.8 181.4,507.4 179.1,504.6 175.4,501.6 173.4,498.8 171.6,498.6 170.3,498.8 169.9,494.8 170.2,491.6 169.8,487.6 169.7,483.6 169.3,478.8 168.6,474.7 168.3,470.6 167.5,467.6 166.7,465.9 167.9,466.1 165.4,466.8 162.2,467.8 158.5,469.0 154.8,470.6 150.8,473.2 147.2,474.1 143.5,476.1 139.5,477.3 135.6,479.0 131.3,480.5 127.3,481.8 123.7,482.5 122.8,483.6 120.6,483.1 117.2,482.2 114.4,481.4 110.9,480.6 106.5,478.9 103.2,478.9 99.5,477.8 95.9,478.0 94.0,478.0 90.9,478.3 88.4,479.5 85.3,480.9 81.5,482.4 77.9,484.4 73.9,486.0 70.0,487.1 66.1,488.8 62.2,489.9 59.1,492.2 56.6,493.9 58.3,494.4 59.4,493.7 59.9,492.0 61.5,492.6 60.6,493.8 62.6,490.8 63.7,489.3 64.9,488.2 67.3,485.5 68.3,483.8 70.7,481.0 72.5,476.7 74.6,472.3 77.1,469.5 79.2,465.0 81.2,461.4 81.8,459.9 82.6,458.9 85.0,457.1 86.5,457.1 89.3,457.8 92.3,458.0 96.4,457.5 100.4,457.7 104.4,456.4 109.1,454.6 112.3,452.2 116.2,450.8 119.7,448.3 124.2,445.8 127.3,444.8 128.2,443.4 128.0,442.2 130.4,444.6 134.4,445.2 137.8,445.7 142.0,445.3 145.9,445.5 150.3,445.3 154.3,445.3 156.1,445.6 158.6,444.4 161.5,442.1 164.2,440.3 165.8,439.6 170.0,438.2 173.3,437.4 174.0,436.0 176.2,435.4 179.6,434.1 182.2,433.4 185.6,431.8 189.0,430.5 193.1,428.0 197.1,426.6 200.3,424.2 203.2,422.9 206.4,421.2 211.0,420.0 214.7,418.4 218.6,416.5 221.5,414.1 225.0,413.0 226.3,411.8 228.7,411.1 231.3,410.6 234.0,408.8 236.8,408.0 239.6,406.2 242.8,405.2 245.1,403.2 248.4,402.0 251.6,401.0 253.1,400.1 257.0,398.9 258.5,398.2 260.2,397.7 262.6,396.8 265.6,395.9 268.3,394.9 271.0,393.3 273.8,392.2 276.8,390.5 279.9,389.6 283.2,388.6 286.0,387.7 289.2,386.8 292.1,385.8 294.8,384.1 297.9,382.9 301.0,380.8 304.0,378.6 307.2,377.6 310.2,375.9 313.5,374.9 316.5,373.7 319.3,372.1 322.3,370.7 325.6,369.2 328.9,367.9 332.0,366.8 333.2,366.1 332.7,367.7 332.5,368.9 333.4,367.2 336.6,366.1 339.3,364.8 342.9,363.3 346.7,360.8 350.8,359.0 354.7,356.2 358.4,354.4 362.0,352.2 365.5,350.3 368.9,347.9 371.4,346.5 371.4,345.2 373.0,344.9 375.8,343.2 377.7,342.6 381.1,342.3 383.6,341.5 387.5,341.1 390.5,340.4 394.7,340.2 399.4,338.7 403.7,338.3 407.5,337.4 410.9,337.5 415.0,336.1 419.0,336.0 422.7,334.2 426.8,334.0 430.8,332.7 434.0,332.1 438.0,330.9 441.4,329.9 444.3,329.1 447.5,327.5 451.8,326.6 456.1,324.8 460.3,323.8 463.9,322.3 467.2,322.0 470.5,319.7 474.5,318.7 478.6,316.2 482.5,315.5 486.3,313.3 490.2,312.6 493.9,311.3 498.0,310.9 501.4,309.3 505.2,308.4 507.1,307.1 505.8,307.7 505.8,305.0 505.6,301.4 505.0,298.2 504.4,293.6 503.9,290.5 504.0,288.7 503.3,289.7 502.1,290.6 503.2,290.0 506.3,289.9 510.3,289.8 514.9,290.1 519.8,289.5 524.2,289.9 528.3,289.2 532.4,289.6 536.4,288.7 540.8,288.8 544.8,288.4 548.9,288.6 553.3,287.9 557.8,287.6 562.2,286.4 566.1,285.5 568.0,285.2 569.3,284.2 571.9,283.9 575.5,282.7 578.3,282.0 582.2,280.9 586.1,279.5 590.4,277.5 594.4,277.0 598.1,275.0 602.0,274.4 606.4,273.3 610.6,272.7 614.4,271.3 618.2,270.8 621.1,269.3 623.9,268.0 627.4,267.3 630.8,266.2 635.0,265.1 639.0,264.2 643.3,262.7 647.1,262.3 651.2,262.1 655.2,261.3 659.2,260.6 662.9,259.4 666.8,257.9 670.6,257.2 674.1,256.0 678.2,255.3 682.0,254.6 683.2,253.9 681.9,255.7 682.2,257.3 681.8,258.7 680.6,258.8"/>
+    <polygon points="664.8,256 657,270 672.6,270" fill="#f5f5f7"/>
+  </svg>
+  <div class="legend"><span><i style="background:#ff5f57"></i>Legs alone</span><span><i style="background:#2ee6a6"></i>Ours</span><span><i style="background:#8cbee6"></i>Static map of the lab</span></div>
+  <div class="mcap">Seen from above, on the lab's map. Red drifts through walls; green stays on the real path.</div>
+</div></div>
+<div id="boxes">
+  <div class="bx chart"><div class="ct">Position error during the walk</div>
+    <svg id="driftsvg" viewBox="0 0 640 300" preserveAspectRatio="xMidYMid meet" aria-label="Position error over the 8.5-minute walk: legs alone grows to 4 m, ours stays about 4 cm">
+      <g class="ax"><line x1="70" y1="250.0" x2="615" y2="250.0"/><text x="58" y="257.0" text-anchor="end">0 m</text><line x1="70" y1="202.2" x2="615" y2="202.2"/><text x="58" y="209.2" text-anchor="end">1 m</text><line x1="70" y1="154.4" x2="615" y2="154.4"/><text x="58" y="161.4" text-anchor="end">2 m</text><line x1="70" y1="106.7" x2="615" y2="106.7"/><text x="58" y="113.7" text-anchor="end">3 m</text><line x1="70" y1="58.9" x2="615" y2="58.9"/><text x="58" y="65.9" text-anchor="end">4 m</text><text x="70.0" y="282" text-anchor="middle">0 min</text><text x="191.1" y="282" text-anchor="middle">2 min</text><text x="312.2" y="282" text-anchor="middle">4 min</text><text x="433.3" y="282" text-anchor="middle">6 min</text><text x="554.4" y="282" text-anchor="middle">8 min</text></g>
+      <polyline id="dr-legs" pathLength="1" points="70.0,250.0 74.0,248.7 78.1,249.2 82.1,249.3 86.1,248.9 90.2,249.5 94.2,249.6 98.3,249.2 102.3,248.4 106.3,239.7 110.4,234.2 114.4,231.4 118.4,229.9 122.5,225.9 126.5,225.6 130.6,230.2 134.6,228.2 138.6,224.9 142.7,221.0 146.7,218.4 150.7,216.0 154.8,217.8 158.8,217.9 162.9,220.5 166.9,226.3 170.9,230.1 175.0,233.9 179.0,235.1 183.0,230.7 187.1,221.0 191.1,219.4 195.1,220.2 199.2,221.0 203.2,217.3 207.3,214.7 211.3,214.7 215.3,206.6 219.4,200.4 223.4,196.0 227.4,195.9 231.5,197.3 235.5,196.8 239.6,199.0 243.6,202.2 247.6,206.6 251.7,211.2 255.7,211.4 259.7,209.8 263.8,214.1 267.8,199.7 271.9,191.1 275.9,190.7 279.9,186.3 284.0,186.0 288.0,175.7 292.0,177.4 296.1,178.0 300.1,177.6 304.1,177.4 308.2,171.7 312.2,168.4 316.3,162.9 320.3,152.1 324.3,149.6 328.4,152.4 332.4,153.5 336.4,156.3 340.5,146.8 344.5,141.7 348.6,139.6 352.6,140.3 356.6,138.8 360.7,137.6 364.7,129.6 368.7,115.9 372.8,104.5 376.8,104.7 380.9,107.4 384.9,107.2 388.9,106.1 393.0,98.6 397.0,104.3 401.0,101.7 405.1,88.5 409.1,77.6 413.1,67.1 417.2,53.5 421.2,47.7 425.3,48.4 429.3,54.4 433.3,54.9 437.4,53.1 441.4,52.9 445.4,49.6 449.5,47.9 453.5,52.1 457.6,37.6 461.6,31.2 465.6,27.4 469.7,21.0 473.7,22.3 477.7,19.5 481.8,33.4 485.8,49.6 489.9,60.5 493.9,70.5 497.9,88.2 502.0,99.1 506.0,108.8 510.0,121.9 514.1,136.2 518.1,135.3 522.1,143.3 526.2,155.4 530.2,170.5 534.3,187.5 538.3,200.3 542.3,200.6 546.4,198.2 550.4,204.7 554.4,216.2 558.5,215.4 562.5,212.4 566.6,201.5 570.6,200.4 574.6,200.9 578.7,200.5 582.7,200.5 584.7,200.6" fill="none" stroke="#ff5f57" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <line id="dr-ours" pathLength="1" x1="70" y1="248.1" x2="615" y2="248.1" stroke="#2ee6a6" stroke-width="5" stroke-linecap="round"/>
+      <g id="dr-lab"><circle cx="476.7" cy="19.0" r="7" fill="#ff5f57"/>
+        <text x="462.7" y="21.0" text-anchor="end" class="lr">Legs alone: 4 m off</text>
+        <text x="612" y="234.1" text-anchor="end" class="lg">Ours: 4 cm, the whole walk</text></g>
+    </svg></div>
+  <div class="tiles">
+    <div class="bx"><div class="v">4 cm</div><div class="k">typical position error</div><div class="o">legs alone: 36 cm</div></div>
+    <div class="bx"><div class="v">0.4°</div><div class="k">typical heading error</div><div class="o">legs alone: 1.6°</div></div>
+    <div class="bx"><div class="v">0 of 51</div><div class="k">test runs lost track</div></div>
+  </div>
+</div>
+<div class="ghost"></div><div class="ghost"></div><div class="ghost"></div>
+<div id="valid">
+  <div class="vlabel">Checked against the walls</div>
+  <div class="vrow">
+    <div class="vp"><svg viewBox="-12 -14 284 188"><g stroke="#3da5ff" fill="#3da5ff"><path d="M30,45 H100 V22 H230 V140 H30 Z M165,98 h30 v26 h-30 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M54,95 l18,9 l-18,9 Z" stroke="none"/></g></svg><div class="vc">LiDAR scan at moment A</div></div>
+    <div class="vp"><svg viewBox="-12 -14 284 188"><g stroke="#ffb020" fill="#ffb020" transform="translate(22 14) rotate(-12 130 80)"><path d="M30,45 H100 V22 H230 V140 H30 Z M165,98 h30 v26 h-30 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M-9,-9 L9,0 L-9,9 Z" stroke="none" transform="translate(140 70) rotate(-35)"/></g></svg><div class="vc">LiDAR scan at moment B</div></div>
+    <div class="vp"><svg viewBox="-12 -14 284 188"><defs><marker id="mv" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f5f5f7"/></marker></defs>
+      <g opacity=".2" stroke="#ffb020" fill="#ffb020" transform="translate(22 14) rotate(-12 130 80)"><path d="M30,45 H100 V22 H230 V140 H30 Z M165,98 h30 v26 h-30 Z" fill="none" stroke-width="4" stroke-linejoin="round"/><path d="M-9,-9 L9,0 L-9,9 Z" stroke="none" transform="translate(140 70) rotate(-35)"/></g>
+      <g stroke="#3da5ff" fill="#3da5ff"><path d="M30,45 H100 V22 H230 V140 H30 Z M165,98 h30 v26 h-30 Z" fill="none" stroke-width="7" stroke-linejoin="round"/><path d="M54,95 l18,9 l-18,9 Z" stroke="none"/></g>
+      <g id="vslide" stroke="#ffb020" fill="#ffb020"><path d="M30,45 H100 V22 H230 V140 H30 Z M165,98 h30 v26 h-30 Z" fill="none" stroke-width="3.5" stroke-linejoin="round"/><path d="M-9,-9 L9,0 L-9,9 Z" stroke="none" transform="translate(140 70) rotate(-35)"/></g>
+      <g id="vmove" opacity="0"><path d="M76,99 L126,76" stroke="#f5f5f7" stroke-width="3.5" marker-end="url(#mv)"/><text x="104" y="124" text-anchor="middle" fill="#f5f5f7" style="font:700 16px Inter, sans-serif">real move</text></g>
+    </svg><div class="vc">Line up the walls: <b>the shift is the real move</b></div></div>
+  </div>
+  <div class="vlabel">The three tests</div>
+  <div class="vrow tests">
+    <div class="vt"><div class="vth">Stop test<span class="vr">2.7 cm</span></div>
+      <svg viewBox="0 0 400 130"><path id="p-stop" d="M30,92 L110,42 L200,82 L290,32 L370,72" fill="none" stroke="#4d5f73" stroke-width="4" stroke-linejoin="round"/>
+        <g id="stopLinks" stroke="#ffb020" stroke-width="2.5" stroke-dasharray="6 6" fill="none"><path id="lk2" d="M30,92 L200,82" opacity="0"/><path id="lk3" d="M30,92 L370,72" opacity="0"/></g>
+        <circle cx="30" cy="92" r="12" fill="none" stroke="#ffb020" stroke-width="3.5"/><circle cx="30" cy="92" r="5" fill="#ffb020"/>
+        <circle id="st2" cx="200" cy="82" r="8" fill="#3da5ff" opacity=".35"/><circle id="st3" cx="370" cy="72" r="8" fill="#3da5ff" opacity=".35"/>
+        <circle id="dot-stop" r="7" fill="#f5f5f7"/>
+        <g fill="#8e9bab" style="font:600 21px Inter, sans-serif" text-anchor="middle"><text x="30" y="126">stop 1</text><text x="200" y="114">stop 2</text><text x="370" y="104">stop 3</text></g></svg>
+      <div class="vd">Every stop vs the first <span>· standing still</span></div></div>
+    <div class="vt"><div class="vth">Revisit test<span class="vr">4 cm</span></div>
+      <svg viewBox="0 0 400 130"><path id="p-rev" d="M20,105 L150,105 C215,105 290,95 290,55 C290,18 235,8 198,22 C165,36 150,70 150,105" fill="none" stroke="#4d5f73" stroke-width="4"/>
+        <circle cx="20" cy="105" r="6" fill="#ffb020"/>
+        <circle id="revRing" cx="150" cy="105" r="14" fill="none" stroke="#3da5ff" stroke-width="3.5"/><circle cx="150" cy="105" r="5" fill="#3da5ff"/>
+        <circle id="dot-rev" r="7" fill="#f5f5f7"/>
+        <g fill="#8e9bab" style="font:600 21px Inter, sans-serif" text-anchor="middle"><text id="tFirst" x="150" y="142">first visit</text><text id="tBack" x="150" y="142" fill="#3da5ff" opacity="0">back again</text></g></svg>
+      <div class="vd">Same spot, 20 s+ later <span>· while walking</span></div></div>
+    <div class="vt"><div class="vth">Repeat test<span class="vr" style="white-space:nowrap">51 runs</span></div>
+      <div class="vbig"><span>1.6–4.9<small>cm</small></span></div>
+      <div class="vd">Typical error <span>· replays agree within 1 cm</span></div></div>
+  </div>
+  <div class="vfoot">A fit only counts if the walls line up within 5 cm, so this check is good to about 2–3 cm.</div>
+</div>
+<div class="keys">→ next · ← back</div>
+<div class="navbtns"><button id="nv-prev" type="button" aria-label="Back">‹</button><button id="nv-next" type="button" aria-label="Next">›</button></div>
+
+<script type="importmap">
+{ "imports": { "three": "../lib/three.module.js", "three/addons/": "../lib/" } }
+</script>
+<script>if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) document.documentElement.classList.add('touch');</script>
+<script>
+(() => { const N = 24, T = 2.4, X0 = 101.0, SPAN = 199.4, U0 = 0.37, U1 = 0.64;
+  const imgs = Array.from({length: N}, (_, i) => { const im = new Image(); im.src = `fm/stand_${String(i).padStart(2, '0')}.png`; return im.src; });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick(now) { const img = document.getElementById('fm4img'), r = document.getElementById('fm4r'), m = document.getElementById('fm4m');
+    if (img && r && m) { const t = reduce ? 1.8 : (now / 1000) % T, u = Math.min(t / 1.5, 1), f = Math.round(Math.min(Math.max((u - U0) / (U1 - U0), 0), 1) * (N - 1));
+      const fade = t > 2.05 ? Math.max(0, 1 - (t - 2.05) / 0.3) : 1;
+      img.setAttribute('href', imgs[f]); r.setAttribute('width', (u * SPAN).toFixed(1)); m.setAttribute('opacity', (u > 0.48 ? 1 : 0) * fade);
+      r.parentNode.parentNode.parentNode.querySelector('path[clip-path]').setAttribute('opacity', fade); }
+    if (!reduce) requestAnimationFrame(tick); }
+  requestAnimationFrame(tick); })();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/BufferGeometryUtils.js';
+
+// 0 top view: how far, which way · 1 legs · 2 laser + gyro · 3 blended, errors it catches · 4 how accurate · 5 how we checked it
+const LAST = 6;
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2.0e6 / (innerWidth * innerHeight))));   // sharp when zoomed in
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.02, 30);
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);    // Z up
+scene.add(new THREE.HemisphereLight('#dbe7f5', '#0a1220', 1.1));
+const key = new THREE.DirectionalLight('#fff1e0', 2.4); key.position.set(-2, 4, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.5, far: 10 }); scene.add(key); scene.add(key.target);
+const rim = new THREE.DirectionalLight('#5fd4ff', 0.9); rim.position.set(3, 1.5, -3); scene.add(rim); scene.add(rim.target);
+const ss = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// time-based eased on/off per group: never snaps, forward or back; the same feel whatever the frame rate
+const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, EZ = {};
+const ez = (key, on, dur = 0.5, delay = 0.15) => { const now = performance.now() / 1000, to = on ? 1 : 0, s = EZ[key] ??= { v: 0, from: 0, to: 0, t0: now };
+  if (s.to !== to) { s.from = s.v; s.to = to; s.t0 = now; } const d = to > s.from ? delay : 0;
+  s.v = s.from + (s.to - s.from) * eio(THREE.MathUtils.clamp((now - s.t0 - d) / dur, 0, 1)); return s.v; };
+if (/\/overview\//.test(navigation?.activation?.from?.url || '')) EZ.top = { v: 1, from: 1, to: 1, t0: 0 };   // arriving from the overview: the first panel is already there (it morphed in)
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 64), new THREE.MeshStandardMaterial({ color: '#16202c', roughness: 1 })); floor.receiveShadow = true; world.add(floor);
+
+// the Go2, standing
+const [meta, bin] = await Promise.all([fetch('../model/go2.json').then(r => r.json()), fetch('../model/go2.bin').then(r => r.arrayBuffer())]);
+const MATS = {}; const matFor = c => { const k = c.join(','); if (!MATS[k]) { const dark = c[0] < 0.1, white = c[0] > 0.85;
+  MATS[k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(...(white ? [0.86, 0.89, 0.9] : dark ? [0.025, 0.027, 0.03] : [0.5, 0.53, 0.6])), roughness: dark ? 0.55 : 0.42, metalness: dark ? 0.35 : 0.12 }); } return MATS[k]; };
+const legMats = [];
+function part(name, glow) { return meta.meshes[name].reduce((grp, g) => { const q = new Uint16Array(bin, g.voff, g.nv * 3), pos = new Float32Array(g.nv * 3);
+    for (let i = 0; i < g.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = g.lo[k] + q[i * 3 + k] * g.sc[k];
+    const idx = g.i32 ? new Uint32Array(bin, g.ioff, g.ni) : new Uint16Array(bin, g.ioff, g.ni);
+    let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    let mat = matFor(g.color); if (glow) { mat = mat.clone(); legMats.push(mat); }
+    const m = new THREE.Mesh(toCreasedNormals(geo, 0.6), mat); m.castShadow = true; grp.add(m); return grp; }, new THREE.Group()); }
+const Lg = 0.213, FOOT_R = 0.022, HIP_X = 0.1934, HIP_Y = 0.0465, THIGH_Y = 0.0955, BODY_Z = 0.32;
+const dog = new THREE.Group(); dog.position.z = BODY_Z; world.add(dog); dog.add(part('base'));
+const HIP_RPY = { FL: [0, 0], FR: [Math.PI, 0], RL: [0, Math.PI], RR: [Math.PI, Math.PI] }, LEGS = {};
+for (const [n, sx, sy] of [['FL', 1, 1], ['FR', 1, -1], ['RL', -1, 1], ['RR', -1, -1]]) {
+  const hip = new THREE.Group(); hip.position.set(sx * HIP_X, sy * HIP_Y, 0); dog.add(hip);
+  const hv = part('hip'); hv.rotation.set(HIP_RPY[n][0], HIP_RPY[n][1], 0, 'ZYX'); hip.add(hv);
+  const thigh = new THREE.Group(); thigh.position.set(0, sy * THIGH_Y, 0); hip.add(thigh); thigh.add(part(sy > 0 ? 'thigh' : 'thigh_mirror', true));
+  const calf = new THREE.Group(); calf.position.set(0, 0, -Lg); thigh.add(calf); calf.add(part(sy > 0 ? 'calf' : 'calf_mirror', true));
+  const foot = new THREE.Group(); foot.position.set(0, 0, -Lg); calf.add(foot); foot.add(part('foot', true)); LEGS[n] = { sx, sy, thigh, calf, foot }; }
+function legIK(leg, px, pz) { const d = Math.min(Math.max(Math.hypot(px, pz), 0.09), 2 * Lg - 1e-4);
+  const c = -Math.acos(THREE.MathUtils.clamp((d * d - 2 * Lg * Lg) / (2 * Lg * Lg), -1, 1)); leg.thigh.rotation.y = Math.atan2(-px, -pz) - c / 2; leg.calf.rotation.y = c; }
+
+// the laser in the head: a glowing dot and a slowly turning fan of rays
+const LASER = V3(0.29, 0, 0.0);
+const laser = new THREE.Group(); laser.position.copy(LASER); dog.add(laser);
+const laserDot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), new THREE.MeshBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0 })); laser.add(laserDot);
+const fan = new THREE.Group(); laser.add(fan);
+{ const pts = []; for (let i = 0; i < 28; i++) { const a = -0.7 + 1.4 * i / 27, e = 0.1 + 0.3 * (0.5 + 0.5 * Math.sin(i * 1.7));
+    pts.push(0, 0, 0, Math.cos(a) * Math.cos(e) * 0.26, Math.sin(a) * Math.cos(e) * 0.26, Math.sin(e) * 0.26); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  fan.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#22c7e8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))); }
+
+// ---------- morphs between steps (time-based, both directions) ----------
+// 3 -> 4: the robot's box grows into the map panel; the cards drift out right; chart and tiles come in after
+// 4 -> 5: the map and chart lift away; the three result tiles glide into the three test panels
+const mix = (a, b, k) => a + (b - a) * k, px = v => v.toFixed(1) + 'px';
+const HOME_MAP = () => innerHeight > innerWidth ? [4, 13, 92, 34] : [3, 22, 52, 73];       // the map panel's place (vw, vh, vw, vh)
+function morphs(m4, g5) {
+  const wm = document.getElementById('walkmap'), sc = document.getElementById('scene').getBoundingClientRect(), H = HOME_MAP(), vw = innerWidth / 100, vh = innerHeight / 100;
+  const k = eio(m4), hx = H[0] * vw, hy = H[1] * vh, hw = H[2] * vw, hh = H[3] * vh;
+  Object.assign(wm.style, { left: px(mix(sc.left, hx, k)), top: px(mix(sc.top, hy, k)), width: px(mix(sc.width, hw, k)), height: px(mix(sc.height, hh, k)) });
+  const out5 = 1 - ss(0, 0.4, g5);
+  wm.style.opacity = ss(0, 0.2, m4) * out5; wm.style.transform = `translateY(${(-18 * (1 - out5)).toFixed(1)}px)`;
+  wm.querySelector('.wc').style.opacity = ss(0.55, 0.95, m4);
+  // the tiles become ghosts that glide into the test panels
+  const tiles = document.querySelectorAll('#boxes .tiles .bx'), vts = document.querySelectorAll('#valid .vt'), gh = document.querySelectorAll('.ghost'), gk = eio(g5);
+  gh.forEach((el, i) => { const a = tiles[i].getBoundingClientRect(), b = vts[i].getBoundingClientRect(), on = g5 > 0.001 && g5 < 0.999;
+    Object.assign(el.style, { left: px(mix(a.left, b.left, gk)), top: px(mix(a.top, b.top, gk)), width: px(mix(a.width, b.width, gk)), height: px(mix(a.height, b.height, gk)),
+      opacity: on ? 1 - ss(0.82, 1, g5) : 0, borderRadius: px(mix(16, 20, gk)),
+      background: `rgba(${Math.round(mix(46, 12, gk))},${Math.round(mix(230, 21, gk))},${Math.round(mix(166, 32, gk))},${mix(0.07, 0.8, gk).toFixed(3)})`,
+      boxShadow: `0 0 0 1.5px rgba(${Math.round(mix(46, 245, gk))},${Math.round(mix(230, 245, gk))},${Math.round(mix(166, 247, gk))},${mix(0.3, 0.09, gk).toFixed(3)})` }); });
+  return { out5, tilesA: 1 - ss(0, 0.2, g5) };
+}
+
+// ---------- steps ----------
+let step = 0, stepT0 = performance.now() / 1000;
+const show = n => {
+  if (n > LAST) { location.href = '../slam/index.html'; return; }
+  if (n < 0) { location.href = '../overview/index.html#2'; return; }
+  step = n; stepT0 = performance.now() / 1000; history.replaceState(null, '', n === LAST ? '#end' : '#' + n);
+  const [h, sub] = HEADS[n], el = document.getElementById('h1');
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; document.getElementById('sub').textContent = sub; headT = performance.now() / 1000; } };
+let headT = -9;
+// one heading per idea, never repeated
+const HEADS = [
+  ['How far, which way, <span>since the start.</span>', "Odometry keeps track of how far the robot has moved from its starting position, and which way it's facing."],
+  ['Two sensors, <span>one answer.</span>', 'The legs are quick, the LiDAR is accurate. We fuse them.'],
+  ['Two sensors, <span>one answer.</span>', 'The legs are quick, the LiDAR is accurate. We fuse them.'],
+  ['Two sensors, <span>one answer.</span>', 'The legs are quick, the LiDAR is accurate. We fuse them.'],
+  ['When the LiDAR <span>fails.</span>', 'Four failure modes, each caught before the robot drifts.'],
+  ['How accurate <span>is it?</span>', "One 8.5-minute walk in our lab. The legs' error keeps growing; ours doesn't."],
+  ['How we <span>checked it.</span>', "We measured against the walls: a fixed reference the LiDAR sees precisely."],
+];
+// ---------- step 0: the robot walks from 0, 0 (top view, cm, y up) ----------
+const ROUTE0 = [['f', 250], ['t', 90], ['f', 200], ['t', 45], ['f', 100]];
+const RISE = 1.0;                                    // click 0: the camera first rises to straight above, then the walk starts
+const POSES = (() => { const out = []; let x = 0, y = 0, h = 0, d = 0, tt = 0; out.push([0.3, x, y, h, d]); let tm = 0.3;
+  for (const [k, v] of ROUTE0) { const dur = k === 'f' ? v / 320 : v / 220, n = Math.ceil(dur / 0.02);
+    for (let i = 1; i <= n; i++) { const u = 1 / n; if (k === 'f') { x += Math.cos(h * Math.PI / 180) * v * u; y += Math.sin(h * Math.PI / 180) * v * u; d += v * u; } else { h += v * u; }
+      tm += dur / n; out.push([tm, x, y, h, d]); } } return out; })();
+{ const g = document.getElementById('tv-grid'), NSg = 'http://www.w3.org/2000/svg';
+  for (let i = -0; i <= 3; i++) for (const [x1, y1, x2, y2] of [[i * 100, 60, i * 100, -330], [-70, -i * 100, 360, -i * 100]]) { const l = document.createElementNS(NSg, 'line');
+    Object.entries({ x1, y1, x2, y2, stroke: 'rgba(245,245,247,.08)', 'stroke-width': 2 }).forEach(([k, v]) => l.setAttribute(k, v)); g.appendChild(l); }
+  for (const [x, y, t] of [[352, 22, 'x (m)'], [8, -322, 'y (m)']]) { const tx = document.createElementNS(NSg, 'text'); tx.setAttribute('x', x); tx.setAttribute('y', y); tx.setAttribute('fill', '#8e9bab'); tx.setAttribute('style', 'font:600 15px Inter, sans-serif'); tx.textContent = t; g.appendChild(tx); } }
+// ---------- click 0 in 3D: seen from straight above, the dog walks the route from 0, 0 and leaves a dotted trail ----------
+const poseAt = t0 => { let i = 0; while (i < POSES.length - 1 && POSES[i + 1][0] <= t0) i++; return [i, POSES[i]]; };
+const dotTex0 = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 16, 13, 0, 7); x.fill(); return new THREE.CanvasTexture(c); })();
+const TRAIL = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(POSES.flatMap(p => [p[1] / 100, p[2] / 100, 0.012]), 3)),
+  new THREE.PointsMaterial({ color: '#ff7a2a', size: 0.11, map: dotTex0, transparent: true, alphaTest: 0.2, depthWrite: false }));
+TRAIL.frustumCulled = false; world.add(TRAIL);
+const GRID0 = new THREE.GridHelper(10, 20, '#f5f5f7', '#f5f5f7'); GRID0.rotation.x = Math.PI / 2; GRID0.position.set(1.0, 1.3, 0.004);
+GRID0.material.transparent = true; GRID0.material.depthWrite = false; world.add(GRID0);
+const START0 = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 40), new THREE.MeshBasicMaterial({ color: '#f5f5f7', transparent: true })); START0.position.z = 0.01; world.add(START0);
+// axes with metre marks, and an angle arc at each turn (top view only)
+const AX = new THREE.Group(); world.add(AX);
+const bar = (x0, y0, x1, y1, w, col, op) => { const L = Math.hypot(x1 - x0, y1 - y0), m = new THREE.Mesh(new THREE.PlaneGeometry(L, w), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false }));
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0.008); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); m.userData.op = op; AX.add(m); return m; };
+bar(-0.35, 0, 3.15, 0, 0.022, '#e6edf5', 0.85); bar(0, -0.35, 0, 3.3, 0.022, '#e6edf5', 0.85);
+for (let m = 1; m <= 3; m++) { bar(m, -0.07, m, 0.07, 0.018, '#e6edf5', 0.85); bar(-0.07, m, 0.07, m, 0.018, '#e6edf5', 0.85); }
+const LBL0 = [];
+const lbl = (x, y, txt, cls) => { const el = document.createElement('div'); el.className = 'tvl ' + (cls || ''); el.textContent = txt; document.body.appendChild(el); const o = { el, x, y, show: 1 }; LBL0.push(o); return o; };
+for (let m = 1; m <= 3; m++) { lbl(m, -0.24, m + ' m'); lbl(-0.3, m, m + ' m'); }
+lbl(3.15, 0.2, 'x', 'ax'); lbl(0.2, 3.3, 'y', 'ax'); lbl(-0.25, -0.25, '0, 0', 'o');
+const TURNS = (() => { const out = []; let x = 0, y = 0, h = 0;          // where each turn happens, from the route
+  for (const [k, v] of ROUTE0) { if (k === 'f') { x += Math.cos(h * Math.PI / 180) * v / 100; y += Math.sin(h * Math.PI / 180) * v / 100; } else { out.push({ x, y, h0: h, h1: h + v }); h += v; } } return out; })();
+for (const T of TURNS) {
+  const a0 = T.h0 * Math.PI / 180, r = 0.42;
+  T.ref = []; for (let i = 0; i < 4; i++) T.ref.push(bar(T.x + Math.cos(a0) * (0.12 + 0.17 * i), T.y + Math.sin(a0) * (0.12 + 0.17 * i), T.x + Math.cos(a0) * (0.2 + 0.17 * i), T.y + Math.sin(a0) * (0.2 + 0.17 * i), 0.016, '#e6edf5', 0.55));
+  T.arc = new THREE.Mesh(new THREE.RingGeometry(r - 0.016, r + 0.016, 48, 1, a0, (T.h1 - T.h0) * Math.PI / 180), new THREE.MeshBasicMaterial({ color: '#ff6a13', transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  T.arc.position.z = 0.01; T.arc.position.x = T.x; T.arc.position.y = T.y; AX.add(T.arc);
+  const am = (T.h1 > 100 ? T.h0 - 22 : (T.h0 + T.h1) / 2) * Math.PI / 180, lr = T.h1 > 100 ? 0.62 : 0.66;   // the second label sits outside the arc, clear of the dog's new heading
+  T.lab = lbl(T.x + Math.cos(am) * lr, T.y + Math.sin(am) * lr, Math.round(T.h1 - T.h0) + '°', 'ang'); }
+const P3 = V3(0, 0, 0);
+function axesFrame(k, headingNow) {
+  AX.visible = k > 0.01; if (!AX.visible) { for (const o of LBL0) o.el.style.opacity = 0; return; }
+  for (const m of AX.children) if (m.userData.op) m.material.opacity = m.userData.op * k;
+  for (const T of TURNS) { const g = Math.min(1, Math.max(0, (headingNow - T.h0) / (T.h1 - T.h0)));   // the arc sweeps open as the dog turns
+    T.arc.geometry.setDrawRange(0, 6 * Math.ceil(48 * g)); T.arc.material.opacity = k; T.arc.visible = g > 0;
+    for (const b of T.ref) b.visible = g > 0; T.lab.show = g >= 1 ? 1 : 0; }
+  const rc = canvas.getBoundingClientRect();
+  for (const o of LBL0) { P3.set(o.x, o.y, 0.02); world.localToWorld(P3); P3.project(camera);
+    o.el.style.left = (rc.left + (P3.x + 1) / 2 * rc.width).toFixed(1) + 'px'; o.el.style.top = (rc.top + (1 - P3.y) / 2 * rc.height).toFixed(1) + 'px';
+    o.el.style.opacity = (k * o.show * (+canvas.style.opacity || 0)).toFixed(3); }
+}
+function topFrame(t0) {
+  let i = 0; while (i < POSES.length - 1 && POSES[i + 1][0] <= t0) i++;
+  const [, x, y, h, d] = POSES[i];
+  document.getElementById('tv-bot').setAttribute('transform', `translate(${x} ${-y}) rotate(${-h})`);
+  document.getElementById('tv-trail').setAttribute('points', POSES.slice(0, i + 1).map(p => `${p[1].toFixed(1)},${(-p[2]).toFixed(1)}`).join(' '));
+  document.getElementById('r-walk').textContent = (d / 100).toFixed(1) + ' m';
+  document.getElementById('r-turn').textContent = Math.round(h) + '° left';
+  document.getElementById('r-pos').textContent = `x ${(x / 100).toFixed(1)} · y ${(y / 100).toFixed(1)}`;
+}
+show(location.hash === '#end' ? LAST : (/^#(\d)$/.exec(location.hash) || [0, 0])[1] | 0);
+if (step === 0) EZ.z0 = { v: 1, from: 1, to: 1, t0: 0 };   // opening on click 0: already framed on the dog
+
+// ---------- wires (SVG) with pulses: the rate of the dots is the rate of the data ----------
+const svg = document.getElementById('wires'), NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+// each wire: colour, seconds between dots, seconds to travel, dot radius, step it appears at
+const WIRES = {
+  legs: { col: '#ffb020', every: 0.09, travel: 1.0, r: 3.5, on: 1 },
+  laser: { col: '#22c7e8', every: 0.59, travel: 1.0, r: 7, on: 2 },
+  legsE: { col: '#ffb020', every: 0.09, travel: 0.9, r: 3.5, on: 3 },
+  laserE: { col: '#22c7e8', every: 0.59, travel: 0.9, r: 7, on: 3 },
+  out: { col: '#ff6a13', every: 0.12, travel: 1.0, r: 4, on: 3 },
+  err: { col: '#8e9bab', every: 0.5, travel: 1.2, r: 3, on: 4 },
+};
+for (const w of Object.values(WIRES)) { w.g = mk('g', {}); w.path = mk('path', { fill: 'none', stroke: w.col, 'stroke-width': 2.5, 'stroke-opacity': 0.45 }, w.g);
+  w.dots = Array.from({ length: Math.ceil(w.travel / w.every) }, () => mk('circle', { r: w.r, fill: w.col }, w.g)); }
+const P2 = V3(0, 0, 0);
+function screenOf(local, obj) { P2.copy(local); obj.localToWorld(P2); P2.project(camera); const rc = canvas.getBoundingClientRect();
+  return [rc.left + (P2.x + 1) / 2 * rc.width, rc.top + (1 - P2.y) / 2 * rc.height]; }
+const rectOf = id => document.getElementById(id).getBoundingClientRect();
+const curve = ([x0, y0], [x1, y1]) => { const mx = (x0 + x1) / 2; return `M${x0},${y0} C${mx},${y0} ${mx},${y1} ${x1},${y1}`; };
+const portrait = () => innerHeight > innerWidth;
+function placeWires(now) {
+  const L = rectOf('c-legs'), S = rectOf('c-laser'), E = rectOf('ekf'), O = rectOf('c-out'), R = rectOf('c-err');
+  const knee = screenOf(V3(0, 0, 0), LEGS.FR.calf), head = screenOf(V3(0, 0, 0), laser), ec = [E.left + E.width / 2, E.top + E.height / 2];
+  const P = portrait();
+  WIRES.legs.d = P ? `M${knee[0]},${knee[1]} L${L.left + L.width / 2},${L.top}` : curve(knee, [L.left, L.top + L.height / 2]);
+  WIRES.laser.d = P ? `M${head[0]},${head[1]} L${S.left + S.width / 2},${S.top}` : curve(head, [S.left, S.top + S.height / 2]);
+  WIRES.legsE.d = P ? `M${L.left + L.width / 2},${L.bottom} L${ec[0]},${E.top}` : curve([L.right, L.top + L.height / 2], [E.left, ec[1]]);
+  WIRES.laserE.d = P ? `M${S.left + S.width / 2},${S.bottom} L${ec[0]},${E.top}` : curve([S.right, S.top + S.height / 2], [E.left, ec[1]]);
+  WIRES.out.d = !O.width ? `M${E.right},${ec[1]} L${E.right},${ec[1]}` : P ? `M${ec[0]},${E.bottom} L${ec[0]},${O.top}` : curve([E.right, ec[1]], [O.left, O.top + O.height / 2]);   // no output card: the circle holds it
+  { const K = rectOf('c-ekf'); WIRES.err.d = P ? `M${ec[0]},${ec[1]} L${ec[0]},${ec[1]}` : curve([K.right, K.top + K.height / 2], [R.left, R.top + R.height / 2]); }   // step 4: the EKF card hands over to the failure modes
+  const t = now - stepT0;
+  for (const w of Object.values(WIRES)) { const a = (step > w.on ? 1 : step === w.on ? ss(0.1, 0.6, t) : 0) * (1 - PANK);
+    w.g.style.opacity = a; if (!a) continue; w.path.setAttribute('d', w.d); const len = w.path.getTotalLength();
+    w.dots.forEach((c, k) => { const u = ((now / w.travel) + k * w.every / w.travel) % 1, p = w.path.getPointAtLength(u * len * Math.min(1, step > w.on ? 1 : ss(0.1, 0.9, t) * 1.0 + 0.0));
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('opacity', Math.min(1, u * 6, (1 - u) * 6)); }); }
+}
+
+// step 5: the referee (moment A, moment B, lined up) and the three tests
+// every picture is centred in its box: the viewBox is fitted to what is actually drawn, with the same padding all round
+// pictures in the same row share one scale (same-size room in A, B and lined up), each centred on what it draws
+for (const row of document.querySelectorAll('#valid .vrow')) { const svgs = [...row.querySelectorAll('svg')], boxes = svgs.map(sv => sv.getBBox());
+  const W = Math.max(...boxes.map(b => b.width)), H = Math.max(...boxes.map(b => b.height)), pad = Math.max(W, H) * 0.03;
+  svgs.forEach((sv, i) => { const b = boxes[i], cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    sv.setAttribute('viewBox', `${cx - W / 2 - pad} ${cy - H / 2 - pad} ${W + 2 * pad} ${H + 2 * pad}`); sv.setAttribute('preserveAspectRatio', 'xMidYMid meet'); }); }
+function validFrame(t5, g5) {
+  if (t5 > 0) t5 *= 1.8;                                          // the whole page runs 1.8x faster (user: too slow)
+  document.getElementById('valid').style.opacity = ss(0.25, 0.5, g5);
+  const shown = (a, b) => ss(a, b, t5), pop = (el, a) => { el.style.opacity = a; el.style.transform = `translateY(${((1 - a) * -14).toFixed(1)}px)`; };
+  const labels = document.querySelectorAll('#valid .vlabel'), vps = document.querySelectorAll('#valid .vp'), vts = document.querySelectorAll('#valid .vt');
+  pop(labels[0], shown(0.2, 0.6)); vps.forEach((el, i) => pop(el, shown(0.4 + i * 0.5, 0.8 + i * 0.5)));
+  const L = (period, t0) => Math.max(0, t5 - t0) % period;      // loop time
+  const r = L(5, 1.6), m = 1 - ss(0.9, 2.3, r);                    // apart, slide B onto A, then show how far it moved
+  document.getElementById('vslide').setAttribute('transform', `translate(${22 * m} ${14 * m}) rotate(${-12 * m} 130 80)`);
+  document.getElementById('vmove').setAttribute('opacity', ss(2.3, 2.7, r) * (1 - ss(4.6, 4.95, r)));
+  labels[1].style.opacity = ss(0.6, 0.95, g5); vts.forEach(el => { el.style.opacity = ss(0.8, 1, g5); el.style.transform = 'none'; });   // the tests appear as the ghost tiles land on them
+  document.querySelector('#valid .vfoot').style.opacity = shown(2.4, 2.9) * ss(0.8, 1, g5);
+  // 1 stop test: walk the route, pause at each stop, link it back to stop 1
+  { const P = document.getElementById('p-stop'), len = P.getTotalLength(), u = L(6, 1.6) / 6;
+    const k = [0, .12, .45, .57, .95, 1], f = [0, 0, .49, .49, 1, 1];   // pauses at stop 2 (49% of the way) and stop 3 (the end)
+    let i = 0; while (i < k.length - 2 && u > k[i + 1]) i++; const fr = f[i] + (f[i + 1] - f[i]) * Math.min(1, (u - k[i]) / (k[i + 1] - k[i] || 1));
+    const p = P.getPointAtLength(fr * len), d = document.getElementById('dot-stop'); d.setAttribute('cx', p.x); d.setAttribute('cy', p.y);
+    document.getElementById('st2').setAttribute('opacity', u > .45 ? 1 : .35); document.getElementById('st3').setAttribute('opacity', u > .95 ? 1 : .35);
+    document.getElementById('lk2').setAttribute('opacity', u > .47 ? 1 : 0); document.getElementById('lk3').setAttribute('opacity', u > .96 ? 1 : 0); }
+  // 2 revisit test: pass the spot, loop round, come back to it
+  { const P = document.getElementById('p-rev'), len = P.getTotalLength(), u = L(5, 1.8) / 5, p = P.getPointAtLength(Math.min(1, u * 1.15) * len), d = document.getElementById('dot-rev');
+    d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); const back = u > .86;
+    document.getElementById('revRing').setAttribute('r', back ? 14 + 5 * Math.sin(t5 * 8) : 14); document.getElementById('revRing').setAttribute('stroke-width', back ? 5 : 3.5);
+    document.getElementById('tBack').setAttribute('opacity', back ? 1 : 0); document.getElementById('tFirst').setAttribute('opacity', back ? 0 : 1); }
+  // 3 runs: each starts 0.2 s later, then runs to the end
+  { const u = L(4, 2.0); document.querySelectorAll('#runFill rect').forEach((el, i) => el.setAttribute('width', Math.max(0, (392 - +el.getAttribute('x')) * ss(i * 0.4, i * 0.4 + 2.2, u)))); }
+}
+const fade = (el, a) => { el.style.opacity = a; el.style.transform = el.id === 'ekf' ? `scale(${0.8 + 0.2 * a})` : `translateY(${(1 - a) * 8}px)`; };
+const tmp = V3(0, 0, 0);
+function frame() {
+  const now = performance.now() / 1000, t = Math.max(0, now - stepT0), at = n => ez('a' + n, step >= n, 0.5, 0.3);
+  { const a = ss(0, 0.45, now - headT), hd = document.querySelector('.head'); hd.style.opacity = a; hd.style.transform = `translateY(${(1 - a) * 6}px)`; }
+  // standing; a small breath so it looks alive
+  TOPV = ez('topv', step === 0, 1.0, 0);
+  { const tw = step === 0 ? Math.max(0, t - RISE) : 99, [i, P] = poseAt(tw);
+    dog.position.set(P[1] / 100, P[2] / 100, BODY_Z); dog.rotation.z = P[3] * Math.PI / 180;
+    TRAIL.geometry.setDrawRange(0, i + 1); TRAIL.material.opacity = TOPV; GRID0.material.opacity = 0.13 * TOPV; START0.material.opacity = TOPV;
+    TRAIL.visible = GRID0.visible = START0.visible = TOPV > 0.01; AXH = P[3];
+    floor.position.set(dog.position.x, dog.position.y, 0); floor.material.transparent = true; floor.material.opacity = 1 - TOPV; floor.visible = TOPV < 0.99;
+    { const c = Math.cos(dog.rotation.z), sn = Math.sin(dog.rotation.z), X = dog.position.x, Y = dog.position.y;   // the lights turn with the dog: it is lit the same way wherever the walk leaves it
+      const at = (lx, ly, lz, L) => { const wx = X + c * lx - sn * ly, wy = Y + sn * lx + c * ly; L.position.set(wx, lz, -wy); L.target.position.set(X, 0, -Y); };
+      at(-2, -3, 4, key); at(3, 3, 1.5, rim); } }
+  dog.position.z = BODY_Z + 0.004 * Math.sin(now * 2);
+  { const wk = ez('walk', step === 0, 0.5, 0), ph = now * 2 * Math.PI * 1.5;     // click 0: trotting in place while the odometer counts
+    for (const [n, leg] of Object.entries(LEGS)) { const off = n === 'FL' || n === 'RR' ? 0 : Math.PI;
+      legIK(leg, 0.05 * Math.sin(ph + off) * wk, FOOT_R + 0.04 * Math.max(0, Math.cos(ph + off)) * wk - dog.position.z); } }
+  const legGlow = step === 1 ? 0.5 + 0.35 * Math.sin(now * 5) : step > 1 ? 0.25 : 0;
+  for (const m of legMats) { m.emissive.set('#ffb020'); m.emissiveIntensity = legGlow * ss(0, 0.4, step === 1 ? t : 9); }
+  const lz = at(2); laserDot.material.opacity = lz; fan.children[0].material.opacity = 0.55 * lz; fan.rotation.z = 0.25 * Math.sin(now * 0.9);
+  fade(document.getElementById('c-legs'), at(1)); fade(document.getElementById('c-laser'), at(2));
+  const m4 = ez('m4', step >= 5, 0.75, 0), g5 = ez('g5', step >= 6, 0.8, 0), MO = morphs(m4, g5);
+  const dim = 1 - ss(0, 0.45, m4);
+  fade(document.getElementById('ekf'), at(3) * dim); fade(document.getElementById('c-out'), (step === 3 ? ss(0.6, 1.1, t) : step > 3 ? 1 : 0) * dim);
+  document.getElementById('c-legs').style.opacity *= dim; document.getElementById('c-laser').style.opacity *= dim; svg.style.opacity = dim;
+  for (const id of ['c-legs', 'c-laser', 'ekf', 'c-out', 'c-err', 'c-ekf']) { const el = document.getElementById(id); if (dim < 1) el.style.transform += ` translateX(${(26 * (1 - dim)).toFixed(1)}px)`; }
+  // 4: the walk from above, then the boxes one after another
+  const t4 = step === 5 ? t : (step > 5 || m4 > 0.01) ? 99 : -1;
+  const a0 = ez('top', step === 0, 0.45, 0.1); document.getElementById('topview').style.opacity = a0; document.getElementById('odo').style.opacity = a0; topFrame(step === 0 ? Math.max(0, t - RISE) : 99);
+  fade(document.getElementById('c-ekf'), (step === 3 ? ss(1.0, 1.5, t) : step === 4 ? 1 : 0) * dim);
+  fade(document.getElementById('c-err'), (step === 4 ? ss(0.45, 0.95, t) : 0) * dim);
+  const a5 = at(6); canvas.style.opacity = 1 - ss(0.05, 0.4, m4); document.getElementById('boxes').style.opacity = 1;
+  validFrame(step === 6 ? t : g5 > 0.01 ? 99 : -1, g5);
+  for (const [id, a, b] of [['pl-legs', 0.8, 3.0], ['pl-ours', 0.8, 3.0]]) { const el = document.getElementById(id); el.style.strokeDasharray = 1; el.style.strokeDashoffset = 1 - ss(a, b, t4); }
+  for (const id of ['dr-legs', 'dr-ours']) { const el = document.getElementById(id); el.style.strokeDasharray = 1; el.style.strokeDashoffset = 1 - ss(0.9, 3.1, t4); }
+  document.getElementById('dr-lab').style.opacity = ss(2.9, 3.4, t4);
+  { const ch = document.querySelector('#boxes .chart'), a = ss(0.45, 0.95, t4) * MO.out5; ch.style.opacity = a; ch.style.transform = `translate(${((1 - ss(0.45, 0.95, t4)) * 24).toFixed(1)}px, ${(-18 * (1 - MO.out5)).toFixed(1)}px)`;
+    document.querySelectorAll('#boxes .tiles .bx').forEach((el, i) => { const a = ss(0.7 + i * 0.12, 1.15 + i * 0.12, t4); el.style.opacity = a * MO.tilesA; el.style.transform = `translateX(${((1 - a) * 24).toFixed(1)}px)`; }); }
+  // camera: three-quarter view, head to the right, toward the cards
+  placeCam();
+  // clicks 1-2: zoomed in on the robot and its two sensors; click 3: ease out to the whole picture
+  { const zk = ez('zoom', step >= 3, 1.1, 0), W = innerWidth, H = innerHeight;
+    let sc = 1, tx = 0, ty = 0;
+    const fit = (R, A) => { const s = Math.min((A[1] - A[0]) / (R[1] - R[0]), (A[3] - A[2]) / (R[3] - R[2])); return [s, (A[0] + A[1]) / 2 - s * (R[0] + R[1]) / 2, (A[2] + A[3]) / 2 - s * (R[2] + R[3]) / 2]; };
+    if (!portrait()) { const F = fit([0.03 * W, 0.53 * W, 0.22 * H, 0.95 * H], [0.03 * W, 0.97 * W, 0.22 * H, 0.95 * H]),
+        L0 = [1, 0, 0], k0 = ez('z0', step === 0, 0.8, 0);   // click 0: the robot's box widens into the big left panel (same top and bottom lines), nothing is scaled
+      [sc, tx, ty] = F.map((v, i) => v + (L0[i] - v) * k0); setCanvasW((COL_W + (HOME_MAP()[2] - COL_W) * k0).toFixed(2) + 'vw'); }
+    else setCanvasW('');
+    const k = zk, s1 = sc + (1 - sc) * k, pan = portrait() ? 0 : ez('pan', step === 4, 0.9, 0) * 0.601 * W;   // step 4: the stage swings left, the failure modes come in from the right
+    document.getElementById('stage').style.transform = `translate(${(tx * (1 - k) - pan).toFixed(1)}px, ${(ty * (1 - k)).toFixed(1)}px) scale(${s1.toFixed(4)})`;
+    { const pk = PANK = pan / (0.601 * W || 1); for (const id of ['c-legs', 'c-laser', 'ekf']) document.getElementById(id).style.opacity *= 1 - pk;
+      document.getElementById('c-ekf').style.width = (33.4 + 11.6 * pk).toFixed(2) + 'vw'; canvas.style.opacity = (+canvas.style.opacity || 0) * (1 - pk); } }
+  axesFrame(TOPV > 0.6 ? (TOPV - 0.6) / 0.4 : 0, AXH);
+  if (+canvas.style.opacity > 0.002) renderer.render(scene, camera);
+  if (!canvas.classList.contains('on')) canvas.classList.add('on');
+  placeWires(now);
+  requestAnimationFrame(frame);
+}
+// camera: three-quarter view, head toward the cards; framed so the robot and its laser rays sit centred, filling about 3/4 of the box
+const CAMV = { az: -1.2, el: 0.3, R: 3.0, look: V3(0.1, 0, 0.2) };
+let TOPV = 0, FITTING = false, AXH = 0, PANK = 0;                                         // 0: close view on the dog (relative to wherever it stands) · 1: straight above the route
+function placeCam() { const yaw = dog.rotation.z, c = Math.cos(yaw), sn = Math.sin(yaw), L = CAMV.look, k = TOPV;
+  const R0 = CAMV.R * (1 + 0.32 * (EZ.z0 && !FITTING ? EZ.z0.v : 0)), look0 = V3(dog.position.x + c * L.x - sn * L.y, dog.position.y + sn * L.x + c * L.y, L.z);
+  const look = V3(look0.x + (1.32 - look0.x) * k, look0.y + (1.4 - look0.y) * k, look0.z * (1 - k));
+  const az = (CAMV.az + yaw) + (-Math.PI / 2 - (CAMV.az + yaw)) * k, el = CAMV.el + (1.5 - CAMV.el) * k, R = R0 + (9.1 - R0) * k;
+  tmp.set(look.x + Math.cos(az) * Math.cos(el) * R, look.y + Math.sin(az) * Math.cos(el) * R, look.z + Math.sin(el) * R);
+  camera.position.copy(world.localToWorld(tmp.clone())); camera.lookAt(world.localToWorld(look.clone())); camera.updateMatrixWorld(); }
+function fitCam() {   // frame the robot's body (standing pose, rays left out) centred, filling about 3/4 of the box
+  const keepT = TOPV, keepP = dog.position.clone(), keepY = dog.rotation.z, keepA = camera.aspect; TOPV = 0; FITTING = true; camera.aspect = colAspect(); camera.updateProjectionMatrix();   // always fitted for the column-shaped box dog.position.set(0, 0, BODY_Z); dog.rotation.z = 0;
+  for (const leg of Object.values(LEGS)) legIK(leg, 0, FOOT_R - BODY_Z);
+  laser.remove(fan); world.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(dog); laser.add(fan);
+  const c = box.getCenter(V3(0, 0, 0)); c.x += 0.06;                  // a touch toward the head, for the rays
+  CAMV.look.copy(world.worldToLocal(c));
+  for (let it = 0; it < 6; it++) { placeCam(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const cx of [box.min.x, box.max.x + 0.12]) for (const cy of [box.min.y, box.max.y]) for (const cz of [box.min.z, box.max.z]) { const p = V3(cx, cy, cz).project(camera); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    CAMV.R *= Math.max((x1 - x0) / 2, (y1 - y0) / 2) / 0.84; }
+  TOPV = keepT; dog.position.copy(keepP); dog.rotation.z = keepY; FITTING = false; camera.aspect = keepA; camera.updateProjectionMatrix(); }
+const COL_W = 23, COL_H = 73;   // the robot's box as a column (vw, vh): mirrors canvas#scene in the CSS
+const setCanvasW = v => { if (canvas.style.width !== v) { canvas.style.width = v; resize(); } };
+const colAspect = () => portrait() ? canvas.clientWidth / canvas.clientHeight : (COL_W * innerWidth) / (COL_H * innerHeight);
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', () => { resize(); fitCam(); }); resize(); fitCam(); requestAnimationFrame(frame);
+addEventListener('keydown', e => { const k = e.key;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); show(step + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); show(step - 1); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nv-prev, #nv-next');
+  if (b) { show(b.id === 'nv-prev' ? step - 1 : step + 1); return; } if (e.clientX < innerWidth * 0.3) show(step - 1); else show(step + 1); });
+window.go2ReplayStage?.((n, _action, elapsed) => {
+  if (step !== n) show(n);
+  stepT0 = performance.now() / 1000 - elapsed;
+  if (elapsed > .5) headT = stepT0;
+});
+</script>
+</body>
+</html>

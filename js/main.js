@@ -7,6 +7,7 @@ const VALID_PAGES = [
     'portable-vacuum-chamber',
     'thermal-vacuum-control',
     'search-and-rescue',
+    'go2-sar-phase-2',
     'pid-processor-hackathon'
 ];
 
@@ -51,13 +52,16 @@ function syncDraftProjectVisibility() {
 // Only play media on the visible page so duplicate project previews do not
 // download and decode at the same time.
 function syncPageVideos(activePage) {
-    document.querySelectorAll('.page video').forEach(video => {
+    document.querySelectorAll('.page video, .page audio').forEach(video => {
         if (video.closest('.page') !== activePage) {
             video.pause();
             return;
         }
 
-        if (video.hasAttribute('data-page-video')) {
+        if (video.hasAttribute('data-page-video') && !(
+            video.hasAttribute('data-respect-reduced-motion') &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )) {
             const playRequest = video.play();
             if (playRequest) playRequest.catch(() => {});
         }
@@ -66,8 +70,18 @@ function syncPageVideos(activePage) {
 
 // Some local static servers ignore HTTP range requests, which prevents the
 // browser from seeking through an otherwise valid MP4. Probe range support
-// when the page opens; if it is unavailable, use the downloaded file as a
-// Blob URL so the native player can scrub freely.
+// first; if it is unavailable, use the downloaded file as a Blob so the
+// native player can scrub freely.
+async function loadSeekableMediaBlob(source) {
+    const response = await fetch(source, { headers: { Range: 'bytes=0-1' } });
+    if (response.status === 206) {
+        await response.body?.cancel();
+        return null;
+    }
+    if (!response.ok) throw new Error('Unable to prepare seekable media.');
+    return response.blob();
+}
+
 function prepareSeekableVideos(activePage) {
     activePage.querySelectorAll('video[data-seekable-video]').forEach(video => {
         if (video.dataset.seekState) return;
@@ -76,22 +90,12 @@ function prepareSeekableVideos(activePage) {
         if (!source) return;
 
         video.dataset.seekState = 'loading';
-        fetch(source.src, { headers: { Range: 'bytes=0-1' } })
-            .then(response => {
-                if (response.status === 206) {
-                    if (response.body) response.body.cancel();
-                    video.dataset.seekState = 'native';
-                    return null;
-                }
-
-                if (!response.ok) {
-                    throw new Error('Unable to prepare seekable video.');
-                }
-
-                return response.blob();
-            })
+        loadSeekableMediaBlob(source.src)
             .then(blob => {
-                if (!blob) return;
+                if (!blob) {
+                    video.dataset.seekState = 'native';
+                    return;
+                }
 
                 const objectUrl = URL.createObjectURL(blob);
                 video.dataset.seekObjectUrl = objectUrl;
@@ -207,6 +211,9 @@ function handleHashChange() {
 
 // Check for hash on page load
 window.addEventListener('DOMContentLoaded', function() {
+    const go2Footer = document.querySelector('[data-go2-contact-footer]');
+    const contact = document.querySelector('#portable-vacuum-chamber .project-footer .container');
+    if (go2Footer && contact) go2Footer.append(contact.cloneNode(true));
     syncDraftProjectVisibility();
     handleHashChange();
 
@@ -767,6 +774,19 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+// Load the model and animate the handoff only when the project comes into view.
+document.addEventListener('DOMContentLoaded', function() {
+    const handoff = document.querySelector('.go2-handoff');
+    if (!handoff) return;
+
+    const observer = new IntersectionObserver(function([entry]) {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        import('./go2-handoff.js?v=20261210-2').then(({ initGo2Handoff }) => initGo2Handoff(handoff)).catch(() => {});
+    });
+    observer.observe(handoff);
+});
+
 // Shared full-screen viewer for images on every project detail page.
 document.addEventListener('DOMContentLoaded', function() {
     const lightbox = document.getElementById('image-lightbox');
@@ -782,14 +802,16 @@ document.addEventListener('DOMContentLoaded', function() {
         const imageContainer = sourceImage.closest('.project-media, figure');
         const caption = imageContainer?.querySelector('.project-caption, figcaption');
 
-        return caption?.textContent.trim() || sourceImage.alt;
+        return sourceImage.dataset.lightboxCaption ?? (caption?.textContent.trim() || sourceImage.alt);
     }
 
     function openLightbox(sourceImage) {
         const imageSource = sourceImage.currentSrc || sourceImage.src;
         if (lightboxImage.src !== imageSource) lightboxImage.src = imageSource;
         lightboxImage.alt = sourceImage.alt;
-        lightboxCaption.textContent = getImageCaption(sourceImage);
+        const caption = getImageCaption(sourceImage);
+        lightboxCaption.textContent = caption;
+        lightboxCaption.hidden = !caption;
         lastTrigger = sourceImage;
         lightbox.showModal();
     }
