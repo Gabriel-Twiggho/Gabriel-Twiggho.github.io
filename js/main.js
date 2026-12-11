@@ -165,6 +165,32 @@ function prepareSeekableVideos(activePage) {
     });
 })();
 
+const projectsToggle = document.getElementById('nav-projects');
+const projectsDropdown = projectsToggle.closest('.nav-dropdown');
+
+function closeProjectsMenu() {
+    projectsToggle.setAttribute('aria-expanded', 'false');
+}
+
+projectsToggle.addEventListener('click', () => {
+    const isOpen = projectsToggle.getAttribute('aria-expanded') === 'true';
+    projectsToggle.setAttribute('aria-expanded', String(!isOpen));
+});
+
+document.addEventListener('click', event => {
+    if (!projectsDropdown.contains(event.target)) closeProjectsMenu();
+});
+
+projectsDropdown.addEventListener('focusout', event => {
+    if (!projectsDropdown.contains(event.relatedTarget)) closeProjectsMenu();
+});
+
+projectsDropdown.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || projectsToggle.getAttribute('aria-expanded') !== 'true') return;
+    projectsToggle.focus();
+    closeProjectsMenu();
+});
+
 // Show page function - handles navigation between pages
 function showPage(pageId, updateHash = true) {
     // Resolve old numbered links before validating the canonical route.
@@ -179,8 +205,11 @@ function showPage(pageId, updateHash = true) {
         page.classList.remove('animate');
     });
     
-    // Remove active from all nav links
-    document.querySelectorAll('.nav-links a').forEach(link => {
+    if (projectsDropdown.contains(document.activeElement)) projectsToggle.focus();
+    closeProjectsMenu();
+
+    // Remove active from all nav items
+    document.querySelectorAll('.nav-links .active').forEach(link => {
         link.classList.remove('active');
     });
     
