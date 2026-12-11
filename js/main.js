@@ -165,6 +165,48 @@ function prepareSeekableVideos(activePage) {
     });
 })();
 
+// Keep touch, mouse, and keyboard dismissal tied to the same menu state.
+(function() {
+    const trigger = document.getElementById('nav-projects');
+    const dropdown = trigger.closest('.nav-dropdown');
+    const menu = document.getElementById('projects-menu');
+    const isOpen = () => trigger.getAttribute('aria-expanded') === 'true';
+    const setOpen = open => trigger.setAttribute('aria-expanded', String(open));
+
+    trigger.addEventListener('click', () => setOpen(!isOpen()));
+
+    dropdown.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') setOpen(true);
+    });
+
+    dropdown.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse' && !menu.contains(document.activeElement)) {
+            setOpen(false);
+        }
+    });
+
+    dropdown.addEventListener('focusout', event => {
+        if (!dropdown.contains(event.relatedTarget)) setOpen(false);
+    });
+
+    dropdown.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !isOpen()) return;
+        event.preventDefault();
+        trigger.focus();
+        setOpen(false);
+    });
+
+    document.addEventListener('click', event => {
+        if (!dropdown.contains(event.target)) setOpen(false);
+    });
+
+    menu.addEventListener('click', event => {
+        if (!event.target.closest('a')) return;
+        if (menu.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        setOpen(false);
+    });
+})();
+
 // Show page function - handles navigation between pages
 function showPage(pageId, updateHash = true) {
     // Resolve old numbered links before validating the canonical route.
@@ -179,9 +221,9 @@ function showPage(pageId, updateHash = true) {
         page.classList.remove('animate');
     });
     
-    // Remove active from all nav links
-    document.querySelectorAll('.nav-links a').forEach(link => {
-        link.classList.remove('active');
+    // Clear the previous navigation selection
+    document.querySelectorAll('.nav-links .active').forEach(item => {
+        item.classList.remove('active');
     });
     
     // Show selected page
@@ -238,6 +280,9 @@ function handleHashChange() {
     } else if (requestedHash && DRAFT_PAGES.has(pageId)) {
         showPage('home', false);
         window.history.replaceState(null, '', '#home');
+    } else if (requestedHash === 'featured-projects' && !document.getElementById('home').classList.contains('active')) {
+        showPage('home', false);
+        document.getElementById(requestedHash).scrollIntoView();
     }
 }
 
