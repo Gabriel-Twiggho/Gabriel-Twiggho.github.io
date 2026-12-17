@@ -58,7 +58,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/base.css?v=20261216-5">
-    <link rel="stylesheet" href="css/home.css?v=20261216-5">
+    <link rel="stylesheet" href="css/home.css?v=20261217-1">
     <link rel="stylesheet" href="css/projects.css?v=20261216-5">
     <link rel="stylesheet" href="css/project-themes.css?v=20261217-1">
     <script type="importmap">
@@ -300,9 +300,14 @@
                     </div>
 
                     <section class="hackathon-wins" aria-labelledby="hackathon-wins-heading">
+                        <button type="button" class="hackathon-jump" aria-label="Scroll to Hackathon Wins" aria-controls="hackathon-wins-heading">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M12 5v14M5 12l7 7 7-7"/>
+                            </svg>
+                        </button>
                         <div class="hackathon-wins-heading">
                             <p>Competition projects</p>
-                            <h2 id="hackathon-wins-heading">Hackathon Wins</h2>
+                            <h2 id="hackathon-wins-heading" tabindex="-1">Hackathon Wins</h2>
                         </div>
                         <a class="hackathon-feature-card" href="#pid-processor-hackathon" onclick="showPage('pid-processor-hackathon'); return false;">
                             <div class="hackathon-feature-media">
@@ -2314,7 +2319,7 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261217-3"></script>
+    <script src="js/main.js?v=20261217-4"></script>
     <script src="js/media-preload.js?v=20261211-1" defer></script>
     <script src="js/go2-photos.js?v=20261211-2" defer></script>
     <script src="js/go2-presentation-replay.js?v=20261211-1" defer></script>

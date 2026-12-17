@@ -486,6 +486,21 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    const jump = document.querySelector('.hackathon-jump');
+    if (!jump) return;
+    jump.addEventListener('click', () => {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById('hackathon-wins-heading').focus({ preventScroll: true });
+        jump.closest('section').scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' });
+    });
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+            jump.classList.toggle('in-view', entry.intersectionRatio >= 0.5);
+        }, { threshold: 0.5 });
+        observer.observe(jump);
+    }
 });
 
 // Project sidebar navigation

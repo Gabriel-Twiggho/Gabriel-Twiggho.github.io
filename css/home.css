@@ -302,9 +302,42 @@ a.project-card:focus-visible {
 
 /* Hackathon wins sit outside the standard project-card grid. */
 .hackathon-wins {
-    margin-top: clamp(4rem, 7vw, 6rem);
-    padding-top: clamp(2.5rem, 5vw, 4rem);
+    position: relative;
+    margin-top: clamp(3rem, 5vw, 4rem);
+    padding-top: clamp(2.25rem, 4vw, 3rem);
     border-top: 1px solid var(--color-border);
+    scroll-margin-top: 80px;
+}
+
+.hackathon-jump {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: var(--color-white);
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.hackathon-jump:hover,
+.hackathon-jump:focus-visible {
+    color: var(--color-accent);
+}
+
+.hackathon-jump:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hackathon-jump.in-view svg {
+        animation: bounce 2s 2;
+    }
 }
 
 .hackathon-wins-heading {
