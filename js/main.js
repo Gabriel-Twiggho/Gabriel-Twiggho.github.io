@@ -393,10 +393,7 @@ function handleHashChange() {
 window.addEventListener('DOMContentLoaded', function() {
     const contact = document.querySelector('#portable-vacuum-chamber .project-footer .container');
     if (contact) document.querySelectorAll('[data-project-contact-footer]').forEach(footer => {
-        const content = contact.cloneNode(true);
-        const notice = footer.querySelector('.copyright');
-        if (notice) content.querySelector('.copyright').replaceWith(notice);
-        footer.append(content);
+        footer.append(contact.cloneNode(true));
     });
     syncDraftProjectVisibility();
     handleHashChange();
