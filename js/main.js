@@ -8,6 +8,7 @@ const VALID_PAGES = [
     'thermal-vacuum-control',
     'search-and-rescue',
     'go2-sar-phase-2',
+    'pick-and-place',
     'pid-processor-hackathon'
 ];
 

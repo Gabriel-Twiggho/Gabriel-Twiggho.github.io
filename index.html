@@ -60,7 +60,7 @@
     <link rel="stylesheet" href="css/base.css?v=20261216-5">
     <link rel="stylesheet" href="css/home.css?v=20261217-1">
     <link rel="stylesheet" href="css/projects.css?v=20261216-5">
-    <link rel="stylesheet" href="css/project-themes.css?v=20261217-1">
+    <link rel="stylesheet" href="css/project-themes.css?v=20261217-6">
     <script type="importmap">
     {
         "imports": {
@@ -87,6 +87,7 @@
                         <li><a href="#thermal-vacuum-control" data-page="thermal-vacuum-control" id="nav-thermal-vacuum-control">TVAC Control</a></li>
                         <li><a href="#search-and-rescue" data-page="search-and-rescue" id="nav-search-and-rescue">SAR Rovers</a></li>
                         <li><a href="#go2-sar-phase-2" data-page="go2-sar-phase-2" id="nav-go2-sar-phase-2">Go2 Search &amp; Rescue</a></li>
+                        <li><a href="#pick-and-place" data-page="pick-and-place" id="nav-pick-and-place">UR5 Pick and Place</a></li>
                         <li><a href="#pid-processor-hackathon" data-page="pid-processor-hackathon" id="nav-pid-processor-hackathon">MCU Hackathon</a></li>
                     </ul>
                 </li>
@@ -295,6 +296,27 @@
                                 <li>YOLO26 segmentation</li>
                                 <li>NVIDIA Jetson</li>
                                 <li>Docker</li>
+                            </ul>
+                        </a>
+                        <a class="project-card" href="#pick-and-place" onclick="showPage('pick-and-place'); return false;">
+                            <div class="card-media">
+                                <video loop muted playsinline preload="none" poster="Pictures/picknplace/web/preview.jpg" data-page-video data-respect-reduced-motion aria-label="UR5 placing the yellow cup in the last slot">
+                                    <source src="Pictures/picknplace/web/preview.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                            <div class="card-content">
+                                <h3>Vision-Guided Pick and Place</h3>
+                                <p class="card-problem"><strong>Problem:</strong> How do you tell if a robot picked up a cup when the gripper has no sensor?</p>
+                                <p class="card-solution"><strong>Solution:</strong> Use an overhead camera to check each move and find the cup again if the pick fails.</p>
+                                <span class="card-link">View Project →</span>
+                            </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>C++</li>
+                                <li>OpenCV</li>
+                                <li>UR5 programming</li>
+                                <li>Camera calibration</li>
+                                <li>Serial communication</li>
+                                <li>Fault recovery</li>
                             </ul>
                         </a>
                     </div>
@@ -2309,6 +2331,154 @@
             <footer class="project-footer" data-project-contact-footer aria-label="Contact"></footer>
         </section>
 
+        <section id="pick-and-place" class="page project-page project-page--light" aria-labelledby="pick-title">
+            <div class="pick-content">
+                <header class="pick-header project-header">
+                    <p class="project-kicker">Swinburne · Robot Systems Design · 2026</p>
+                    <h1 class="project-title" id="pick-title">Vision-Guided Pick and Place</h1>
+                    <p>We programmed a UR5 to sort three cups into any of six colour orders, then put them back where they started. We could move the cups around between runs and the robot would work out where to pick them up.</p>
+                </header>
+
+                <video class="pick-hero" controls muted playsinline loop preload="none" data-page-video data-respect-reduced-motion
+                       poster="Pictures/picknplace/web/hero.jpg" aria-label="The UR5 picks up the yellow cup and places it beside the blue and green cups">
+                    <source src="Pictures/picknplace/web/hero.mp4" type="video/mp4">
+                </video>
+
+                <section class="pick-row" aria-labelledby="pick-vision">
+                    <div class="pick-copy">
+                        <h2 id="pick-vision">Finding the centre of each cup</h2>
+                        <p>Our gripper expanded inside the cup, so we had to aim for the centre of the rim. Shadows made that tricky (sometimes all we could see was a broken ring of colour).</p>
+                        <p>We used OpenCV to isolate each colour, then fitted a circle to the rim using RANSAC. We taught the UR5 three points on the table and matched them to the camera view. That let us convert pixels into positions on a 32 × 32 grid.</p>
+                    </div>
+                    <figure class="pick-plan">
+                        <svg viewBox="40 53 460 338" role="img" aria-labelledby="pick-map-title">
+                            <title id="pick-map-title">Overhead webcam still with the pickup grid on the left and three slots on the right. Select a cup below to see its destination.</title>
+                            <image href="Pictures/picknplace/web/overhead.jpg" width="640" height="480"/>
+                            <g fill="none" stroke="white" stroke-width="1.3">
+                                <path d="M96 116 299 107 310 322 107 331Z"/>
+                                <path d="M147 114l11 215m40-217 11 215m39-218 11 215M99 170l203-9M102 224l203-9M104 277l203-9" opacity=".3" stroke-width=".8"/>
+                            </g>
+                            <g class="pick-route" data-cup="blue">
+                                <circle cx="249" cy="263" r="22"/>
+                                <path d="M265 247Q312 131 385 125"/>
+                                <circle cx="406" cy="125" r="21"/>
+                            </g>
+                            <g class="pick-route" data-cup="green">
+                                <circle cx="150" cy="196" r="22"/>
+                                <path d="M170 205Q264 248 386 215"/>
+                                <circle cx="407" cy="215" r="21"/>
+                            </g>
+                            <g class="pick-route" data-cup="yellow">
+                                <circle cx="240" cy="182" r="22"/>
+                                <path d="M262 182Q351 180 393 292"/>
+                                <circle cx="411" cy="303" r="21"/>
+                            </g>
+                        </svg>
+                        <div class="pick-order" role="group" aria-label="Show a cup and its destination">
+                            <button type="button" data-cup="blue" aria-pressed="true">Blue <span>→ 1</span></button>
+                            <button type="button" data-cup="green" aria-pressed="false">Green <span>→ 2</span></button>
+                            <button type="button" data-cup="yellow" aria-pressed="false">Yellow <span>→ 3</span></button>
+                        </div>
+                        <figcaption>One of our six routines. Select a colour to see where it goes.</figcaption>
+                    </figure>
+                </section>
+
+                <section class="pick-row pick-recovery" aria-labelledby="pick-check">
+                    <div class="pick-copy">
+                        <h2 id="pick-check">Fault recovery</h2>
+                        <p>We tried to make our recovery logic pretty stubborn. We could swap cups around on the board, or even put one back on the board before the camera checked its slot, and the program would find it again. We also built in colour calibration for changes in lighting. In one run we turned the room lights off and it still picked up the green cup with the same settings.</p>
+                        <p>Our serial link only went one way and the gripper had no sensor, so we used the camera to check every pick and place. If the gripper missed, the program tried again from wherever the cup had ended up. After three failed attempts, or if a cup tipped over, it paused and asked for help.</p>
+                    </div>
+                    <figure>
+                        <video controls playsinline muted loop preload="none" poster="Pictures/picknplace/web/recovery.jpg"
+                               aria-label="Recovery test showing the green cup moved by hand and returned by the robot">
+                            <source src="Pictures/picknplace/web/recovery.mp4" type="video/mp4">
+                        </video>
+                        <figcaption>The UR5 places the green cup in the first slot.</figcaption>
+                    </figure>
+                </section>
+
+                <section class="pick-protocol" aria-labelledby="pick-io">
+                    <div class="pick-copy">
+                        <h2 id="pick-io">Talking to the UR5</h2>
+                        <p>The lab’s I/O box gave us eight digital inputs. We used five bits for the value, two to tell the robot what it was reading (X, Y, a slot number or a command) and one to flag a new message.</p>
+                        <p>To pick up a cup at (12, 20), we sent three bytes. The UR5 stored X and Y, then moved when it received the pick command.</p>
+                    </div>
+                    <figure class="pick-byte">
+                        <table aria-label="Three messages for a grid pick at X 12, Y 20, shown from bit 7 to bit 0">
+                            <colgroup><col></colgroup>
+                            <colgroup class="pick-flag"><col></colgroup>
+                            <colgroup class="pick-type" span="2"></colgroup>
+                            <colgroup class="pick-value" span="5"></colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Byte</th>
+                                    <th scope="colgroup">Toggle</th>
+                                    <th scope="colgroup" colspan="2">Type</th>
+                                    <th scope="colgroup" colspan="5">Value</th>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Bit</th>
+                                    <th scope="col">7</th><th scope="col">6</th><th scope="col">5</th>
+                                    <th scope="col">4</th><th scope="col">3</th><th scope="col">2</th><th scope="col">1</th><th scope="col">0</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">X = 12</th>
+                                    <td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Y = 20</th>
+                                    <td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Pick</th>
+                                    <td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <figcaption>The robot reads the other seven inputs each time the toggle changes.</figcaption>
+                    </figure>
+                    <figure class="pick-operator">
+                        <img src="Pictures/picknplace/web/operator.png" alt="Cup sorting interface with live camera detections, six colour orders, manual controls and a command log" width="1068" height="714" loading="lazy">
+                        <figcaption>Our C++ interface let us choose a colour order, set how many times to run it, recalibrate each colour or send a cup to any grid square.</figcaption>
+                    </figure>
+                </section>
+
+                <section class="pick-lab" aria-labelledby="pick-lab-title">
+                    <h2 id="pick-lab-title">Behind the scenes</h2>
+                    <div class="pick-photos">
+                        <img src="Pictures/picknplace/web/teaching.webp" alt="Working through the robot program together on the UR5 teach pendant" width="1200" height="1600" loading="lazy">
+                        <img class="pick-wide" src="Pictures/picknplace/web/team.webp" alt="Checking the laptop beside the UR5 in the robotics lab" width="1600" height="1200" loading="lazy">
+                        <img src="Pictures/picknplace/web/cell.webp" alt="Looking across the arm towards the team through the robot enclosure" width="1200" height="1600" loading="lazy">
+                        <img src="Pictures/picknplace/web/gripper.webp" alt="Front view of the UR5 with the bellows gripper lowered into the green cup" width="1920" height="1440" loading="lazy">
+                        <img class="pick-wide" src="Pictures/picknplace/web/blue-lift.webp" alt="Side view of the arm carrying the blue cup towards the three-slot holder" width="1920" height="1080" loading="lazy">
+                        <img src="Pictures/picknplace/web/pendant.webp" alt="Programming the UR5 on the teach pendant with our laptop alongside" width="1200" height="1600" loading="lazy">
+                    </div>
+                </section>
+
+                <section class="project-skills" id="pick-skills" aria-labelledby="pick-skills-title">
+                    <h2 id="pick-skills-title">Skills applied</h2>
+                    <p>We programmed the arm on the teach pendant and built a C++ application to locate the cups, send commands and retry failed moves.</p>
+                    <dl>
+                        <div>
+                            <dt>Robot control</dt>
+                            <dd><ul class="skill-list"><li>UR5</li><li>PolyScope</li><li>Pneumatic grippers</li><li>Digital I/O</li></ul></dd>
+                        </div>
+                        <div>
+                            <dt>Vision</dt>
+                            <dd><ul class="skill-list"><li>OpenCV</li><li>HSV segmentation</li><li>RANSAC circle fitting</li><li>Camera-to-robot calibration</li></ul></dd>
+                        </div>
+                        <div>
+                            <dt>Software</dt>
+                            <dd><ul class="skill-list"><li>C++</li><li>Serial communication</li><li>State machines</li><li>Fault recovery</li><li>HMI design</li></ul></dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+            <footer class="project-footer" data-project-contact-footer aria-label="Contact"></footer>
+        </section>
     </main>
 
     <dialog class="image-lightbox" id="image-lightbox" aria-label="Full-screen project image">
@@ -2319,7 +2489,8 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261217-4"></script>
+    <script src="js/main.js?v=20261217-5"></script>
+    <script src="js/pick-and-place.js" defer></script>
     <script src="js/media-preload.js?v=20261211-1" defer></script>
     <script src="js/go2-photos.js?v=20261211-2" defer></script>
     <script src="js/go2-presentation-replay.js?v=20261211-1" defer></script>
