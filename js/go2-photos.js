@@ -83,14 +83,35 @@ document.addEventListener('DOMContentLoaded', function () {
         const track = strip.querySelector('.go2-photo-track');
         const photos = track.querySelector('.go2-photo-set');
         const originals = photos.querySelectorAll('img');
+        const opening = photos.querySelectorAll('[data-go2-start]');
         const state = {
             strip,
+            centerOpening,
             speed: strip.dataset.go2Direction === 'right' ? -26 : 26,
             cycle: 0,
             position: null,
-            resumeAt: 0,
+            resumeAt: opening.length ? Infinity : 0,
             dragging: false
         };
+
+        function centerOpening() {
+            if (!opening.length || !strip.clientWidth) return;
+            const left = opening[0].getBoundingClientRect().left;
+            const right = opening[opening.length - 1].getBoundingClientRect().right;
+            strip.scrollLeft += (left + right - strip.clientWidth) / 2 - strip.getBoundingClientRect().left;
+            state.position = null;
+        }
+
+        // The upper rows may be visible for a while before this one arrives.
+        if (opening.length) {
+            const reveal = new IntersectionObserver(([entry]) => {
+                if (entry.intersectionRatio >= .5 && state.resumeAt === Infinity) {
+                    centerOpening();
+                    state.resumeAt = performance.now() + 1800;
+                }
+            }, { threshold: .5 });
+            reveal.observe(strip);
+        }
 
         function repeatPhotos() {
             const repeat = photos.cloneNode(true);
@@ -116,12 +137,16 @@ document.addEventListener('DOMContentLoaded', function () {
         // A complete set must always follow the visible area so the wrap is seamless.
         const resizeObserver = new ResizeObserver(() => {
             const cycle = photos.getBoundingClientRect().width;
-            if (!cycle || !strip.clientWidth) return;
+            if (!cycle || !strip.clientWidth) {
+                if (opening.length) state.resumeAt = Infinity;
+                return;
+            }
             state.cycle = cycle;
             state.position = null;
             const sets = 1 + Math.ceil(strip.clientWidth / cycle);
             while (track.children.length < sets) repeatPhotos();
             while (track.children.length > sets) track.lastElementChild.remove();
+            if (state.resumeAt === Infinity || reducedMotion.matches) centerOpening();
         });
         resizeObserver.observe(photos);
         resizeObserver.observe(strip);
@@ -164,7 +189,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('visibilitychange', syncMotion);
     reducedMotion.addEventListener('change', () => {
-        if (reducedMotion.matches) strips.forEach(({ strip }) => { strip.scrollLeft = 0; });
+        if (reducedMotion.matches) strips.forEach(({ strip, centerOpening }) => {
+            strip.scrollLeft = 0;
+            centerOpening();
+        });
         syncMotion();
     });
     if (lightbox) new MutationObserver(syncMotion).observe(lightbox, { attributeFilter: ['open'] });
