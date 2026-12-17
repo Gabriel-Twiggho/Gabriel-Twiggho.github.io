@@ -3550,789 +3550,490 @@
 /* ==================== */
 
 #search-and-rescue {
-    --sar-type-meta: 0.875rem;
-    --sar-type-caption: 1rem;
-    --sar-type-body: clamp(1.0625rem, 0.97rem + 0.35vw, 1.25rem);
-    --sar-type-subheading: clamp(1.5rem, 1.15rem + 1vw, 2rem);
-    --sar-type-heading: clamp(2.125rem, 1.45rem + 2.6vw, 3.75rem);
-    --sar-type-title: clamp(2.75rem, 5.5vw, 5.5rem);
-    --sar-bg: #111214;
-    --sar-surface: #191b1e;
-    --sar-ink: #f3f3f1;
-    --sar-muted: #bdc0c4;
-    --sar-line: rgba(255, 255, 255, 0.14);
-    --sar-accent: #d79a78;
-    --sar-accent-soft: rgba(215, 154, 120, 0.08);
-    --sar-media-radius: 10px;
-    background: var(--sar-bg);
-    color: var(--sar-ink);
-}
-
-.sar-page {
-    min-height: 100vh;
-    padding: 0;
-    background: var(--sar-bg);
-}
-
-.sar-inner {
-    width: min(1120px, calc(100% - 4rem));
-    margin: 0 auto;
-}
-
-.sar-header {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: clamp(3rem, 5vw, 5rem) 2rem 2.25rem;
-    text-align: center;
-}
-
-.sar-opening {
-    min-height: calc(100svh - 48px);
-    padding-bottom: clamp(2.5rem, 5vw, 4rem);
-    background: #0b0c0e;
-}
-
-.sar-project-brief {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: clamp(2rem, 5vw, 4.5rem);
-    padding: clamp(3rem, 6vw, 5rem) 0;
-}
-
-.sar-header .project-kicker,
-.sar-eyebrow,
-.sar-stage-copy > span {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
-}
-
-.sar-header .project-kicker,
-.sar-eyebrow,
-.sar-stage-copy > span {
-    color: var(--sar-accent);
-}
-
-.sar-header h1 {
-    max-width: 1120px;
-    margin: 0 auto;
-    color: var(--sar-ink);
-    font-size: var(--sar-type-title);
-    font-weight: 600;
-    letter-spacing: -0.06em;
-    line-height: 1.02;
-    text-wrap: balance;
-}
-
-.sar-intro {
-    max-width: 790px;
-    color: var(--sar-ink);
-    font-size: clamp(1.35rem, 1.05rem + 1.25vw, 1.85rem);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.42;
-}
-
-.sar-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    justify-self: start;
-    min-height: 44px;
-    color: var(--sar-accent);
-    font-size: var(--sar-type-body);
-    font-weight: 600;
-    text-decoration: none;
-    transition: color 0.2s ease;
-}
-
-.sar-button:hover {
-    color: var(--sar-ink);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-}
-
-.sar-button:focus-visible {
-    outline: 3px solid var(--sar-accent);
-    outline-offset: 3px;
-}
-
-.sar-header > * {
-    opacity: 0;
-    transform: translateY(16px);
-}
-
-.page.animate .sar-header > * {
-    animation: fadeInUp 0.48s ease forwards;
-}
-
-.page.animate .sar-header h1 { animation-delay: 0.08s; }
-
-.sar-framed-media, .sar-calibration-card, .sar-world-card { margin: 0; min-width: 0; }
-.sar-framed-media img, .sar-calibration-card img, .sar-world-card img { border-radius: var(--sar-media-radius); }
-.sar-framed-media figcaption,
-.sar-calibration-card figcaption,
-.sar-world-card figcaption {
-    padding-top: 0.75rem;
-    color: var(--sar-muted);
-    font: var(--sar-type-caption)/1.55 var(--font-main);
-}
-
-/* The sensor leaders share the cropped video's 12:5 coordinate space. */
-.sar-showcase { width: min(1600px, 100%); margin: 0 auto; }
-.sar-sensor-detail, .sar-showcase-caption { width: min(1120px, calc(100% - 4rem)); margin-left: auto; margin-right: auto; }
-.sar-showcase button:focus-visible { outline: 2px solid var(--sar-accent); outline-offset: 5px; }
-.sar-robot-stage { position: relative; overflow: hidden; }
-.sar-robot-scene {
-    position: relative;
-    aspect-ratio: 12 / 5;
-    overflow: hidden;
-}
-.sar-robot-footage {
-    position: absolute;
-    inset: 0;
-    background: url('../Pictures/SAR/rosbot-sensor-poster.jpg?v=4') center / cover no-repeat;
-    filter: brightness(0.78) saturate(0.82);
-}
-.sar-showcase.is-loading .sar-robot-footage { background-image: url('../Pictures/SAR/rosbot-entrance-poster.jpg'); }
-.sar-robot-video { display: block; width: 100%; height: 100%; opacity: 0; }
-.sar-showcase.is-playing .sar-robot-video { opacity: 1; }
-.sar-robot-scene::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, #0b0c0e 0%, rgba(11, 12, 14, 0.8) 15%, transparent 43%, transparent 66%, rgba(11, 12, 14, 0.85) 88%, #0b0c0e 100%),
-        linear-gradient(180deg, #0b0c0e 0%, transparent 17%, transparent 78%, #0b0c0e 100%);
-}
-.sar-sensor-lines { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
-.sar-sensor-lines g { color: #d6d7d9; opacity: var(--sar-reveal, 1); transition: color 0.2s ease; }
-.sar-sensor-lines path { stroke: currentColor; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.sar-sensor-lines circle { fill: var(--sar-bg); stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.sar-sensor-lines marker path { stroke: var(--sar-accent); stroke-width: 1.1; }
-.sar-sensor-lines g.is-selected { color: var(--sar-accent); }
-.sar-sensor-lines .sar-internal-sensor > path { stroke-dasharray: 4 4; }
-.sar-sensor {
-    position: absolute;
-    z-index: 2;
-    display: flex;
-    align-items: baseline;
-    gap: 0.7rem;
-    width: 20%;
-    padding: 0.55rem 0;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    color: var(--sar-ink);
-    font: inherit;
-    cursor: pointer;
-    opacity: var(--sar-reveal, 1);
-    transition: color 0.2s ease;
-}
-.sar-sensor-index { font: var(--sar-type-meta) var(--font-mono); color: var(--sar-accent); }
-.sar-sensor strong { display: block; font-size: var(--sar-type-body); font-weight: 600; }
-.sar-sensor small { display: block; margin-top: 0.2rem; color: var(--sar-muted); font-size: var(--sar-type-caption); line-height: 1.4; }
-.sar-sensor[aria-pressed='true'] strong, .sar-sensor:hover strong { color: var(--sar-accent); }
-.sar-sensor--camera { left: 4%; top: 8%; }
-.sar-sensor--lidar { left: 79%; top: 9%; }
-.sar-sensor--proximity { left: 4%; top: 60%; }
-.sar-sensor--imu { left: 79%; top: 43%; }
-.sar-sensor--odometry { left: 79%; top: 75%; }
-.sar-sensor:disabled { cursor: default; pointer-events: none; }
-.sar-sensor-detail {
-    display: grid;
-    grid-template-columns: 1fr 3fr;
-    gap: 2rem;
-    min-height: 100px;
-    padding: 1.35rem 0;
-    border-top: 1px solid var(--sar-line);
-}
-.sar-detail-label { color: var(--sar-accent); font-size: var(--sar-type-body); font-weight: 600; }
-.sar-detail-copy { max-width: 720px; font-size: var(--sar-type-body); color: var(--sar-muted); line-height: 1.65; }
-.sar-showcase-caption { color: var(--sar-muted); font-size: var(--sar-type-caption); line-height: 1.65; }
-.sar-showcase-caption a { color: var(--sar-ink); text-underline-offset: 3px; white-space: nowrap; }
-.sar-live-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 5vw, 4.5rem); }
-.sar-live-evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; align-self: start; }
-.sar-live-evidence img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; background: var(--sar-surface); }
-.sar-behaviour-list { list-style: none; padding: 0; margin: 0; }
-.sar-behaviour-list li { padding: 1.4rem 0; border-top: 1px solid var(--sar-line); }
-.sar-behaviour-list li:first-child { padding-top: 0; border-top: 0; }
-.sar-behaviour-list h3 { font-weight: 600; letter-spacing: -0.025em; margin: 0 0 0.6rem; }
-.sar-behaviour-list p, .sar-calibration-note { font-size: var(--sar-type-body); color: var(--sar-muted); line-height: 1.7; }
-.sar-calibration-note { margin-top: 1.15rem; }
-.sar-calibration-note strong { color: var(--sar-ink); font-weight: 500; }
-.sar-results-summary {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.65rem, 3vw, 2.5rem);
-    margin-bottom: clamp(2.5rem, 6vw, 4rem);
-}
-.sar-results-summary strong { display: block; color: var(--sar-accent); font-size: clamp(1.625rem, 5.5vw, 4.25rem); font-weight: 500; letter-spacing: -0.055em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sar-results-summary small { font-size: var(--sar-type-body); }
-.sar-results-summary span { display: block; margin-top: 0.65rem; color: var(--sar-muted); font-size: var(--sar-type-caption); line-height: 1.4; }
-.sar-results-table { width: 100%; border-collapse: collapse; text-align: right; font-size: var(--sar-type-body); font-variant-numeric: tabular-nums; }
-.sar-results-table caption { text-align: left; margin-bottom: 0.65rem; color: var(--sar-ink); font-size: var(--sar-type-body); font-weight: 600; }
-.sar-results-table th, .sar-results-table td { padding: 0.95rem 0.8rem; border-bottom: 1px solid var(--sar-line); }
-.sar-results-table th:first-child { text-align: left; padding-left: 0; }
-.sar-results-table th:last-child, .sar-results-table td:last-child { padding-right: 0; }
-.sar-results-table thead { color: var(--sar-muted); font-size: var(--sar-type-caption); }
-.sar-results-table th { font-weight: 500; }
-.sar-results-note { max-width: 790px; margin: 1.1rem 0 2.75rem; color: var(--sar-muted); font-size: var(--sar-type-caption); line-height: 1.65; }
-.sar-source-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-top: 2rem; font-size: var(--sar-type-caption); }
-.sar-source-links > span { color: var(--sar-muted); }
-.sar-source-links a, .sar-results-note a { color: var(--sar-accent); text-underline-offset: 4px; }
-.sar-source-links a:hover, .sar-results-note a:hover { color: var(--sar-ink); }
-
-.sar-section {
-    padding: clamp(4.75rem, 9vw, 7.5rem) 0;
-    border-top: 1px solid var(--sar-line);
-}
-
-.sar-section-heading {
-    max-width: 820px;
-    margin-bottom: clamp(2.25rem, 5vw, 4rem);
-}
-
-.sar-eyebrow {
-    margin-bottom: 0.8rem;
-    font-size: var(--sar-type-meta);
-}
-
-.sar-section-heading h2 {
-    margin-bottom: 1rem;
-    color: var(--sar-ink);
-    font-size: var(--sar-type-heading);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.06;
-    text-wrap: balance;
-}
-
-.sar-section-heading > p:not(.sar-eyebrow) {
-    max-width: 760px;
-    color: var(--sar-muted);
-    font-size: var(--sar-type-body);
-    line-height: 1.62;
-}
-
-.sar-section-heading > .sar-gallery-hint { margin-top: 0.65rem; font-size: var(--sar-type-caption); }
-.sar-objective-layout {
-    display: grid;
-    gap: 1.4rem;
-}
-
-.sar-objective-media img {
-    display: block;
-    width: 100%;
-    max-height: 650px;
-    object-fit: contain;
-    background: var(--sar-surface);
-}
-
-.sar-objective-flow {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: center;
-    gap: 1.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0.85rem 0 0.4rem;
-    font-size: var(--sar-type-body);
-    font-weight: 600;
-    line-height: 1.35;
-}
-
-.sar-objective-flow li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
-.sar-flow-arrow { color: var(--sar-accent); }
-
-.sar-contributions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; padding-top: 1.25rem; border-top: 1px solid var(--sar-line); }
-.sar-contributions p { color: var(--sar-muted); font-size: var(--sar-type-body); line-height: 1.7; }
-.sar-contributions strong { color: var(--sar-ink); }
-.sar-contributions-together { grid-column: 1 / -1; }
-
-.sar-stage-list {
-    display: grid;
-    gap: 4rem;
-}
-
-.sar-stage-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1.62fr) minmax(270px, 0.78fr);
-    min-height: 440px;
-    align-items: center;
-    background: transparent;
-}
-
-.sar-stage-gallery {
-    display: grid;
-    gap: 1rem;
-    min-width: 0;
-    padding: 1rem;
-    background: transparent;
-}
-
-.sar-stage-gallery.is-stacked {
-    --card-step: clamp(40px, 6vw, 80px);
-    position: relative;
-    display: block;
-    height: 500px;
-    min-height: 0;
-    padding: 0;
-    overflow: clip;
-}
-
-.sar-stage-gallery--diagrams.is-stacked {
-    height: 620px;
-}
-
-.sar-stage-media {
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
+    --sar-accent: #a62a30;
+    scroll-margin-top: 48px;
     background: var(--color-white);
-}
-
-.sar-stage-media img {
-    display: block;
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-}
-
-.is-stacked .sar-stage-media {
-    position: absolute;
-    inset: 1rem auto 2.5rem 0.75rem;
-    display: flex;
-    flex-direction: column;
-    width: calc(100% - (var(--card-count) - 1) * var(--card-step) - 1.5rem);
-    border: 1px solid var(--color-border);
-    border-radius: var(--sar-media-radius);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-    transform: translateX(calc(var(--card-offset) * var(--card-step))) translateY(calc(var(--card-depth) * 14px)) scale(calc(1 - var(--card-depth) * 0.035));
-    transition: transform 0.3s ease, border-color 0.3s ease;
-    cursor: pointer;
-}
-
-.is-stacked .sar-stage-media.is-active { border-color: var(--color-white); }
-
-.is-stacked .sar-stage-media img {
-    flex: 1;
-    min-height: 0;
-    height: 0;
-    max-height: none;
-    padding: 0.75rem;
-    opacity: 1;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-
-.is-stacked .sar-stage-media.is-active img {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.sar-stack-select {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    width: 100%;
-    min-height: 48px;
-    padding: 0;
-    border: 0;
-    border-top: 1px solid var(--color-border);
-    background: var(--color-white);
-    color: var(--color-text-muted);
-    text-align: left;
-    font-family: var(--font-main);
-    font-size: var(--sar-type-caption);
-    line-height: 1.3;
-    cursor: pointer;
-}
-
-.sar-stack-select span {
-    flex: 0 0 auto;
-    padding: 0.5rem 0.6rem;
-    white-space: nowrap;
-    text-align: center;
-    font-size: var(--sar-type-meta);
-}
-
-.sar-stack-select strong {
-    font-weight: 400;
-    padding-right: 0.75rem;
-}
-
-.sar-stack-select[aria-pressed="true"] {
     color: var(--color-text);
 }
 
-.sar-stack-select:focus-visible {
-    outline: 2px solid var(--sar-accent);
-    outline-offset: -3px;
-}
+#search-and-rescue a { color: var(--sar-accent); }
 
-.sar-stage-copy {
-    --sar-stage-inset: clamp(1.6rem, 3.4vw, 2.8rem);
-    align-self: center;
-    padding: var(--sar-stage-inset) 0 var(--sar-stage-inset) var(--sar-stage-inset);
-}
-
-.sar-stage-copy > span {
-    display: block;
-    margin-bottom: 0.8rem;
-    font-size: var(--sar-type-meta);
-}
-
-.sar-stage-copy h3 {
-    margin-bottom: 1rem;
-    color: var(--sar-ink);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-}
-
-.sar-stage-copy p {
-    color: var(--sar-muted);
-    font-size: var(--sar-type-body);
-    line-height: 1.7;
-}
-
-.sar-stage-copy .sar-stage-chain {
-    margin-top: 1.25rem;
-    color: var(--sar-ink);
-    font-size: var(--sar-type-caption);
-}
-
-.sar-system-diagram {
-    --sar-diagram-inset: clamp(1rem, 4vw, 2.75rem);
-    margin: 0;
-    padding: var(--sar-diagram-inset);
-    border-radius: var(--sar-media-radius);
-    background: var(--sar-surface);
-}
-
-.sar-system-diagram figcaption { margin-bottom: 1.25rem; }
-.sar-system-diagram strong { font-size: var(--sar-type-body); font-weight: 600; }
-.sar-system-diagram h3 { margin: 0; color: var(--sar-ink); font-weight: 600; letter-spacing: -0.025em; }
-.sar-system-diagram p { margin: 0; }
-.sar-mission-flow { display: grid; }
-
-.sar-system-inputs {
-    justify-self: center;
-    padding: 0 0.5rem 0.6rem;
-    text-align: center;
-}
-
-.sar-system-inputs strong { display: block; margin-bottom: 0.15rem; }
-.sar-system-inputs p, .sar-robot-controller p, .sar-exchange-key p,
-.sar-control-flow small, .sar-local-branches span {
-    color: var(--sar-muted);
-    font-size: var(--sar-type-caption);
-    line-height: 1.5;
-}
-
-.sar-input-connector, .sar-rover-connector {
-    display: block;
+.sar-content {
+    width: min(100% - clamp(2.5rem, 6.4vw, 7.2rem), 120rem);
     margin-inline: auto;
-    stroke: var(--sar-accent);
-    stroke-width: 1.5;
-    stroke-linecap: round;
+    padding: clamp(1.75rem, 4.5vh, 3.75rem) 0 clamp(4rem, 7vw, 7rem);
+}
+
+.sar-header > p:last-child {
+    max-width: 86ch;
+    margin-top: .85rem;
+    font-size: clamp(1rem, 1.42vw, 1.25rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+.sar-showcase {
+    max-width: 96rem;
+    margin-inline: auto;
+}
+
+.sar-stage {
+    position: relative;
+    aspect-ratio: 12 / 5;
+    overflow: hidden;
+    background: var(--color-bg);
+}
+
+.sar-robot, .sar-runs {
+    position: absolute;
+    inset: 0;
+    transition: opacity .7s ease, transform 1s cubic-bezier(.22,.61,.36,1);
+}
+
+.sar-robot {
+    transform-origin: center;
+    background: #f5f5f5;
+    display: grid;
+    place-items: center;
+}
+
+.sar-entrance, .sar-sensors {
+    position: absolute;
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.sar-sensors {
+    color: var(--sar-accent);
+    overflow: visible;
+    pointer-events: none;
+    font: 600 31px var(--font-main);
+    letter-spacing: -.02em;
+    fill: var(--color-text);
+}
+
+.sar-narrow { display: none; }
+.sar-sensors text {
+    stroke: #ffffffba;
+    stroke-width: 5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+
+.sar-sensors g > path {
+    stroke: #282a2e;
+    stroke-width: 1.8;
+    filter: drop-shadow(0 0 1.6px white) drop-shadow(0 0 1px white);
+    fill: none;
+    marker-end: url(#sar-tip);
     stroke-linejoin: round;
 }
 
-.sar-team-coordinator {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+.sar-internal path { stroke-dasharray: 9 6; }
+
+.sar-sensors g > g { opacity: 0; }
+.sar-labelled .sar-sensors g > g { opacity: 1; }
+.sar-sensors g > g:nth-child(2) { --lag: .06s; }
+.sar-sensors g > g:nth-child(3) { --lag: .12s; }
+.sar-sensors g > g:nth-child(4) { --lag: .03s; }
+.sar-sensors g > g:nth-child(5) { --lag: .09s; }
+
+.sar-runs {
+    display: grid;
+    grid-template-columns: .979fr .747fr 1.294fr;
     align-items: center;
-    gap: 0.65rem 1.25rem;
-    padding: 1rem clamp(0.75rem, 2.6vw, 1.75rem);
-    border-left: 2px solid var(--sar-accent);
-    background: var(--sar-accent-soft);
+    gap: 1.2%;
+    opacity: 0;
+    transform: scale(1.18);
+    visibility: hidden;
+    transition-property: opacity, transform, visibility;
 }
 
-.sar-team-coordinator h3 { margin-bottom: 0.25rem; }
-.sar-team-coordinator h3 + p { color: var(--sar-muted); font-size: var(--sar-type-caption); }
-.sar-coordinator-host {
-    color: var(--sar-accent);
-    font-size: var(--sar-type-caption);
-}
+.sar-runs figure { text-align: center; }
+.sar-runs img { filter: brightness(1.24); }
+.sar-stage button { display: none; }
 
-.sar-robot-pair, .sar-exchange-key, .sar-local-branches {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sar-diagram-inset);
-}
-
-.sar-robot-controller {
-    padding: 0.55rem 0 0;
-    text-align: center;
-}
-
-.sar-robot-controller h3 { margin-bottom: 0.15rem; }
-.sar-assignment { color: var(--sar-accent); stroke: var(--sar-accent); }
-.sar-feedback { color: var(--sar-muted); stroke: var(--sar-muted); }
-.sar-exchange-key { list-style: none; margin: 1.5rem 0 0; padding: 0; }
-.sar-exchange-key li { display: flex; align-items: baseline; gap: 0.55rem; }
-.sar-exchange-key li > span { font: 1.25rem/1 var(--font-mono); }
-
-.sar-local-stack { margin-top: 1.75rem; padding-top: 1.75rem; border-top: 1px solid var(--sar-line); }
-.sar-control-flow {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.5rem;
-    list-style: none;
-    margin: 1.2rem 0 1.5rem;
-    padding: 0;
-}
-
-.sar-control-flow li {
+.sar-map {
     position: relative;
-    padding-right: 0.75rem;
+    min-height: 0;
 }
 
-.sar-control-flow li:not(:last-child)::after {
+.sar-targets {
     position: absolute;
-    content: '';
-    top: 0.72rem;
-    left: calc(100% + 0.15rem);
-    width: 0.4rem;
-    height: 0.4rem;
-    border: solid var(--sar-accent);
-    border-width: 1px 1px 0 0;
-    transform: rotate(45deg);
-}
-
-.sar-control-flow strong, .sar-control-flow small, .sar-local-branches strong { display: block; }
-.sar-local-branches { padding-top: 1rem; border-top: 1px solid var(--sar-line); }
-.sar-redesign-context { display: grid; grid-template-columns: 0.85fr 1.4fr; gap: 3rem; align-items: center; margin-top: clamp(3rem, 6vw, 5rem); }
-.sar-redesign-copy h3 { margin-bottom: 1rem; font-size: var(--sar-type-subheading); font-weight: 500; letter-spacing: -0.035em; line-height: 1.15; }
-.sar-redesign-copy > p:last-child { color: var(--sar-muted); font-size: var(--sar-type-body); line-height: 1.75; }
-.sar-design-record { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.sar-design-record figure { display: grid; grid-template-rows: 1fr auto; }
-.sar-design-record img { display: block; width: 100%; height: 280px; object-fit: cover; object-position: center 40%; }
-.sar-design-sketch img { object-fit: contain; padding: 0.75rem; background: #d8dad7; }
-
-.sar-calibration-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.5rem, 3vw, 2rem);
-}
-
-.sar-calibration-card {
-    display: grid;
-    grid-template-rows: auto auto 1fr;
-}
-
-.sar-card-label {
-    margin-bottom: 0.6rem;
-    font-size: var(--sar-type-body);
-    font-weight: 600;
-}
-
-.sar-calibration-card img {
-    display: block;
+    inset: 0;
     width: 100%;
-    height: 325px;
-    object-fit: contain;
-    padding: 0.75rem;
-    background: #f6f7f5;
+    height: 100%;
+    pointer-events: none;
+    fill: none;
+    stroke: #ffda51;
+    filter: drop-shadow(0 0 2px #171000);
 }
 
-.sar-validation-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.5rem, 3vw, 2rem);
+.sar-targets circle {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 2px;
 }
 
-.sar-world-card {
-    display: grid;
-    grid-template-rows: auto 1fr;
+.show-runs, .image-lightbox:has(.sar-targets) {
+    --sar-hold: 4s;
+    --sar-fade: .5s;
+    --sar-open: calc(var(--sar-hold) + var(--sar-fade));
 }
 
-.sar-world-card img {
-    display: block;
+.sar-targets circle { opacity: .55; }
+.sar-victim-cue { display: none; }
+:is(.show-runs .sar-in-view, .image-lightbox[open]) .sar-targets circle {
+    animation: sar-dim var(--sar-fade) var(--sar-hold) both;
+}
+:is(.show-runs .sar-in-view, .image-lightbox[open]) .sar-victim-cue {
+    display: inline;
+    animation: sar-point var(--sar-fade) var(--sar-hold) both;
+}
+.sar-victim-cue path {
+    stroke: #ffe44b;
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sar-victim-cue rect { fill: #ffe44b; stroke: none; }
+.sar-victim-cue text {
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: #211e14;
+    stroke: none;
+    font: 600 44px var(--font-main);
+}
+
+/* Match the GIF's centred, contained bounds when the map is enlarged. */
+.image-lightbox figure:has(.sar-targets) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.image-lightbox .sar-targets,
+.image-lightbox figure:has(.sar-targets) img {
+    position: static;
+    grid-area: 1 / 1;
     width: 100%;
-    height: 390px;
-    object-fit: contain;
-    background: #202522;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
 }
 
-.sar-lessons-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: start;
+.sar-runs-caption {
+    display: none;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    text-align: center;
+    font-size: clamp(.78rem, 1.1vw, 1rem);
+    line-height: 1.4;
 }
 
-.sar-lesson-copy p {
-    color: var(--sar-muted);
-    font-size: var(--sar-type-body);
-    line-height: 1.75;
+.show-runs .sar-runs-caption { display: grid; }
+.sar-runs-caption p { min-height: 0; margin: 0; }
+.sar-runs-caption span { margin-left: 1rem; white-space: nowrap; }
+.sar-runs-caption span::before {
+    content: "";
+    display: inline-block;
+    width: .7em;
+    height: .7em;
+    margin-right: .4em;
+    border: 2px solid #ffda51;
+    border-radius: 50%;
+    box-shadow: 0 0 1px #583a00;
+    vertical-align: -.08em;
 }
 
-.sar-lesson-copy p + p {
-    margin-top: 1rem;
+.sar-showcase.show-runs .sar-robot {
+    opacity: 0;
+    transform: scale(.42);
 }
 
-.sar-lesson-copy .sar-layer-line {
-    color: var(--sar-ink);
-    font-size: var(--sar-type-caption);
-    line-height: 1.6;
-}
-
-.sar-skill-stack {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem 1rem;
-    margin: 0;
-    padding: 0;
-    color: var(--sar-muted);
-    font-size: var(--sar-type-caption);
-}
-
-.sar-footer {
-    background: #0b0c0e;
-    border-top: 1px solid var(--sar-line);
-}
-
-#search-and-rescue .project-nav-line {
-    background: rgba(255, 255, 255, 0.24);
-}
-
-#search-and-rescue .project-nav-text {
-    color: rgba(255, 255, 255, 0.6);
-}
-
-#search-and-rescue .project-nav-item:hover .project-nav-line {
-    background: rgba(255, 255, 255, 0.55);
-}
-
-#search-and-rescue .project-nav-item:hover .project-nav-text {
-    color: var(--sar-ink);
-}
-
-#search-and-rescue .project-nav-item.active .project-nav-line {
-    background: var(--sar-accent);
-}
-
-#search-and-rescue .project-nav-item.active .project-nav-text {
-    color: var(--sar-accent);
+.sar-showcase.show-runs .sar-runs {
+    visibility: visible;
+    transform: scale(1);
     opacity: 1;
 }
 
-/* A single hierarchy for copy, labels and headings throughout SAR. */
-#search-and-rescue h3 { font-size: var(--sar-type-subheading); line-height: 1.2; }
-#search-and-rescue .project-kicker { font-size: var(--sar-type-meta); }
+.sar-views {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    padding-top: .6rem;
+}
 
-@media (min-width: 1201px) and (max-width: 1430px) {
-    .sar-inner {
-        width: calc(100% - 194px);
-        margin-right: 2rem;
-        margin-left: 162px;
+.sar-views button {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    min-height: 44px;
+    padding-inline: .2rem;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: 500 .94rem var(--font-main);
+    cursor: pointer;
+}
+
+.sar-views button:hover, .sar-views button[aria-pressed="true"] {
+    color: var(--sar-accent);
+    border-color: currentColor;
+}
+
+.sar-gallery {
+    max-width: 77rem;
+    margin: clamp(3rem, 6vw, 6rem) auto 0;
+}
+
+.sar-mosaic {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1.7fr 1.25fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    aspect-ratio: 2.25;
+    gap: clamp(.45rem, 1vw, 1rem);
+    margin-top: 1.6rem;
+}
+
+.sar-content .sar-mosaic img {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+}
+
+.sar-mosaic img:nth-child(4) { grid-area: 1 / 3 / 3 / 4; }
+.sar-mosaic img:last-child { object-position: center 16%; }
+
+@media (max-width: 800px) {
+    .sar-stage { aspect-ratio: 1; }
+    .sar-entrance, .sar-sensors {
+        width: 133.333%;
+        left: -16.6667%;
+    }
+    .sar-entrance {
+        mask-image: linear-gradient(transparent, black 7%, black 91%, transparent);
+    }
+    .sar-wide { display: none; }
+    .sar-narrow { display: inline; font-size: 45px; }
+    .sar-narrow g > path { stroke-width: 3; }
+    .sar-runs {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 3%;
+        padding-inline: 7%;
+    }
+    .sar-runs figure {
+        flex: none;
+        width: 100%;
+        scroll-snap-align: center;
+        height: 100%;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        padding-block: .8rem;
+    }
+    .sar-runs figure img { height: 100%; min-height: 0; object-fit: contain; }
+    .sar-runs-caption { text-wrap: balance; }
+    .show-runs .sar-stage button {
+        display: block;
+        position: absolute;
+        top: calc(50% - 22px);
+        height: 44px;
+        width: 32px;
+        border: 0;
+        font: 1.8rem/1 var(--font-main);
+        background: rgb(255 255 255 / 93%);
+        color: var(--sar-accent);
+        cursor: pointer;
+    }
+    .sar-prev { left: 0; }
+    .sar-forward { right: 0; }
+    .sar-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 41vw; aspect-ratio: auto; }
+    .sar-mosaic img:nth-child(4) {
+        grid-area: 2 / 1 / 3 / 3;
+        object-position: center 22%;
     }
 }
 
-@media (max-width: 920px) {
-    .sar-redesign-context { grid-template-columns: 1fr; gap: 2rem; }
-    .sar-live-layout { grid-template-columns: 1fr; }
-    .sar-live-evidence { max-width: 600px; }
+@media (prefers-reduced-motion: no-preference) {
+    .sar-labelled .sar-sensors g > g { animation: sar-label .25s var(--lag, 0s) both; }
+    .sar-labelled .sar-sensors g > g:not(.sar-internal) > path { animation: sar-trace .36s var(--lag, 0s) ease-out both; }
 
-    .sar-stage-card {
-        grid-template-columns: 1fr;
-    }
+    /* Leave the map coordinates untouched while the frame opens around them. */
+    .show-runs .sar-stage { animation: sar-open-frame .62s var(--sar-open) ease-in-out both; }
+    .show-runs .sar-runs figcaption { animation: sar-label .4s var(--sar-open) both; }
+    .show-runs .sar-runs-caption { animation: sar-open-key .62s var(--sar-open) ease-in-out both; }
+}
 
-    .sar-stage-copy { padding: 1rem 0 0; }
+@keyframes sar-dim {
+    from { stroke: #ffe44b; stroke-width: 3px; opacity: 1; }
+    to { stroke: #ffda51; stroke-width: 2px; opacity: .55; }
+}
+@keyframes sar-point {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes sar-open-frame {
+    from { clip-path: inset(5% 0); }
+    to { clip-path: inset(0); }
+}
+@keyframes sar-open-key {
+    from { grid-template-rows: 0fr; opacity: 0; }
+    to { grid-template-rows: 1fr; opacity: 1; }
+}
 
-    .sar-calibration-grid,
-    .sar-validation-grid {
-        grid-template-columns: 1fr;
-    }
+@keyframes sar-trace {
+    from { stroke-dashoffset: 760; stroke-dasharray: 760; }
+    to { stroke-dashoffset: 0; stroke-dasharray: 760; }
+}
 
-    .sar-calibration-card img,
-    .sar-world-card img {
-        height: auto;
-        max-height: 620px;
-    }
+@keyframes sar-label { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .sar-robot, .sar-runs { transition: none; }
+    .show-runs, .image-lightbox:has(.sar-targets) { --sar-fade: 0s; }
+}
+
+.sar-stack, .sar-next {
+    max-width: 77rem;
+    margin: clamp(3rem, 6vw, 6rem) auto 0;
+}
+
+.sar-prose {
+    max-width: 46rem;
+    margin-inline: auto;
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    line-height: 1.55;
+    text-wrap: pretty;
+}
+
+.sar-prose p { margin-top: .9em; }
+
+.sar-sequence, .sar-plots, .sar-next {
+    display: grid;
+    gap: clamp(1.25rem, 2.4vw, 2.5rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sar-sequence {
+    grid-template-columns: 1.84fr 1fr 1.33fr;
+    margin-block: clamp(2.25rem, 4vw, 3.75rem);
+}
+
+.sar-content figure { min-width: 0; }
+
+.sar-content img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.sar-content figcaption {
+    margin-top: .8rem;
+    font: .8rem/1.55 var(--font-mono);
+    color: var(--color-text-muted);
+}
+
+.sar-runs figcaption {
+    font-size: clamp(.7rem, 1.05vw, .875rem);
+    color: var(--color-text);
+    text-wrap: balance;
+}
+
+@media (min-width: 801px) and (max-width: 999px) {
+    .sar-runs figcaption { font: .75rem/1.2 var(--font-main); margin-top: .45rem; }
+}
+
+.sar-sequence figcaption {
+    font: 1rem/1.55 var(--font-main);
+    max-width: 43ch;
+    text-wrap: pretty;
+}
+
+.sar-sequence strong {
+    display: block;
+    margin-bottom: .3rem;
+    font-weight: 600;
+    font-size: 1.25rem;
+    letter-spacing: -.025em;
+    color: var(--color-text);
+}
+
+.sar-calibration {
+    border-block: 1px solid var(--color-border);
+}
+
+.sar-calibration summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 500;
+    padding-block: 1rem;
+}
+
+.sar-calibration summary::-webkit-details-marker { display: none; }
+.sar-calibration summary::after { content: "+"; font-size: 1.5rem; line-height: 1; }
+.sar-calibration[open] summary::after { content: "−"; }
+.sar-calibration summary:hover { color: var(--sar-accent); }
+.sar-calibration p { margin-block: 1.5rem; }
+.sar-plots { margin-bottom: 2rem; }
+
+.sar-next {
+    align-items: center;
+    gap: clamp(2rem, 6vw, 6rem);
+}
+
+#search-and-rescue .sar-next p a {
+    color: inherit;
+    text-decoration: underline 1px #858585;
+    text-underline-offset: .16em;
+}
+
+#search-and-rescue .sar-next p a:is(:hover, :focus-visible) {
+    text-decoration-color: currentColor;
+}
+
+.sar-next img {
+    aspect-ratio: 6 / 5;
+    object-fit: cover;
+    object-position: 50% 35%;
+}
+
+.sar-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 1.5rem;
+    font-size: .95rem;
+}
+
+.sar-links a:hover {
+    border-color: var(--sar-accent);
+    background: #fcf5f5;
 }
 
 @media (max-width: 768px) {
-    .sar-inner, .sar-sensor-detail, .sar-showcase-caption { width: calc(100% - 2.5rem); }
-    .sar-project-brief { grid-template-columns: 1fr; gap: 0.5rem; }
-    .sar-contributions { grid-template-columns: 1fr; }
-
-    .sar-header {
-        padding: 3rem 1.25rem 1.5rem;
-    }
-
-    .sar-sensor-detail { grid-template-columns: 1fr; gap: 0.55rem; min-height: 145px; }
-    .sar-robot-stage { overflow: hidden; }
-    .sar-robot-scene { width: 160%; margin-left: -42%; }
-    .sar-robot-scene::after { background: linear-gradient(180deg, #0b0c0e 0%, transparent 20%, transparent 75%, #0b0c0e 100%); }
-    .sar-sensor-lines g > path { display: none; }
-    .sar-sensor-lines circle { r: 7; stroke-width: 2; }
-    .sar-sensor-lines g.is-selected circle { fill: var(--sar-accent); stroke: #fff; }
-    .sar-sensor-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; margin: 0.5rem 1.25rem 0; }
-    .sar-sensor { position: static; width: auto; padding: 0.9rem 0; border-bottom: 1px solid var(--sar-line); }
-    .sar-results-table th, .sar-results-table td { padding: 0.75rem 0.35rem; font-size: var(--sar-type-caption); }
-
-    .sar-objective-flow {
+    .sar-sequence, .sar-next, .sar-plots {
         grid-template-columns: 1fr;
-        gap: 0.35rem;
+        max-width: 32rem;
+        margin-inline: auto;
+        gap: 2rem;
     }
-
-    .sar-objective-flow li { flex-direction: column; align-items: start; gap: 0.35rem; }
-    .sar-flow-arrow { transform: rotate(90deg); }
-
-    .sar-lessons-grid {
-        grid-template-columns: 1fr;
-    }
-    .sar-design-record img { height: 300px; }
+    .sar-sequence figcaption { max-width: none; }
 }
 
-@media (max-width: 600px) {
-    .sar-exchange-key, .sar-control-flow, .sar-local-branches { grid-template-columns: 1fr; }
-    .sar-exchange-key, .sar-local-branches { gap: 0.65rem; }
-    .sar-control-flow { gap: 1.35rem; }
-    .sar-control-flow li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.5rem; align-items: baseline; padding-right: 0; }
-    .sar-control-flow li:not(:last-child)::after {
-        top: calc(100% + 0.36rem);
-        left: 0.7rem;
-        transform: rotate(135deg);
+@media (prefers-reduced-motion: no-preference) {
+    .page.animate .sar-header,
+    .sar-calibration[open] .sar-plots { animation: fadeInUp .35s ease; }
+    @supports (animation-timeline: view()) {
+        .sar-sequence figure, .sar-next > * {
+            animation: fadeInUp linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 32%;
+        }
     }
-
-    .sar-design-record { grid-template-columns: 1fr; }
-    .sar-design-record img { height: auto; max-height: 360px; }
-}
-
-@media (max-width: 560px) {
-    .sar-stage-gallery.is-stacked {
-        --card-step: 36px;
-        height: 420px;
-    }
-
-    .sar-stage-gallery--diagrams.is-stacked {
-        height: 520px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .page.animate .sar-header > * {
-        opacity: 1;
-        transform: none;
-        animation: none;
-    }
-
-    .sar-button,
-    .sar-stage-media img,
-    .is-stacked .sar-stage-media {
-        transition: none;
-    }
-
-    .sar-sensor, .sar-sensor-lines g { transition: none !important; }
 }
 
 /* Go2 Search & Rescue */
@@ -4355,12 +4056,14 @@
     padding: var(--go2-opening-top) 0 clamp(4rem, 9vw, 8rem);
 }
 
+.sar-header,
 .go2-header {
     width: min(100%, 85rem);
     margin: 0 auto clamp(.9rem, 2.1vh, 1.4rem);
     text-align: left;
 }
 
+.sar-header h1,
 .go2-header h1 {
     margin: 0;
     font-size: clamp(2.45rem, 5.3vw, 4.65rem);
@@ -4370,6 +4073,7 @@
     text-wrap: balance;
 }
 
+.sar-header .project-kicker,
 .go2-header .project-kicker {
     margin-bottom: .55rem;
 }
@@ -4486,6 +4190,8 @@
     margin-bottom: 0;
 }
 
+.sar-gallery h2,
+.sar-prose h2,
 .go2-section h2 {
     font-size: clamp(1.35rem, 2.6vw, 2.2rem);
     font-weight: 600;
@@ -5010,6 +4716,7 @@
     list-style: none;
 }
 
+.sar-links a,
 .go2-footer a,
 .go2-presentation-source {
     display: inline-flex;

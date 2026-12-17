@@ -1,3 +1,70 @@
+/* Shared skills summary above the contact footer */
+.project-skills {
+    width: min(100%, 48rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+    text-align: left;
+    color: var(--project-ink, inherit);
+    scroll-margin-top: 48px;
+}
+
+.project-page--dark .project-skills {
+    color: var(--project-ink, var(--color-white));
+}
+
+.project-skills h2 {
+    font: 500 0.82rem/1.5 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.project-skills p {
+    margin: 0.7rem 0 1rem;
+    font-size: clamp(1rem, 1.5vw, 1.14rem);
+    line-height: 1.55;
+    text-wrap: pretty;
+}
+
+.project-skills dl > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 1.1rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    padding-block: 0.85rem;
+    font-size: 0.96rem;
+    line-height: 1.55;
+}
+
+.project-skills dt {
+    font-weight: 600;
+}
+
+.project-skills dd {
+    min-width: 0;
+    color: var(--project-muted, var(--color-text-muted));
+}
+
+.project-page--dark .project-skills dd {
+    color: var(--project-muted, color-mix(in srgb, currentColor 85%, transparent));
+}
+
+.dark-section .project-skills {
+    width: min(100% - 2.5rem, 48rem);
+    padding-bottom: 0;
+}
+
+.sar-content .project-skills,
+.go2-content .project-skills {
+    padding-bottom: 0;
+}
+
+@media (max-width: 600px) {
+    .project-skills dl > div {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+    }
+}
+
 /* ==================== */
 /* PROJECT SIDEBAR NAV */
 /* ==================== */

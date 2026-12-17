@@ -57,10 +57,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=20261212-1">
-    <link rel="stylesheet" href="css/home.css?v=20260904-1">
-    <link rel="stylesheet" href="css/projects.css?v=20260810-2">
-    <link rel="stylesheet" href="css/project-themes.css?v=20261211-5">
+    <link rel="stylesheet" href="css/base.css?v=20261216-5">
+    <link rel="stylesheet" href="css/home.css?v=20261216-5">
+    <link rel="stylesheet" href="css/projects.css?v=20261216-5">
+    <link rel="stylesheet" href="css/project-themes.css?v=20261217-1">
     <script type="importmap">
     {
         "imports": {
@@ -128,7 +128,7 @@
                     <h2 class="projects-heading">Featured Projects</h2>
                     <div class="project-cards">
                         <!-- Project 1: Swarm Tracking -->
-                        <div class="project-card" onclick="showPage('swarm-tracking')">
+                        <a class="project-card" href="#swarm-tracking" onclick="showPage('swarm-tracking'); return false;">
                             <div class="card-media">
                                 <video loop muted playsinline preload="none" poster="Pictures/swarm-tracking-poster.jpg" data-page-video>
                                     <source src="videos/swarm-tracking-demo.web.mp4" type="video/mp4">
@@ -140,10 +140,16 @@
                                 <p class="card-solution"><strong>Solution:</strong> Developed a three-state adaptive algorithm achieving 94.41% line-of-sight persistence.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
-                        </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Swarm simulation</li>
+                                <li>Python</li>
+                                <li>State machines</li>
+                                <li>Parameter tuning</li>
+                            </ul>
+                        </a>
 
                         <!-- Project 2: Task Scheduling -->
-                        <div class="project-card" onclick="showPage('task-scheduling')">
+                        <a class="project-card" href="#task-scheduling" onclick="showPage('task-scheduling'); return false;">
                             <div class="card-media">
                                 <img src="Pictures/Task_Scheduling.png" alt="Task Scheduling">
                             </div>
@@ -153,10 +159,16 @@
                                 <p class="card-solution"><strong>Solution:</strong> Adapted classic heuristics (HEFT, CPoP) for online execution with real-time recalibration.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
-                        </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Online scheduling</li>
+                                <li>Python</li>
+                                <li>Heuristics (HEFT, CPoP)</li>
+                                <li>Conditional DAGs</li>
+                            </ul>
+                        </a>
 
                         <!-- Project 3: CO2 Prediction -->
-                        <div class="project-card" onclick="showPage('co2-prediction')">
+                        <a class="project-card" href="#co2-prediction" onclick="showPage('co2-prediction'); return false;">
                             <div class="card-media">
                                 <img src="Pictures/Co2_project.png" alt="CO2 Prediction Model">
                             </div>
@@ -166,10 +178,17 @@
                                 <p class="card-solution"><strong>Solution:</strong> Built an Ignition SCADA system with 95% hourly accuracy, selected as ICC 2024 finalist.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
-                        </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Ignition SCADA</li>
+                                <li>Predictive modelling</li>
+                                <li>Python</li>
+                                <li>SQL</li>
+                                <li>HMI design</li>
+                            </ul>
+                        </a>
 
                         <!-- Project 4: Mobile Robot -->
-                        <div class="project-card" onclick="showPage('ai-robot')">
+                        <a class="project-card" href="#ai-robot" onclick="showPage('ai-robot'); return false;">
                             <div class="card-media">
                                 <img src="Pictures/project4_finalfront.jpg" alt="Completed ROS 2 voice-controlled rover">
                             </div>
@@ -179,7 +198,15 @@
                                 <p class="card-solution"><strong>Solution:</strong> Built a modular ROS 2 rover with Vosk speech recognition, YOLO person detection, and a Raspberry Pi motor-control stack.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
-                        </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>ROS 2</li>
+                                <li>Python</li>
+                                <li>Speech recognition (Vosk)</li>
+                                <li>YOLO</li>
+                                <li>Ras Pi</li>
+                                <li>PWM motor control</li>
+                            </ul>
+                        </a>
 
                         <!-- Project 5: Portable Vacuum Chamber -->
                         <a class="project-card" href="#portable-vacuum-chamber" onclick="showPage('portable-vacuum-chamber'); return false;">
@@ -192,6 +219,13 @@
                                 <p class="card-solution"><strong>Solution:</strong> Designed, prototyped, fabricated and pump-down tested a compact chamber for the Space Robotics Lab.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Mechanical design</li>
+                                <li>SolidWorks</li>
+                                <li>Engineering drawings</li>
+                                <li>Rapid prototyping</li>
+                                <li>Vacuum testing</li>
+                            </ul>
                         </a>
 
                         <!-- Project 6: Thermal Vacuum Chamber Control -->
@@ -207,6 +241,18 @@
                                 <p class="card-solution"><strong>Solution:</strong> Validated the architecture on a bench prototype, then developed the HMI, LN₂ control, dedicated PCB and model-based control logic.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Control systems</li>
+                                <li>PI/PID control</li>
+                                <li>System identification</li>
+                                <li>MATLAB</li>
+                                <li>ESP32</li>
+                                <li>C++</li>
+                                <li>PCB design</li>
+                                <li>Hardware integration</li>
+                                <li>Python</li>
+                                <li>HMI design</li>
+                            </ul>
                         </a>
 
                         <!-- Project 7: Autonomous Search & Rescue Rovers -->
@@ -220,6 +266,13 @@
                                 <p class="card-solution"><strong>Solution:</strong> Built and calibrated the rover autonomy stack across motion control, local mapping, path planning, victim handling and multi-robot coordination.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>Python</li>
+                                <li>Webots sim</li>
+                                <li>Motion control</li>
+                                <li>Differential-drive calibration</li>
+                                <li>SLAM Lite</li>
+                            </ul>
                         </a>
                         <a class="project-card" href="#go2-sar-phase-2" onclick="showPage('go2-sar-phase-2'); return false;">
                             <div class="card-media">
@@ -233,6 +286,16 @@
                                 <p class="card-solution"><strong>Solution:</strong> Turn drone footage into a map and victim coordinates that ground robots can use to navigate and verify findings.</p>
                                 <span class="card-link">View Project →</span>
                             </div>
+                            <ul class="skill-list card-skills" aria-label="Skills">
+                                <li>ROS 2</li>
+                                <li>Nav2</li>
+                                <li>SLAM</li>
+                                <li>LiDAR processing</li>
+                                <li>MPPI controller tuning</li>
+                                <li>YOLO26 segmentation</li>
+                                <li>NVIDIA Jetson</li>
+                                <li>Docker</li>
+                            </ul>
                         </a>
                     </div>
 
@@ -250,6 +313,12 @@
                                 <h3>Built a Basic CPU to process PID Control</h3>
                                 <p>We built a processor from first principles, then specialised its datapath and instruction set for fixed-point PID control.</p>
                                 <span class="card-link">View Hackathon Project →</span>
+                                <ul class="skill-list card-skills" aria-label="Skills">
+                                    <li>Verilog</li>
+                                    <li>CPU design</li>
+                                    <li>Fixed-point PID</li>
+                                    <li>Assembly</li>
+                                </ul>
                             </div>
                         </a>
                     </section>
@@ -327,9 +396,9 @@
                     <span class="project-nav-line"></span>
                     <span class="project-nav-text">Solution</span>
                 </a>
-                <a href="#p1-tech" class="project-nav-item" data-section="p1-tech">
+                <a href="#swarm-tracking-skills" class="project-nav-item" data-section="swarm-tracking-skills">
                     <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Tech</span>
+                    <span class="project-nav-text">Skills</span>
                 </a>
             </nav>
 
@@ -502,19 +571,49 @@
                             in resource-constrained, decentralized systems, <strong>adaptability is more powerful than raw speed</strong>.
                         </p>
 
-                        <h3>Tech Stack</h3>
-                        <ul class="tech-stack-dark">
-                            <li>Python</li>
-                            <li>Pygame</li>
-                            <li>NumPy</li>
-                            <li>Git</li>
-                        </ul>
-
                         <a href="https://github.com/gabefromvbucks/swarm_tracking_simulation_final" target="_blank" class="github-link">
                             View Code on GitHub →
                         </a>
                     </div>
                 </div>
+
+                <section class="project-skills" id="swarm-tracking-skills" aria-labelledby="swarm-tracking-skills-title">
+                    <h2 id="swarm-tracking-skills-title">Skills applied</h2>
+                    <p>I wrote the logic that let each agent switch between tracking and searching, then tested how long the swarm kept a faster target in sight.</p>
+                    <dl>
+                        <div>
+                            <dt>Simulation</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>Python</li>
+                                    <li>Pygame</li>
+                                    <li>NumPy</li>
+                                    <li>Multi-agent simulation</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Coordination</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>Decentralised control</li>
+                                    <li>Finite-state machines</li>
+                                    <li>Target tracking</li>
+                                    <li>Memory-based search</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Evaluation</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>Parameter tuning</li>
+                                    <li>Line-of-sight benchmarks</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
             </div>
 
             <!-- Dark Footer -->
@@ -665,6 +764,44 @@
                             </a>
                         </div>
                     </div>
+
+                    <section class="project-skills" id="task-scheduling-skills" aria-labelledby="task-scheduling-skills-title">
+                        <h2 id="task-scheduling-skills-title">Skills applied</h2>
+                        <p>I benchmarked online HEFT in Python, then led our follow-up study on scheduling task graphs with mutually exclusive branches.</p>
+                        <dl>
+                            <div>
+                                <dt>Scheduling</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Online rescheduling</li>
+                                        <li>List scheduling</li>
+                                        <li>Heuristics (HEFT, CPoP)</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Modelling</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Directed acyclic graphs (DAGs)</li>
+                                        <li>Conditional task graphs</li>
+                                        <li>Branch probabilities</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Experiments</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Python</li>
+                                        <li>SAGA</li>
+                                        <li>Multiprocessing</li>
+                                        <li>Performance benchmarking</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
                 </div>
             </div>
             <div class="project2-footer project-footer">
@@ -741,6 +878,41 @@
                     <a href="https://inductiveautomation.com/resources/customerproject/brewery-optimizes-predictive-co2-model-built-in-ignition" target="_blank" class="project3-link" id="p3-gallery">
                         View Project on ICC Discover Gallery →
                     </a>
+
+                    <section class="project-skills" id="co2-prediction-skills" aria-labelledby="co2-prediction-skills-title">
+                        <h2 id="co2-prediction-skills-title">Skills applied</h2>
+                        <p>I moved the brewery’s CO₂ forecast from Excel into Ignition and worked with operators to design a display of hourly storage levels.</p>
+                        <dl>
+                            <div>
+                                <dt>Modelling</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>CO₂ storage forecasts</li>
+                                        <li>Hourly process data</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Integration</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Python (Jython)</li>
+                                        <li>SQL</li>
+                                        <li>Excel to SCADA migration</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Interface</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Ignition Perspective</li>
+                                        <li>HMI design</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
                 </div>
             </div>
             <div class="project3-footer project-footer">
@@ -795,7 +967,7 @@
                 </a>
                 <a href="#p4-tech" class="project-nav-item" data-section="p4-tech">
                     <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Tech Stack</span>
+                    <span class="project-nav-text">Skills</span>
                 </a>
             </nav>
 
@@ -903,20 +1075,44 @@
                         </div>
                     </div>
 
-                    <div class="project4-tech-section project-section" id="p4-tech">
-                        <h3 class="project-section-title">Tech Stack</h3>
-                        <div class="project4-tech-stack">
-                            <span>ROS 2 Iron</span>
-                            <span>Raspberry Pi</span>
-                            <span>Python</span>
-                            <span>Ultralytics YOLO</span>
-                            <span>OpenCV</span>
-                            <span>Vosk</span>
-                            <span>pigpio</span>
-                            <span>RViz</span>
-                            <span>ROS 2 DDS</span>
-                        </div>
-                    </div>
+                    <section class="project-skills" id="p4-tech" aria-labelledby="p4-tech-title">
+                        <h2 id="p4-tech-title">Skills applied</h2>
+                        <p>I connected speech recognition and motor control on a Raspberry Pi to a PC that ran person detection and sent detections back over Wi-Fi.</p>
+                        <dl>
+                            <div>
+                                <dt>Software</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>ROS 2 Iron</li>
+                                        <li>Python</li>
+                                        <li>DDS over Wi-Fi</li>
+                                        <li>Camera streaming</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Perception</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Vosk speech recognition</li>
+                                        <li>Command parsing</li>
+                                        <li>OpenCV</li>
+                                        <li>YOLO11 person detection</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Hardware</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Ras Pi</li>
+                                        <li>Differential drive</li>
+                                        <li>Open-loop PWM control</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
                 </div>
             </div>
             <div class="project4-footer project-footer">
@@ -1090,21 +1286,38 @@
                         </div>
                     </section>
 
-                    <section class="vacuum-section vacuum-skills project-section" id="vacuum-skills">
-                        <div class="vacuum-section-heading">
-                            <p class="vacuum-eyebrow">Methods and tools</p>
-                            <h2 class="project-section-title">Skill Stack</h2>
-                        </div>
-                        <div class="vacuum-skill-stack" aria-label="Project skills">
-                            <span>SolidWorks</span>
-                            <span>CAD</span>
-                            <span>3D Printing</span>
-                            <span>Mechanical Design</span>
-                            <span>Prototyping</span>
-                            <span>Vacuum Systems</span>
-                            <span>Design for Fabrication</span>
-                            <span>Testing &amp; Validation</span>
-                        </div>
+                    <section class="project-skills" id="vacuum-skills" aria-labelledby="vacuum-skills-title">
+                        <h2 id="vacuum-skills-title">Skills applied</h2>
+                        <p>I designed the chamber in SolidWorks, checked the fit using papier-mâché and 3D-printed prototypes, and worked with the workshop to prepare the parts for fabrication.</p>
+                        <dl>
+                            <div>
+                                <dt>Design</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>SolidWorks assemblies</li>
+                                        <li>Engineering drawings</li>
+                                        <li>Design for manufacture</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Prototyping</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>3D printing</li>
+                                        <li>Fit checks</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Validation</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Vacuum pump-down testing</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
                     </section>
                 </div>
             </div>
@@ -1401,26 +1614,49 @@
                         </div>
                     </section>
 
-                    <section class="tvac-section tvac-skills project-section" id="tvac-skills">
-                        <div class="tvac-section-heading">
-                            <p class="tvac-eyebrow">Methods and tools</p>
-                            <h2 class="project-section-title">Skill Stack</h2>
-                        </div>
-                        <div class="tvac-skill-stack" aria-label="Project skills">
-                            <span>Control Systems</span>
-                            <span>System Identification</span>
-                            <span>ESP32</span>
-                            <span>Embedded Systems</span>
-                            <span>KiCad</span>
-                            <span>PCB Design</span>
-                            <span>MOSFET Control</span>
-                            <span>Python</span>
-                            <span>PySide6</span>
-                            <span>HMI / SCADA</span>
-                            <span>Thermocouples</span>
-                            <span>LN₂ Systems</span>
-                            <span>Hardware Integration</span>
-                        </div>
+                    <section class="project-skills" id="tvac-skills" aria-labelledby="tvac-skills-title">
+                        <h2 id="tvac-skills-title">Skills applied</h2>
+                        <p>I implemented and tested the solenoid valve and heater controls, then developed, tested, and implemented the bench controller.</p>
+                        <dl>
+                            <div>
+                                <dt>Control</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>PID prototype</li>
+                                        <li>Predictive PI</li>
+                                        <li>Feedforward control</li>
+                                        <li>System identification</li>
+                                        <li>MATLAB</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Electronics</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>ESP32</li>
+                                        <li>C++</li>
+                                        <li>KiCad PCB design</li>
+                                        <li>PCB assembly</li>
+                                        <li>Soldering</li>
+                                        <li>Sensor and actuator wiring</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Integration</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Python</li>
+                                        <li>PySide6 HMI</li>
+                                        <li>Thermocouples</li>
+                                        <li>MOSFET switching</li>
+                                        <li>LN₂ valve control</li>
+                                        <li>Bench testing</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
                     </section>
                 </div>
             </div>
@@ -1453,404 +1689,226 @@
             </footer>
         </section>
 
-        <!-- IEEE Search & Rescue Competition -->
-        <section id="search-and-rescue" class="page project-page project-page--dark">
-            <nav class="project-nav" data-project="search-and-rescue" aria-label="Search and rescue project sections">
-                <a href="#sar-overview" class="project-nav-item active" data-section="sar-overview">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Overview</span>
-                </a>
-                <a href="#sar-objective" class="project-nav-item" data-section="sar-objective">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Objective</span>
-                </a>
-                <a href="#sar-autonomy" class="project-nav-item" data-section="sar-autonomy">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Autonomy Stack</span>
-                </a>
-                <a href="#sar-live-autonomy" class="project-nav-item" data-section="sar-live-autonomy">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Live autonomy</span>
-                </a>
-                <a href="#sar-architecture" class="project-nav-item" data-section="sar-architecture">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Architecture</span>
-                </a>
-                <a href="#sar-calibration" class="project-nav-item" data-section="sar-calibration">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Calibration</span>
-                </a>
-                <a href="#sar-validation" class="project-nav-item" data-section="sar-validation">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Validation</span>
-                </a>
-                <a href="#sar-lessons" class="project-nav-item" data-section="sar-lessons">
-                    <span class="project-nav-line"></span>
-                    <span class="project-nav-text">Takeaways</span>
-                </a>
-            </nav>
+        <!-- IEEE Search & Rescue Competition · Webots -->
+        <section id="search-and-rescue" class="page project-page project-page--light" aria-labelledby="sar-title">
+            <div class="sar-content">
+                <header class="sar-header project-header">
+                    <p class="project-kicker">IEEE SMCS 2026 · Phase 1 · Wolf Brigade</p>
+                    <h1 class="project-title" id="sar-title">Search &amp; Rescue Rovers</h1>
+                    <p>In Phase 1 of the <a href="https://www.ieeesmc.org/2026-sar-competition/" target="_blank" rel="noopener noreferrer">IEEE Search &amp; Rescue competition</a>, Krish and I had three minutes to find victims with two simulated rovers in Webots. In Phase 2, we moved to a physical <a href="#go2-sar-phase-2">Unitree Go2 quadruped</a>.</p>
+                </header>
 
-            <div class="sar-page project-shell">
-                <div class="sar-opening" id="sar-overview">
-                    <header class="sar-header project-header">
-                        <p class="project-kicker">IEEE Search &amp; Rescue · Team Wolf Brigade · Phase 1</p>
-                        <h1 class="project-title">Autonomous Search &amp; Rescue</h1>
-                    </header>
-
-                    <section class="sar-showcase is-ready" aria-label="Explore the ROSbot sensors" data-sar-showcase>
-                        <div class="sar-robot-stage">
-                            <div class="sar-robot-scene">
-                                <div class="sar-robot-footage">
-                                    <video class="sar-robot-video" muted playsinline preload="none" poster="Pictures/SAR/rosbot-entrance-poster.jpg" data-src="videos/sar-rosbot-smooth.web.mp4" data-prefetch-video aria-hidden="true"></video>
+                <div class="sar-showcase" role="group" aria-label="Webots simulation">
+                    <div class="sar-stage">
+                        <div class="sar-robot" id="sar-robot">
+                            <video class="sar-entrance" muted playsinline preload="none" width="1440" height="600"
+                                poster="Pictures/SAR/rosbot-entrance.webp" data-overhead="Pictures/SAR/rosbot-overhead.webp" data-prefetch-video
+                                aria-label="A ROSbot driving into view in Webots, followed by a 3D reconstruction seen from above">
+                                <source src="videos/sar-rosbot-overhead.mp4" type="video/mp4">
+                            </video>
+                            <svg class="sar-sensors" viewBox="0 0 1440 600" role="img" aria-label="ROSbot sensors: RGB-D camera, LiDAR, infrared proximity sensors, internal IMU and wheel encoders">
+                                <defs>
+                                    <marker id="sar-tip" viewBox="-14 -14 28 28" markerWidth="28" markerHeight="28" markerUnits="userSpaceOnUse">
+                                        <circle r="12" fill="#ffffff55" stroke="white" stroke-width="1.8"/>
+                                        <circle r="6.5" fill="currentColor" stroke="white" stroke-width="1.5"/>
+                                    </marker>
+                                </defs>
+                                <!-- Projections of the model's sensor positions on the final 1440 × 600 frame.
+                                     The IMU is inside the chassis. IR and encoder pins show one of each. -->
+                                <g class="sar-wide">
+                                    <g><text x="110" y="107">RGB-D camera</text><path d="M110 123 H461 L621 241"/></g>
+                                    <g><text x="188" y="294">LiDAR</text><path d="M188 310 H474 L565 342 H720"/></g>
+                                    <g><text x="110" y="484">Wheel encoders</text><path d="M110 500 H417 L522 401"/></g>
+                                    <g class="sar-internal"><text x="1075" y="161">IMU (internal)</text><path d="M1320 177 H1060 L937 300 H720"/></g>
+                                    <g><text x="1075" y="429">IR sensors</text><path d="M1320 445 H982 L821 502"/></g>
+                                </g>
+                                <g class="sar-narrow">
+                                    <g><text x="236" y="-45">RGB-D camera</text><path d="M236 -22 H535 L621 64 V241"/></g>
+                                    <g><text x="218" y="319">LiDAR</text><path d="M218 342 H720"/></g>
+                                    <g><text x="236" y="698">Wheel encoders</text><path d="M236 720 H565 L620 665 V524 L522 401"/></g>
+                                    <g class="sar-internal"><text x="924" y="-45">IMU (internal)</text><path d="M1210 -22 H1045 L965 58 V205 L870 300 H720"/></g>
+                                    <g><text x="955" y="698">IR sensors</text><path d="M1210 720 H922 L821 619 V502"/></g>
+                                </g>
+                            </svg>
+                        </div>
+                        <!-- Fixed overhead views. Ring centres are the Webots scoring markers
+                             projected onto each GIF's native pixel grid, including occluded victims. -->
+                        <div class="sar-runs" id="sar-runs" aria-describedby="sar-runs-caption" inert>
+                            <figure>
+                                <div class="sar-map">
+                                    <img data-run="small" width="800" height="817" alt="Small Webots world with four victim locations circled">
+                                    <svg class="sar-targets" viewBox="0 0 800 817" aria-hidden="true">
+                                        <circle cx="255" cy="641" r="30"/>
+                                        <circle cx="327" cy="682" r="30"/>
+                                        <circle cx="221" cy="135" r="30"/>
+                                        <circle cx="593" cy="87" r="30"/>
+                                        <g class="sar-victim-cue">
+                                            <path d="M467 213 L564 116 M539 121 L564 116 L559 141"/>
+                                            <rect x="320" y="195" width="202" height="76" rx="38"/>
+                                            <text x="421" y="234">Victim</text>
+                                        </g>
+                                    </svg>
                                 </div>
-                                <svg class="sar-sensor-lines" viewBox="0 0 1000 416.667" fill="none" aria-hidden="true">
-                                    <defs><marker id="sar-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" /></marker></defs>
-                                    <g data-sar-line="camera" class="is-selected"><path d="M240 60 H340 L556 55 H575" marker-end="url(#sar-arrow)" /><circle cx="580" cy="55" r="5" /></g>
-                                    <g data-sar-line="lidar"><path d="M785 65 H700 L645 134 H567" marker-end="url(#sar-arrow)" /><circle cx="555" cy="134" r="5" /></g>
-                                    <g data-sar-line="proximity"><path d="M240 285 H340 L427 217 H446" marker-end="url(#sar-arrow)" /><circle cx="451" cy="217" r="5" /></g>
-                                    <g data-sar-line="imu" class="sar-internal-sensor"><path d="M785 205 H715 L656 203" marker-end="url(#sar-arrow)" /><circle cx="644" cy="205" r="5" /></g>
-                                    <g data-sar-line="odometry"><path d="M785 340 H704 L622 274" marker-end="url(#sar-arrow)" /><circle cx="613" cy="267" r="5" /></g>
-                                </svg>
-                            </div>
-                            <div class="sar-sensor-labels" role="group" aria-label="Sensor details">
-                                <button class="sar-sensor sar-sensor--camera" type="button" data-sar-sensor="camera" aria-pressed="true" aria-controls="sar-sensor-detail"><span class="sar-sensor-index">01</span><span><strong>RGB-D camera</strong><small>Colour + depth</small></span></button>
-                                <button class="sar-sensor sar-sensor--lidar" type="button" data-sar-sensor="lidar" aria-pressed="false" aria-controls="sar-sensor-detail"><span class="sar-sensor-index">02</span><span><strong>LiDAR</strong><small>Local surroundings</small></span></button>
-                                <button class="sar-sensor sar-sensor--proximity" type="button" data-sar-sensor="proximity" aria-pressed="false" aria-controls="sar-sensor-detail"><span class="sar-sensor-index">03</span><span><strong>IR proximity</strong><small>Near-field obstacles</small></span></button>
-                                <button class="sar-sensor sar-sensor--imu" type="button" data-sar-sensor="imu" aria-pressed="false" aria-controls="sar-sensor-detail"><span class="sar-sensor-index">04</span><span><strong>IMU</strong><small>Internal · body orientation</small></span></button>
-                                <button class="sar-sensor sar-sensor--odometry" type="button" data-sar-sensor="odometry" aria-pressed="false" aria-controls="sar-sensor-detail"><span class="sar-sensor-index">05</span><span><strong>Wheel encoders</strong><small>Motion → odometry</small></span></button>
-                            </div>
+                                <figcaption>Small · 4 victims · 115.6 s</figcaption>
+                            </figure>
+                            <figure>
+                                <div class="sar-map">
+                                    <img data-run="medium" width="621" height="831" alt="Medium Webots world with four victim locations circled, including one hidden by the truck">
+                                    <svg class="sar-targets" viewBox="0 0 621 831" aria-hidden="true">
+                                        <circle cx="534" cy="476" r="24"/>
+                                        <circle cx="340" cy="771" r="24"/>
+                                        <circle cx="389" cy="611" r="24"/>
+                                        <circle cx="144" cy="339" r="24"/>
+                                        <g class="sar-victim-cue">
+                                            <path d="M409 351 L511 453 M486 448 L511 453 L506 428"/>
+                                            <rect x="256" y="281" width="202" height="76" rx="38"/>
+                                            <text x="357" y="320">Victim</text>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <figcaption>Medium · 4 victims · 164.4 s</figcaption>
+                            </figure>
+                            <figure>
+                                <div class="sar-map">
+                                    <img data-run="large" width="800" height="618" alt="Large Webots world with five victim locations circled">
+                                    <svg class="sar-targets" viewBox="0 0 800 618" aria-hidden="true">
+                                        <circle cx="356" cy="225" r="21"/>
+                                        <circle cx="249" cy="499" r="21"/>
+                                        <circle cx="589" cy="542" r="21"/>
+                                        <circle cx="211" cy="223" r="21"/>
+                                        <circle cx="497" cy="349" r="21"/>
+                                        <g class="sar-victim-cue" transform="translate(356 225) scale(.8)">
+                                            <path d="M132 -132 L26 -26 M51 -31 L26 -26 L31 -51"/>
+                                            <rect x="82" y="-203" width="202" height="76" rx="38"/>
+                                            <text x="183" y="-164">Victim</text>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <figcaption>Large · 5 victims · 119.1 s</figcaption>
+                            </figure>
                         </div>
-                        <div class="sar-sensor-detail" id="sar-sensor-detail" aria-live="polite" aria-atomic="true">
-                            <p class="sar-detail-label">01 / Perception</p>
-                            <p class="sar-detail-copy">The RGB camera identifies potential victims. Depth estimates their distance so the rover can approach and confirm them on the ground.</p>
-                        </div>
-                        <p class="sar-showcase-caption">Select a sensor to explore its role. The IMU is inside the chassis; odometry combines wheel rotation and compass heading. <a href="https://www.cyberbotics.com/doc/guide/rosbot?version=R2023a" target="_blank" rel="noopener noreferrer">ROSbot model reference ↗</a></p>
-                    </section>
+                        <button class="sar-prev" type="button" aria-controls="sar-runs" aria-label="Previous practice run">‹</button>
+                        <button class="sar-forward" type="button" aria-controls="sar-runs" aria-label="Next practice run">›</button>
+                    </div>
+                    <div class="sar-runs-caption" id="sar-runs-caption">
+                        <p>Search and rescue with two simulated rovers in Webots. <span>Victims</span></p>
+                    </div>
+                    <div class="sar-views" role="group" aria-label="Choose a view">
+                        <button type="button" aria-controls="sar-robot" aria-pressed="true">Rover sensors</button>
+                        <button type="button" aria-controls="sar-runs" aria-pressed="false">Practice runs</button>
+                    </div>
                 </div>
 
-                <div class="sar-inner project-inner">
-                    <div class="sar-project-brief">
-                        <p class="sar-intro">Two ROSbots navigating unfamiliar indoor spaces, adapting to obstacles and confirming victims on the ground. Developed and tested in Webots simulation.</p>
-                        <a class="sar-button" href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission" target="_blank" rel="noopener noreferrer">Source code <span aria-hidden="true">↗</span></a>
+                <section class="sar-stack" aria-labelledby="sar-stack-title">
+                    <div class="sar-prose">
+                        <h2 id="sar-stack-title">Building the navigation stack in Python</h2>
+                        <p>When I first started, I had no idea how a navigation stack worked, so I worked through it layer by layer,</p>
+                        <p>Sensor testing →&nbsp;motion →&nbsp;odometry →&nbsp;mapping →&nbsp;path&nbsp;planning →&nbsp;behaviour&nbsp;tree</p>
+                        <p>I tested each sensor and motor in Webots, then got one rover driving straight and turning. With no GPS, I used wheel encoders and a compass to estimate its position and heading.</p>
+                        <p>I used that odometry to plot obstacles on a local map, first with LiDAR, then with the depth camera and infrared (IR) sensors. I called it “SLAM Lite” because LiDAR scans updated the map but did not correct the rover’s estimated position.</p>
+                        <p>Krish processed the drone footage to map the walls and estimate victim locations. We wrote a coordinator to split those locations between the rovers and decide which to visit first. We then implemented the decisions in our behaviour tree as a Python state machine. Each rover could drive to a location, scan for a victim, move closer and report back.</p>
+                        <p>(I later realised we had essentially built our own Python versions of Nav2 from the ground up, but this fundamental knowledge helped a lot in building Phase 2)</p>
                     </div>
-                    <section class="sar-section project-section" id="sar-objective">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Competition objective</p>
-                            <h2 class="project-section-title">Autonomous navigation and victim confirmation</h2>
-                            <p>The mission began with prerecorded drone footage. Aerial perception supplied a map and likely victim locations; the two rovers then had to navigate the simulated environment and verify each victim at close range.</p>
-                        </div>
-                        <div class="sar-objective-layout">
-                            <figure class="sar-framed-media sar-objective-media project-media">
-                                <img src="Pictures/SAR/small_world.gif" alt="Autonomous rovers navigating the small Webots competition world" loading="lazy" decoding="async">
-                                <figcaption class="project-caption">Autonomous rover run in the small Webots competition world.</figcaption>
-                            </figure>
-                            <ol class="sar-objective-flow" role="list" aria-label="Competition workflow">
-                                <li><span>Drone footage</span><span class="sar-flow-arrow" aria-hidden="true">→</span></li>
-                                <li><span>Map and victim coordinates</span><span class="sar-flow-arrow" aria-hidden="true">→</span></li>
-                                <li><span>Two autonomous rovers</span><span class="sar-flow-arrow" aria-hidden="true">→</span></li>
-                                <li>Confirm within 1 m</li>
-                            </ol>
-                            <div class="sar-contributions">
-                                <p><strong>My focus</strong> — rover autonomy, from the first motion controller to mapping, perception, calibration and system integration.</p>
-                                <p><strong>Krish’s focus</strong> — aerial extraction, using SegFormer for walls and an aerial YOLO model for likely victim locations.</p>
-                                <p class="sar-contributions-together">We worked closely across the project, testing ideas and redesigning the system together.</p>
-                            </div>
-                        </div>
-                    </section>
 
-                    <section class="sar-section project-section" id="sar-autonomy">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Autonomy stack</p>
-                            <h2 class="project-section-title">Rover controller development</h2>
-                            <p>The controller was built in layers so each capability could be understood and tested before it became a dependency for the next.</p>
-                            <p class="sar-gallery-hint">Hover or tap a photo to bring it forward. Select the front image to view full screen.</p>
-                        </div>
-
-                        <div class="sar-stage-list">
-                            <article class="sar-stage-card">
-                                <div class="sar-stage-gallery sar-stage-gallery--two">
-                                    <figure class="sar-stage-media project-media" data-card-label="Controller layers">
-                                        <img src="Pictures/SAR/initial_layer_objectives_first_month.png" alt="Initial rover-controller whiteboard breaking the task into odometry, positioning, motion and waypoint layers" loading="lazy" decoding="async">
-                                    </figure>
-                                    <figure class="sar-stage-media project-media" data-card-label="Drive-model test">
-                                        <img src="Pictures/SAR/first%20implemented%20drive%20model.png" alt="Early Webots drive-model test comparing the rover path with its estimated path" loading="lazy" decoding="async">
-                                    </figure>
-                                </div>
-                                <div class="sar-stage-copy">
-                                    <span>01 · Motion foundation</span>
-                                    <h3>Odometry and waypoint control</h3>
-                                    <p>I developed the original rover controller through wheel odometry, world-position estimation, linear and angular control, and waypoint navigation.</p>
-                                    <p class="sar-stage-chain">Wheel odometry → World position → Motion control → Waypoints</p>
-                                </div>
-                            </article>
-
-                            <article class="sar-stage-card">
-                                <div class="sar-stage-gallery sar-stage-gallery--three">
-                                    <figure class="sar-stage-media project-media" data-card-label="Expanded layers">
-                                        <img src="Pictures/SAR/expanded%20layer%20objectives%20month%20two.png" alt="Whiteboard showing the expanded mapping, planning, replanning and obstacle-awareness layers" loading="lazy" decoding="async">
-                                    </figure>
-                                    <figure class="sar-stage-media project-media" data-card-label="Implementation checklist">
-                                        <img src="Pictures/SAR/implemented%20layers%20month%20two.png" alt="Whiteboard checklist of implemented autonomy layers including mapping, planning and recovery" loading="lazy" decoding="async">
-                                    </figure>
-                                    <figure class="sar-stage-media project-media" data-card-label="Depth-camera mapping">
-                                        <img src="Pictures/SAR/Dcam_mapping.png" alt="Depth-camera mapping view with detected obstacles highlighted in red" loading="lazy" decoding="async">
-                                    </figure>
-                                </div>
-                                <div class="sar-stage-copy">
-                                    <span>02 · Expanded autonomy</span>
-                                    <h3>Local mapping, planning and perception</h3>
-                                    <p>I expanded the system with “SLAM-lite” (essentially slam but with no sensor fusion to correct odom) local mapping from LiDAR, depth and IR, plus obstacle awareness and path planning. RGB identified potential victims while depth supported distance checks, close-together victims and already-found cases.</p>
-                                    <p class="sar-stage-chain">Local mapping → Obstacle awareness → Planning → Victim handling</p>
-                                </div>
-                            </article>
-
-                            <article class="sar-stage-card sar-stage-card--system">
-                                <div class="sar-stage-gallery sar-stage-gallery--two sar-stage-gallery--diagrams">
-                                    <figure class="sar-stage-media project-media" data-card-label="Team coordinator">
-                                        <img src="Pictures/SAR/final%20architecture%20of%20controller%20third%20month.png" alt="Final coordinator workflow for the integrated two-rover system" loading="lazy" decoding="async">
-                                    </figure>
-                                    <figure class="sar-stage-media project-media" data-card-label="Rover workflow">
-                                        <img src="Pictures/SAR/final%20architecture%20of%20rosbots%20third%20month.png" alt="Final individual rover workflow covering mapping, planning, motion and victim approach" loading="lazy" decoding="async">
-                                    </figure>
-                                </div>
-                                <div class="sar-stage-copy">
-                                    <span>03 · Complete system</span>
-                                    <h3>Multi-rover system integration</h3>
-                                    <p>The final workflows separated mission-level coordination from each rover’s local autonomy, making the complete behaviour easier to trace, tune and validate.</p>
-                                </div>
-                            </article>
-                        </div>
-                    </section>
-
-                    <section class="sar-section project-section" id="sar-live-autonomy">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Navigation and perception</p>
-                            <h2 class="project-section-title">Obstacle avoidance and victim detection</h2>
-                            <p>The rover used local sensing to detect obstacles absent from the aerial map, recover from failed routes and confirm potential victims.</p>
-                        </div>
-                        <div class="sar-live-layout">
-                            <div class="sar-live-evidence">
-                                <figure class="sar-framed-media project-media">
-                                    <img src="Pictures/SAR/live-occupancy-replanning.png" alt="Local occupancy map showing inflated obstacles and a replanned route around a blocked area" loading="lazy" decoding="async">
-                                    <figcaption class="project-caption">Local occupancy map with obstacle inflation and a replanned route.</figcaption>
-                                </figure>
-                                <figure class="sar-framed-media project-media">
-                                    <img src="Pictures/SAR/ground-victim-confirmation.png" alt="Ground camera identifying a victim beneath a table during the rover's approach" loading="lazy" decoding="async">
-                                    <figcaption class="project-caption">Ground-camera detection used to confirm a potential victim.</figcaption>
-                                </figure>
-                            </div>
-                            <ul class="sar-behaviour-list" role="list">
-                                <li><h3>Local route replanning</h3><p>Local sensing updates occupancy as the robot moves. Obstacle inflation makes room for its footprint, and replanning responds when the original route is blocked.</p></li>
-                                <li><h3>Safety and recovery</h3><p>Depth and IR flag nearby hazards. The safety layer slows, stops or retries. Terrain awareness detects tilt, pauses unreliable LiDAR and compensates depth sensing.</p></li>
-                                <li><h3>Victim verification</h3><p>If the target is not visible on arrival, the rover searches through a full turn. A ground detection and depth check guide the approach, with a report sent within one metre.</p></li>
-                            </ul>
-                        </div>
-                        <div class="sar-source-links" aria-label="Explore the autonomy implementation">
-                            <span>Implementation source code</span>
-                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission/blob/main/robot/sensing.py" target="_blank" rel="noopener noreferrer">Sensing &amp; odometry ↗</a>
-                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission/blob/main/robot/planning/live_replanner.py" target="_blank" rel="noopener noreferrer">Live replanning ↗</a>
-                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission/blob/main/robot/victim_id.py" target="_blank" rel="noopener noreferrer">Victim verification ↗</a>
-                        </div>
-                    </section>
-
-                    <section class="sar-section project-section" id="sar-architecture">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Architecture redesign</p>
-                            <h2 class="project-section-title">Coordinator and rover architecture</h2>
-                            <p>Aerial observations feed a team coordinator. Each rover follows its assignment, adapts to obstacles and verifies potential victims on the ground.</p>
-                        </div>
-
-                        <figure class="sar-system-diagram" aria-labelledby="sar-diagram-caption">
-                            <figcaption class="sar-eyebrow" id="sar-diagram-caption">Mission data flow</figcaption>
-                            <div class="sar-mission-flow">
-                                <div class="sar-system-inputs">
-                                    <strong>Aerial survey</strong>
-                                    <p>Wall map · Estimated victim locations · Drone path</p>
-                                </div>
-                                <svg class="sar-input-connector" width="16" height="28" viewBox="0 0 16 28" fill="none" aria-hidden="true">
-                                    <path d="M8 0v25m-4-4 4 4 4-4" />
-                                </svg>
-                                <div class="sar-team-coordinator">
-                                    <div>
-                                        <h3>Coordinator</h3>
-                                        <p>Allocates victims and plans routes for both rovers.</p>
-                                    </div>
-                                    <span class="sar-coordinator-host">Runs on Rover 1</span>
-                                </div>
-                                <div class="sar-robot-pair">
-                                    <div>
-                                        <svg class="sar-rover-connector" width="32" height="44" viewBox="0 0 32 44" fill="none" aria-hidden="true">
-                                            <defs>
-                                                <g id="sar-exchange-arrows">
-                                                    <path class="sar-assignment" d="M8 0v40m-4-4 4 4 4-4" />
-                                                    <path class="sar-feedback" d="M24 44V4m-4 4 4-4 4 4" />
-                                                </g>
-                                            </defs>
-                                            <use href="#sar-exchange-arrows" />
-                                        </svg>
-                                        <div class="sar-robot-controller"><h3>Rover 1</h3><p>Local controller</p></div>
-                                    </div>
-                                    <div>
-                                        <svg class="sar-rover-connector" width="32" height="44" viewBox="0 0 32 44" fill="none" aria-hidden="true"><use href="#sar-exchange-arrows" /></svg>
-                                        <div class="sar-robot-controller"><h3>Rover 2</h3><p>Local controller</p></div>
-                                    </div>
-                                </div>
-                                <ul class="sar-exchange-key">
-                                    <li><span class="sar-assignment" aria-hidden="true">↓</span><div><strong>Assignments to each rover</strong><p>Target and planned route</p></div></li>
-                                    <li><span class="sar-feedback" aria-hidden="true">↑</span><div><strong>Feedback to the coordinator</strong><p>Pose, progress, victim detections and failures</p></div></li>
-                                </ul>
-                            </div>
-                            <div class="sar-local-stack">
-                                <h3>Autonomy on each rover</h3>
-                                <ol class="sar-control-flow">
-                                    <li><strong>Sense</strong><small>Estimate pose and detect obstacles</small></li>
-                                    <li><strong>Map</strong><small>Update local occupancy</small></li>
-                                    <li><strong>Plan</strong><small>Reroute around obstacles</small></li>
-                                    <li><strong>Drive</strong><small>Send wheel commands</small></li>
-                                </ol>
-                                <div class="sar-local-branches">
-                                    <p><strong>Victim confirmation</strong><span>RGB and depth guide the approach and verify detections.</span></p>
-                                    <p><strong>Safety</strong><span>Depth, IR and tilt readings can slow or stop the rover.</span></p>
-                                </div>
-                            </div>
+                    <div class="sar-sequence">
+                        <figure>
+                            <img src="Pictures/SAR/first%20implemented%20drive%20model.png" alt="Early waypoint test with two routes plotted around a bedroom in Webots" loading="lazy" width="732" height="397">
+                            <figcaption><strong>Following a path</strong> We tested our odometry first. Once it was working, we checked that the rover could drive from one waypoint to the next. Then we tested whether it could plan its own route around obstacles.</figcaption>
                         </figure>
-                        <div class="sar-source-links" aria-label="Architecture source">
-                            <span>Architecture source code</span>
-                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission/tree/main/coordinator" target="_blank" rel="noopener noreferrer">Team coordination ↗</a>
-                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission/blob/main/robot/mission.py" target="_blank" rel="noopener noreferrer">Rover mission controller ↗</a>
-                        </div>
-
-                        <div class="sar-redesign-context">
-                            <div class="sar-redesign-copy">
-                                <p class="sar-eyebrow">Design process</p>
-                                <h3>Separating coordination from rover control</h3>
-                                <p>As the implementation approached 9,000 lines, Krish and I reviewed how responsibilities were divided between the coordinator and rover controllers. Separating team decisions from each rover’s control loop made behaviour easier to trace, tune and validate.</p>
-                            </div>
-                            <div class="sar-design-record">
-                                <figure class="sar-framed-media project-media">
-                                    <img src="Pictures/SAR/me%20and%20krish%20planning%20our%20final%20architecture%203.png" alt="Gabriel and Krish planning the rover and coordinator responsibilities at a whiteboard" loading="lazy" decoding="async">
-                                    <figcaption class="project-caption">Whiteboard planning of coordinator and rover responsibilities.</figcaption>
-                                </figure>
-                                <figure class="sar-framed-media sar-design-sketch project-media">
-                                    <img src="Pictures/SAR/simple%20diagram%20of%20what%20we%20were%20aiming%20for%20in%20new%20architecture%20third%20month.png" alt="Early whiteboard sketch separating team coordination from local rover modules" loading="lazy" decoding="async">
-                                    <figcaption class="project-caption">The original sketch that informed the redesign.</figcaption>
-                                </figure>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="sar-section project-section" id="sar-calibration">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Motion-model calibration</p>
-                            <h2 class="project-section-title">Skid-steer model calibration</h2>
-                            <p>The rover behaved more like a skid-steer platform than an ideal differential-drive robot. Slip and drift meant the predicted trajectory gradually separated from the rover’s actual path.</p>
-                        </div>
-
-                        <div class="sar-calibration-grid">
-                            <figure class="sar-calibration-card project-media">
-                                <p class="sar-card-label">Before calibration</p>
-                                <img src="Pictures/SAR/Validating_diffdrive_model_before_we_implemented_model.png" alt="Before-calibration plot showing the estimated drive path diverging from the actual rover trajectory" loading="lazy" decoding="async">
-                                <figcaption class="project-caption">The ideal model diverged substantially from the measured route.</figcaption>
-                            </figure>
-                            <figure class="sar-calibration-card project-media">
-                                <p class="sar-card-label">Controlled tests</p>
-                                <img src="Pictures/SAR/testing%20diff%20drive%20model.png" alt="Webots controlled-turn test used to compare the planned and predicted drive-model motion" loading="lazy" decoding="async">
-                                <figcaption class="project-caption">Controlled movements exposed the effective wheelbase and turning behaviour.</figcaption>
-                            </figure>
-                            <figure class="sar-calibration-card project-media">
-                                <p class="sar-card-label">After calibration</p>
-                                <img src="Pictures/SAR/Validating_diffdrive_model_after_we_implemented_model.png" alt="After-calibration plot showing predicted and actual rover trajectories closely aligned" loading="lazy" decoding="async">
-                                <figcaption class="project-caption">After calibration, predicted and actual trajectories aligned far more closely.</figcaption>
-                            </figure>
-                        </div>
-                        <p class="sar-calibration-note">The calibrated model kept the wheel radius at <strong>0.043 m</strong> and used an effective track width of <strong>0.271 m</strong> to account for skid-steer behaviour.</p>
-                    </section>
-
-                    <section class="sar-section project-section" id="sar-validation">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Development validation</p>
-                            <h2 class="project-section-title">Simulation test results</h2>
-                            <p>We centralised shared parameters—including lookahead values, sensor ranges and update frequencies—then tuned the rover system until it repeatedly completed the small, medium and large test environments across multiple iterations.</p>
-                        </div>
-
-                        <div class="sar-results-summary" aria-label="Recorded development results">
-                            <div><strong>3 / 3</strong><span>worlds completed</span></div>
-                            <div><strong>13</strong><span>victims found in total</span></div>
-                            <div><strong>133.0 <small>s</small></strong><span>mean completion time</span></div>
-                        </div>
-                        <div class="sar-results-table-wrap">
-                            <table class="sar-results-table">
-                                <caption>Recorded Phase 1 development runs</caption>
-                                <thead><tr><th scope="col">World</th><th scope="col">Victims found</th><th scope="col">Time</th><th scope="col">Score</th></tr></thead>
-                                <tbody>
-                                    <tr><th scope="row">Small</th><td>4</td><td>115.6 s</td><td>0.872</td></tr>
-                                    <tr><th scope="row">Medium</th><td>4</td><td>164.4 s</td><td>0.681</td></tr>
-                                    <tr><th scope="row">Large</th><td>5</td><td>119.1 s</td><td>0.763</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <p class="sar-results-note">All three recorded runs finished within 180 seconds. Development results from our Phase 1 pitch and <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission#test-world-results" target="_blank" rel="noopener noreferrer">submission repository</a>; these are individual test runs, not official competition rankings or a multi-run benchmark.</p>
-
-                        <div class="sar-validation-grid">
-                            <figure class="sar-world-card project-media">
-                                <img src="Pictures/SAR/small_world.gif" alt="Autonomous rover system completing the small search and rescue test environment" loading="lazy" decoding="async">
-                                <figcaption>Small world</figcaption>
-                            </figure>
-                            <figure class="sar-world-card project-media">
-                                <img src="Pictures/SAR/medium_world.gif" alt="Autonomous rover system completing the medium search and rescue test environment" loading="lazy" decoding="async">
-                                <figcaption>Medium world</figcaption>
-                            </figure>
-                            <figure class="sar-world-card project-media">
-                                <img src="Pictures/SAR/large_world.gif" alt="Autonomous rover system completing the large search and rescue test environment" loading="lazy" decoding="async">
-                                <figcaption>Large world</figcaption>
-                            </figure>
-                        </div>
-                    </section>
-
-                    <section class="sar-section sar-lessons project-section" id="sar-lessons">
-                        <div class="sar-section-heading">
-                            <p class="sar-eyebrow">Takeaways</p>
-                            <h2 class="project-section-title">Engineering lessons</h2>
-                        </div>
-                        <div class="sar-lessons-grid">
-                            <div class="sar-lesson-copy">
-                                <p>The project gave me a repeatable workflow for autonomous robotics: understand the sensing and actuation first, establish reliable motion and odometry, then add mapping, higher-level behaviour and integration.</p>
-                                <p>Separating coordination from local control made the integrated system easier to debug, tune and validate.</p>
-                                <p class="sar-layer-line">Sensors &amp; actuators → Motion → Odometry → Mapping → Behaviour → Integration</p>
-                            </div>
-                            <ul class="sar-skill-stack" role="list" aria-label="Search and rescue project skills">
-                                <li>Python</li>
-                                <li>Webots</li>
-                                <li>Autonomous robotics</li>
-                                <li>Robot motion control</li>
-                                <li>PID control</li>
-                                <li>Odometry</li>
-                                <li>Differential / skid-steer</li>
-                                <li>LiDAR</li>
-                                <li>Depth cameras</li>
-                                <li>Computer vision</li>
-                                <li>SLAM-lite</li>
-                                <li>Path planning</li>
-                                <li>Multi-robot systems</li>
-                                <li>Software architecture</li>
-                                <li>Testing &amp; validation</li>
-                            </ul>
-                        </div>
-                    </section>
-                </div>
-            </div>
-
-            <footer class="sar-footer project-footer">
-                <div class="container">
-                    <h3>Contact</h3>
-                    <div class="footer-links">
-                        <a href="mailto:gabrieljyth@gmail.com">Email</a>
-                        <a href="https://github.com/Gabriel-Twiggho" target="_blank" rel="noopener noreferrer">GitHub</a>
-                        <a href="https://www.linkedin.com/in/gabriel-twigg-ho-96579b1b8/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                        <figure>
+                            <img src="Pictures/SAR/live-occupancy-replanning.png" alt="A pink path bending around obstacles on the rover’s local map" loading="lazy" width="648" height="648">
+                            <figcaption><strong>Finding a way around</strong> We used LiDAR, the depth camera and IR sensors to add obstacles to the rover’s local map. If the rover got stuck, our recovery logic could temporarily clear nearby cells on the planning map or plan an escape with less clearance around obstacles.</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="Pictures/SAR/ground-victim-confirmation.png" alt="Ground camera detecting a simulated victim under a table about 2.4 metres away" loading="lazy" width="645" height="484">
+                            <figcaption><strong>Confirming a victim</strong> We used a small YOLO segmentation model to detect victims. We matched each mask to the depth camera readings to estimate distance (about 2.4 metres here). The rover had to get within one metre for the report to count.</figcaption>
+                        </figure>
                     </div>
-                    <p class="copyright">© 2025 Gabriel Twigg-Ho</p>
-                </div>
-            </footer>
+
+                    <details class="sar-calibration">
+                        <summary>How I calibrated the rover’s turns</summary>
+                        <p class="sar-prose">Since all four wheels were fixed in direction, turning meant there would be slippage. This caused the differential-drive model I used to overestimate rotation. To account for the slip, I spun the rover in different directions at four different speeds near the speed range we would use and compared wheel travel with its actual rotation in Webots. Across 1,244 samples, the effective track width averaged 271 mm. I used that value to calculate left and right wheel speeds.</p>
+                        <div class="sar-plots">
+                            <figure>
+                                <img src="Pictures/SAR/Validating_diffdrive_model_before_we_implemented_model.png" loading="lazy" alt="The green prediction loops away from the red Webots trajectory">
+                                <figcaption>Before · The model loses track of the rover through the turns.</figcaption>
+                            </figure>
+                            <figure>
+                                <img src="Pictures/SAR/Validating_diffdrive_model_after_we_implemented_model.png" loading="lazy" alt="The corrected green prediction follows the red Webots trajectory">
+                                <figcaption>After · The predicted and simulated paths almost overlap.</figcaption>
+                            </figure>
+                        </div>
+                    </details>
+                </section>
+
+                <section class="sar-next" aria-labelledby="sar-next-title">
+                    <figure>
+                        <img src="Pictures/SAR/team.webp" alt="Gabriel and Krish reviewing Python code and a Webots simulation together in the lab" loading="lazy" decoding="async">
+                        <figcaption>Krish and I testing the rovers in Webots.</figcaption>
+                    </figure>
+                    <div class="sar-prose">
+                        <h2 id="sar-next-title">From Webots to the Go2</h2>
+                        <p>Across three recorded practice runs, our rovers found all 13 simulated victims. Each run took less than three minutes.</p>
+                        <p>We finished in the top six in Phase 1, which <a href="#go2-sar-phase-2">qualified us for Phase 2 with the Unitree Go2</a>.</p>
+                        <div class="sar-links">
+                            <a href="https://github.com/Gabriel-Twiggho/IEEE_2026_Phase_1_Wolf_Brigade_Submission" target="_blank" rel="noopener noreferrer">Phase 1 source code <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sar-gallery" aria-labelledby="sar-gallery-title">
+                    <h2 id="sar-gallery-title">Behind the scenes</h2>
+                    <div class="sar-mosaic">
+                        <img src="Pictures/SAR/initial_layer_objectives_first_month.png" alt="Our first checklist for the rover controller" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/sketching.webp" alt="Sketching the first version of the coordinator and rover controllers" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/code.webp" alt="Checking the simulation against the Python code" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/planning.webp" alt="Krish and I working through the rover logic together" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/rover-logic.webp" alt="Our whiteboard diagram of the rover’s final behaviour" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/review.webp" alt="Reviewing how the coordinator assigns targets" loading="lazy" decoding="async">
+                        <img src="Pictures/SAR/testing.webp" alt="Testing the two rovers in the lab" loading="lazy" decoding="async">
+                    </div>
+                </section>
+
+                <section class="project-skills" id="search-and-rescue-skills" aria-labelledby="search-and-rescue-skills-title">
+                    <h2 id="search-and-rescue-skills-title">Skills applied</h2>
+                    <p>I built much of the navigation stack in Python, including SLAM Lite, and together we designed and implemented the coordinator and behaviour tree (a Python state machine).</p>
+                    <dl>
+                        <div>
+                            <dt>Control</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>Python</li>
+                                    <li>Webots sim</li>
+                                    <li>Differential-drive calibration</li>
+                                    <li>Proportional steering</li>
+                                    <li>Lookahead path following</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Mapping</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>SLAM Lite</li>
+                                    <li>LiDAR, depth and IR sensing</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Team planning</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>A* path planning</li>
+                                    <li>Multi-robot coordination</li>
+                                    <li>Recovery behaviours</li>
+                                    <li>State machines</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+            <footer class="project-footer" data-project-contact-footer aria-label="Contact"></footer>
         </section>
 
         <!-- Hackathon Win: PID Processor -->
@@ -1959,6 +2017,43 @@
                             <a class="hackathon-button" href="https://github.com/Gabriel-Twiggho/microcontroller-hackathon" target="_blank" rel="noopener noreferrer">Explore the processor source code <span aria-hidden="true">↗</span></a>
                         </div>
                     </section>
+
+                    <section class="project-skills" id="pid-processor-hackathon-skills" aria-labelledby="pid-processor-hackathon-skills-title">
+                        <h2 id="pid-processor-hackathon-skills-title">Skills applied</h2>
+                        <p>I worked on the CPU’s datapath and decoder, added signed shifts and tested fixed-point PID arithmetic.</p>
+                        <dl>
+                            <div>
+                                <dt>Processor</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Verilog</li>
+                                        <li>Datapath design</li>
+                                        <li>Instruction decoding</li>
+                                        <li>ISA extensions</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Arithmetic</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Signed shifts</li>
+                                        <li>Fixed-point PID</li>
+                                        <li>Assembly programming</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Tooling</dt>
+                                <dd>
+                                    <ul class="skill-list">
+                                        <li>Verilog testbenches</li>
+                                        <li>Icarus Verilog</li>
+                                    </ul>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
                 </div>
             </div>
 
@@ -1996,7 +2091,7 @@
                 </div>
 
                 <div class="go2-problem">
-                    <p>For the IEEE Search &amp; Rescue competition, my team had to get a Unitree Go2 to find simulated victims in an unfamiliar arena using drone footage. We had five hours of testing on the robot across two practice days before the final run on the third day. We processed the footage to build a rough map and estimate where the victims were, then sent the map and coordinates to the Go2. The robot itself ran on ROS 2, using Nav2 to navigate and YOLO26 to identify victims with its camera.</p>
+                    <p>For the IEEE Search &amp; Rescue competition, my team had to get a Unitree Go2 quadruped to find simulated victims in an unfamiliar arena using drone footage. We had five hours of testing on the robot across two practice days before the final run on the third day. We processed the footage to build a rough map and estimate where the victims were, then sent the map and coordinates to the Go2. The robot itself ran on ROS 2, using Nav2 to navigate and YOLO26 to identify victims with its camera.</p>
                     <p>Nav2 used a global costmap and Smac 2D (A* on a weighted costmap) to plan routes, plus a local costmap and an omnidirectional MPPI controller to follow them and avoid obstacles. We kept a separate exploration map that recorded which parts of the arena the RGB-D camera had already seen. Since YOLO26 needed a view of a victim to detect it, the Go2 used that coverage to choose positions and headings that would bring unseen areas into view. Below we have an animation of essentially how the solution works.</p>
                 </div>
 
@@ -2157,8 +2252,56 @@
                         </div>
                     </footer>
                 </section>
+
+                <section class="project-skills" id="go2-sar-phase-2-skills" aria-labelledby="go2-sar-phase-2-skills-title">
+                    <h2 id="go2-sar-phase-2-skills-title">Skills applied</h2>
+                    <p>We calibrated the sensors and integrated Nav2 and SLAM Toolbox, and I tuned Nav2’s MPPI controller and packaged our software for the Jetson.</p>
+                    <dl>
+                        <div>
+                            <dt>Navigation</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>ROS 2</li>
+                                    <li>Nav2</li>
+                                    <li>SLAM</li>
+                                    <li>Recovery behaviours</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Perception</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>LiDAR filtering</li>
+                                    <li>IMU-based scan levelling</li>
+                                    <li>YOLO26 segmentation models</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Deployment</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>NVIDIA Jetson</li>
+                                    <li>Docker</li>
+                                    <li>ROS 2 integration testing</li>
+                                </ul>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Team systems</dt>
+                            <dd>
+                                <ul class="skill-list">
+                                    <li>MPPI controller tuning</li>
+                                    <li>RGB-D victim localisation</li>
+                                    <li>Camera coverage planning</li>
+                                </ul>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
             </div>
-            <footer class="project-footer" data-go2-contact-footer aria-label="Contact"></footer>
+            <footer class="project-footer" data-project-contact-footer aria-label="Contact"></footer>
         </section>
 
     </main>
@@ -2171,7 +2314,7 @@
         </figure>
     </dialog>
 
-    <script src="js/main.js?v=20261212-1"></script>
+    <script src="js/main.js?v=20261217-1"></script>
     <script src="js/media-preload.js?v=20261211-1" defer></script>
     <script src="js/go2-photos.js?v=20261211-2" defer></script>
     <script src="js/go2-presentation-replay.js?v=20261211-1" defer></script>

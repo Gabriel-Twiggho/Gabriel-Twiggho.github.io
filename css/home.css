@@ -182,6 +182,11 @@
 }
 
 .project-card {
+    --card-inset: clamp(1.2rem, 3vw, 1.5rem);
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
     background: var(--color-white);
     border: 1px solid var(--color-border);
     cursor: pointer;
@@ -195,12 +200,11 @@
 }
 
 a.project-card {
-    display: block;
     color: inherit;
     text-decoration: none;
 }
 
-/* Keep unpublished project cards hidden even though card links use display:block. */
+/* Keep unpublished projects out of the grid. */
 .project-card[hidden] {
     display: none !important;
 }
@@ -229,8 +233,26 @@ a.project-card:focus-visible {
 }
 
 .card-content {
-    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--card-inset) var(--card-inset) 0;
     position: relative;
+}
+
+.card-content .card-link {
+    margin-top: auto;
+    padding-top: 0.5rem;
+}
+
+.card-skills {
+    align-content: flex-start;
+    margin: 0.8rem var(--card-inset, 0) var(--card-inset, 0);
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.7rem;
+    color: var(--color-text-muted);
+    font-size: 0.86rem;
+    font-weight: 500;
 }
 
 .card-badge {
@@ -314,7 +336,7 @@ a.project-card:focus-visible {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     width: 100%;
-    height: 200px;
+    min-height: 200px;
     overflow: hidden;
     background: var(--color-white);
     border: 1px solid var(--color-border);
@@ -335,12 +357,15 @@ a.project-card:focus-visible {
 }
 
 .hackathon-feature-media {
+    position: relative;
     min-height: 200px;
     overflow: hidden;
     background: #e8e5de;
 }
 
 .hackathon-feature-media img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
@@ -358,7 +383,11 @@ a.project-card:focus-visible {
     align-items: flex-start;
     flex-direction: column;
     justify-content: center;
-    padding: 0.75rem clamp(1rem, 2vw, 1.5rem);
+    padding: 1.5rem clamp(1rem, 2vw, 1.5rem);
+}
+
+.hackathon-feature-content .card-skills {
+    width: 100%;
 }
 
 .hackathon-feature-result {
