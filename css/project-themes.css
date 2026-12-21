@@ -4704,12 +4704,22 @@
     font-size: .94rem;
 }
 
+.project-team {
+    max-width: 48rem;
+    margin: clamp(2rem, 4.75vw, 4.25rem) auto 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    font-size: .94rem;
+}
+
+.project-team h2,
 .go2-footer h3 {
     margin: 0 0 .65rem;
     font-size: 1rem;
     font-weight: 600;
 }
 
+.project-team ul,
 .go2-team,
 .go2-source-links {
     display: flex;
@@ -4720,6 +4730,7 @@
     list-style: none;
 }
 
+.project-team a,
 .sar-links a,
 .go2-footer a,
 .go2-presentation-source {
@@ -4733,6 +4744,14 @@
     line-height: 1.25;
     text-decoration: none;
     transition: border-color .2s ease, background-color .2s ease;
+}
+
+.project-team a {
+    color: var(--hackathon-accent, var(--sar-accent));
+}
+
+.project-team a:is(:hover, :focus-visible) {
+    border-color: currentColor;
 }
 
 .go2-footer a:hover,
