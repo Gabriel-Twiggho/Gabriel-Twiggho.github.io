@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>X2 Ultra · Presenter notes</title>
+<link rel="stylesheet" href="../go2-sar-presentation/lib/fonts/fonts.css">
+<style>
+:root {color-scheme:dark;font: 17px/1.52 Inter, sans-serif;color:#f3f7ff;background:#081018;--ink:#94dbfa;--muted:#b8c6d4}
+*{box-sizing:border-box}
+body{max-width:48rem;margin:0 auto;padding:2rem 1.3rem 30vh}
+h1,h2{font:800 2.1rem/1.09 Archivo,Arial;letter-spacing:-.05em;margin:.6em 0}
+h1{font-size:clamp(2.3rem,6vw,4rem)}
+a,summary{color:var(--ink)} a{text-decoration:none} a:hover{text-decoration:underline}
+nav{position:sticky;top:0;background:#081018f5;border-bottom:1px solid #334457;display:flex;gap:.48em;align-items:center;flex-wrap:wrap;padding:.8em 0;z-index:1}
+nav a{font:500 1rem "JetBrains Mono",monospace;text-align:center;padding:.08em .36em;}
+nav a.lit{background:var(--ink);color:#081018}
+nav label{font-size:.8em;margin-left:auto} nav input{accent-color:var(--ink)}
+section{padding:1.8rem 0 1rem;scroll-margin-top:5rem;border-bottom:1px solid #334457}
+header,section>p,aside,details{color:var(--muted);font-size:.91rem}
+.kicker,b,kbd{font:500 .84rem "JetBrains Mono",monospace;color:var(--ink)}
+.kicker{text-transform:uppercase;letter-spacing:.1em}
+p{margin:.5rem 0 1rem}
+article{padding:.7rem 1.1rem;border-left:2px solid transparent;scroll-margin-top:7rem}
+article p{margin:.4rem 0}
+article.active{border-color:#ffb36b;background:#28221f}
+b{display:block;margin-bottom:.38em;color:#ffbc7d}
+details{padding:1rem 0}summary{cursor:pointer;font-weight:600}
+code{overflow-wrap:anywhere;font: .86rem "JetBrains Mono",monospace}
+summary + p{margin-top:1rem}strong{color:white}
+@media(max-width:570px){:root{font-size:15px}nav{gap:.12em}nav a{padding:.12em .25em}}
+@media print{body{padding:0;max-width:none;font-size:11pt}*{color:#111!important;background:white!important}nav{display:none}article,section{break-inside:avoid}article{padding:.2em 0;border:none}h2{font-size:18pt}section{padding-top:.3rem}}
+</style>
+</head>
+<body>
+<div class="kicker">X2 Ultra · Presenter notes</div>
+<h1>Teaching the X2 Ultra to Walk</h1>
+<header>
+<p><a href="./" target="_blank" rel="noopener">Open the presentation ↗</a> · Keep the slides focused. Put these notes on a second screen. Turn on Follow to highlight the cue as you advance. Keep both windows on the same local address.</p>
+<p><kbd>→</kbd> next beat · <kbd>←</kbd> back · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> pause or resume · <kbd>R</kbd> replay · <kbd>1–9</kbd> jump to a slide · <kbd>Home</kbd> photo · <kbd>End</kbd> keeper. Every clip is silent. With reduced motion on, start playback with <kbd>Space</kbd>. Swipe sideways on a touch screen.</p>
+<p>Click any floating clip or use <kbd>Tab</kbd> and <kbd>Enter</kbd>. I can stop on the enlarged clip with <kbd>Space</kbd> or restart it with <kbd>R</kbd>. <kbd>Esc</kbd> or another click puts it back. The positions below assume a wide screen. Each new cue waits for me.</p>
+<p><kbd>S</kbd> shoulder angles on 5.6 · <kbd>C</kbd> training graph on 6.1 · <kbd>P</kbd> penguin on 9.15. The next arrow at 9.15 also brings in the penguin. Each cue number below opens its exact view.</p>
+</header>
+<nav aria-label="Slide index"><a href="#s1">1</a><a href="#s2">2</a><a href="#s3">3</a><a href="#s4">4</a><a href="#s5">5</a><a href="#s6">6</a><a href="#s7">7</a><a href="#s8">8</a><a href="#s9">9</a><label><input type="checkbox" id="follow" checked> Follow</label></nav>
+<section id="s1">
+<div class="kicker">01 · Real to simulated</div><h2>Meet the X2</h2>
+<article id="open-0"><b>Hold the photo</b>This is the real X2 Ultra. The plan was to teach it to do all sorts of things. I thought I’d start with something simple, just get it to walk.</article>
+<article id="open-1"><b>→ · Through the face, then wait</b>And this is the same robot in Isaac Sim. <aside>Give the camera about eight seconds to get all the way out. I can stay on that orbit. ← brings back the photo, R replays the move.</aside></article>
+<article id="studio-0"><b>→ · Step in close</b>It even had these hands. I spent a fair bit of time just checking which way the joints moved.<aside>Click a detail to fill the screen, Esc to restore the shot. I’m keeping the robot standing until we get to the training.</aside></article>
+<details><summary>What I’m showing</summary><p>The photo is the physical X2 Ultra. The white studio shots use the X2 Ultra with OmniHand in Isaac Sim 5.1. I staged the waist and head position, camera and lighting for the transition. These shots show the model.</p></details>
+</section>
+<section id="s2">
+<div class="kicker">02 · A decision and a prediction</div><h2>How does it learn?</h2>
+<article id="learning-0"><b>→ · One glowing figure</b>If you had to tell every joint where to go 50 times a second, where would you even start?</article>
+<article id="learning-1"><b>→ · Start at the ends</b>What does it need to know to take the next step? I give it ten snapshots of 83 values each. That’s 830 inputs. I want one position target for each of the 23 joints this policy controls.<aside>Pause on the two columns. What do we put in between?</aside></article>
+<article id="learning-2"><b>→ · Open up the middle</b>I tried three hidden layers, 512, 256 and 128. Together these make up the actor that controls the robot.</article>
+<article id="learning-3"><b>→ · Bring in the critic</b>The critic estimates how well things are likely to go from here, and that helps the actor learn.<aside>The critic has one output. Wait for the pulse to travel from right to left. R replays it.</aside></article>
+<article id="parallel-0"><b>→ · Pull back</b>Now I can let 4,096 of them have a go at the same time.<aside>The footage is from an early trial. I’m using the final Control run for the timing.</aside></article>
+<article id="parallel-1"><b>→ · One iteration</b>Each robot takes 24 steps before we update the network.<aside>One tick is one control step, not a footstep. The physics engine runs four times per control step.</aside></article>
+<article id="parallel-2"><b>→ · How long is that?</b>At 50 steps a second, each one gets just under half a second. What happens if I add up all 4,096?</article>
+<article id="parallel-3"><b>→ · Let the two clocks land</b>That’s 32.8 minutes of simulated experience. On the training machine, that took about three seconds.<aside>The second number comes in a moment later. 29,999 gaps between 30,000 successive log entries averaged 2.954 seconds. This includes time between updates. The next press goes to black so I can ask what they’d reward.</aside></article>
+<details><summary>What the dots mean</summary><p>These are the layer sizes in checkpoint 4,700 of the December Control run. Each network takes 830 values over ten frames, then has hidden layers of 512, 256 and 128 units. The dots are a sample. The actor gives 23 targets and the critic gives one estimate of future return. The pulse illustrates the critic’s role during training. The robot uses the actor when it walks.</p><p>The knee bend is an illustration made with the X2 meshes. The training footage is from an early May run. The timing example is from the December Control run. The simulator tick is 0.005 s. Four ticks per control step gives 50 Hz. Across the 4,096 robots, 24 control steps yield 98,304 transitions and 1,966.08 simulated seconds per update.</p></details>
+</section>
+<section id="s3">
+<div class="kicker">03 · Trial and error</div><h2>What would you reward?</h2>
+<article id="pure-0"><b>→ · Blackout on purpose</b>Imagine I’ve given you the robot. How would you tell it whether it’s doing a good job?<aside>Wait for suggestions before bringing the rewards up one at a time.</aside></article>
+<article id="pure-1"><b>→ · Target speed</b>Say I want half a metre a second. The closer it gets to that speed in the right direction, the more it earns.</article>
+<article id="pure-2"><b>→ · Balance</b>It could match my speed just by tipping forwards. I also want it to stay upright.</article>
+<article id="pure-3"><b>→ · Sliding</b>When a foot’s on the ground, I want it to stay put. Otherwise I might just get a robot that skates.</article>
+<article id="pure-4"><b>→ · Time on one foot</b>You’ve got to spend some time on one foot to walk, so I gave it points for that too. What should happen if it falls over?<aside>Hear them out before the next arrow.</aside></article>
+<article id="pure-5"><b>→ · The fall</b>I took points off and ended that attempt. Think that’s enough?<aside>This is step 5b. The next press brings the first run forward.</aside></article>
+<article id="pure-6"><b>→ · Watch its feet</b>Look at its feet against the grid. It’s shuffling. What would you give it more points for?<aside>Let it loop at least once. Wait for answers. The next press changes the points and keeps this clip playing.</aside></article>
+<article id="pure-7"><b>→ · Double the points</b>I went from six to twelve for time on one foot. Do you reckon it’ll take bigger steps?<aside>Let them make a prediction. Press again when you’re ready to show the second run.</aside></article>
+<article id="pure-8"><b>→ · Watch the second run</b>Look at its knees now. Did that help? What else would you change?<aside>Let the result loop while people answer. The next press changes the slip penalty on this same clip.</aside></article>
+<article id="pure-9"><b>→ · Keep the foot planted</b>What if we take off half a point instead of a quarter every time a foot slides?<aside>Time on one foot stays at +12 on screen. Wait for a prediction. Next up is a separate pair of runs with a stronger slip penalty.</aside></article>
+<article id="pure-10"><b>→ · Watch the feet against the grid</b>Here’s another run. What’s happening to the robot on the right? If you could change one penalty, which one would you pick?<aside>Watch a full loop. Let them answer. The previous result stays above this run.</aside></article>
+<article id="pure-11"><b>→ · Double the slip penalty</b>I took twice as many points off for sliding a foot while it was on the ground. Do you think that’ll get it walking?<aside>Hold on this run. The next press plays the other attempt.</aside></article>
+<article id="pure-12"><b>→ · Did they take a step?</b>More of them are upright here. Now watch the one in front. How far has it actually gone?<aside>Compare the feet with the grid. Click the smaller clip above to recheck the first attempt. Esc returns to this outcome.</aside></article>
+<article id="pure-13"><b>→ · Ask the room</b>How would you teach a toddler to walk?<aside>Let them answer before the next arrow.</aside></article>
+<article id="pure-14"><b>→ · Rewards and penalties</b>Would you give a toddler the same rewards and penalties? What else do they do when they see you walking?<aside>Give them a moment. The next press reveals Mimic.</aside></article>
+<article id="pure-15"><b>→ · Mimic</b>They watch us and copy what we do. What if I gave the X2 a walk to copy?<aside>The next arrow opens the G1 example.</aside></article>
+
+<details><summary>Runs I can pull out if someone asks</summary>
+<p>I keep one running score for the audience across Slides 3, 4 and 9. Only the highlighted terms change. The clips come from separate experiments, so some background weights differ. The simulator scales each term by its measured value and the 0.02 s control step.</p>
+<p>Both 27,000-step runs used the same settings apart from the reward for time on one foot. It counts single-foot support up to 0.5 s during commanded movement. Time on one foot went from 6 to 12. Both used 1 for speed tracking and −0.25 for sliding. The 66,000-step pair changed the target speed range from 0.15–0.50 to 1.2–1.8 m/s. Green shows what I asked for, blue what I got.</p>
+<p>3.8b–3.8d use the two May 8 foot-slip trials, both at step 110,000, seed 42. In this pair the only training change was the weight on sliding a planted foot, from −0.5 to −1. Both runs used 3 for time on one foot. On screen I keep it at +12 so the audience can focus on the slip penalty. I cropped both recordings to the same patch of floor. Seeing more robots upright for four seconds doesn’t tell us how often they fell across the whole run.</p>
+<p>All ten runs penalised a fall and ended that attempt. The contact detector watched the pelvis in the earlier runs and included the torso, arms and head in the 27,000-step pair. The termination weight was −200, or −4 on a 0.02 s control step. A timeout didn’t count as a fall.</p>
+</details>
+</section>
+<section id="s4">
+<div class="kicker">04 · Imitation</div><h2>Give it a walk to copy</h2>
+<article id="imitation-0"><b>→ · First example</b>So I gave it a walk to copy. This one came from running a G1 policy on the X2 in MuJoCo.<aside>These next three are targets. Isaac Sim is playing back the motion.</aside></article>
+<article id="imitation-1"><b>→ · Add the real walk</b>I also recorded the real X2 walking. I could play those joint angles back on the model. <aside>The hardware already knew how to walk. I was trying to train my own controller.</aside></article>
+<article id="imitation-2"><b>→ · Make a walk with maths</b>Or I could choose how long a step should be and how high the foot should lift. Once I knew where the foot had to go, I could work backwards to get the joint angles.<aside>The floating page is the gait paper I used. Click it to enlarge, or click the legs to see the geometry at quarter speed. Esc returns to the full view. I tried this reference later.</aside></article>
+<article id="imitation-3"><b>→ · Watch the arms</b>I gave it points for matching the joint angles and speeds in the G1 walk. Watch what it does with its arms. What would you change?<aside>Give them a full loop and wait for answers. The next press keeps this run on screen.</aside></article>
+<article id="imitation-4"><b>→ · Increase imitation</b>I gave it seven points instead of five for matching the angles and doubled the points for matching joint speeds. Think that’ll be enough?<aside>Wait for predictions. This next attempt also had tighter tolerances and longer episodes.</aside></article>
+<article id="imitation-5"><b>→ · Another attempt</b>It stays up longer, but look how low it gets. What if we gave it a bit more freedom to move?<aside>Let this one loop. The next press changes the two imitation rewards while you watch the same run.</aside></article>
+<article id="imitation-6"><b>→ · Ease off the tracking</b>Let’s bring the angles down from seven to three, and the joint speeds from two to three quarters of a point. What do you reckon that’ll do to the arms?<aside>Give them time to answer. The next clip is from a separate experiment using the real X2 walk as its reference. The weights and reference both change.</aside></article>
+<article id="imitation-7"><b>→ · Watch the arms</b>Here I went back to the walk I recorded on the real X2. Watch its arms for a few steps. What would you give more weight to?<aside>This is an earlier pair of experiments. The first run plays until you’re ready. The little clip above is the previous G1 result.</aside></article>
+<article id="imitation-8"><b>→ · Make the upper body count</b>I made the arms count more than twice as much, and gave the waist and head a bit more weight too. What do you reckon happens?<aside>The legs stay at one. Hold for a prediction before the next press.</aside></article>
+<article id="imitation-9"><b>→ · Watch the nearest robot</b>Look at the one in front. It tips right over. What if each arm and leg got its own score?<aside>The fall happens about two seconds in. Let the clip loop. The next press opens the grouped scores and related paper.</aside></article>
+<article id="groups-0"><b>→ · Give each limb a score</b>I kept the whole-body score and added one for each arm, one for each leg and one for the upper body.<aside>Click the paper for a related example, or the runs at 9,600 and 168,000 steps to see the grouped rewards in action. Esc returns to the diagram. The upper body includes both arms and the waist.</aside></article>
+<article id="duet-0"><b>→ · Watch the whole group</b>This is the run with the extra scores. Pick one of the robots and watch how it moves.<aside>Step 124,800 from 1 July. Let the four-second recording loop. The next arrow follows the robot just above centre. You can also click the full training view first.</aside></article>
+<details><summary>Which runs and what changed</summary>
+<p>On 4.4–4.6 both G1 runs use the same reference, a 0.60 m/s command and step 19,200. The saved weights were 2 for speed tracking, −0.1 for foot slip and 0.5 for time on one foot. From June 1 to June 3 the weights went from 5 to 7 for joint angles and 1 to 2 for joint speeds. I tightened the tracking tolerances from 0.25 to 0.20 rad and 4 to 3 rad/s, and raised the episode limit from 6 to 10 s. Several things changed together, so I can’t isolate the effect of the weights.</p>
+<p>4.6b–4.6d use two May 27 runs at step 9,600. Both resumed <code>model_999.pt</code> from the 17:02:29 run, seed 42, with the same recorded X2 reference. Both used 2 for speed tracking, 3 for joint angles and 0.75 for joint speeds. The change on 4.6a compares the G1 settings with these earlier X2 settings. Within this X2 pair the overall weights stay fixed while we vary how much each joint counts. Inside both tracking terms, the arms went from 0.3 to 0.7 per joint, the waist and head from 0.3 to 0.5. Legs stayed at 1. The clips show one patch of the training floor.</p>
+<p>The July 1 grouped run used recorded X2 motion at 0.67 m/s. Each leg score weights the knee three times as much as hip or ankle pitch. The clips on 4.7 show steps 9,600 and 168,000. The full frame on 4.8 is step 124,800.</p>
+<p><a href="https://arxiv.org/pdf/2402.13820#page=21" target="_blank" rel="noopener">FLD — Fourier Latent Dynamics, Appendix A.2.7</a> also scores arm and leg tracking separately. It’s a useful parallel. I haven’t established which paper originally gave me the idea.</p>
+<p>The paper on 4.3 is <a href="https://arxiv.org/abs/2506.08416" target="_blank" rel="noopener">A Gait Driven Reinforcement Learning Framework for Humanoid Robots</a> by Li and colleagues. It informed the synthetic reference, which came later, in November. My 0.50 m/s plan had 21 cm steps, 0.42 s per step and 3.5 cm foot clearance. I used inverse kinematics to turn a foot path into leg angles.</p>
+</details>
+</section>
+<section id="s5">
+<div class="kicker">05 · The model</div><h2>What do you notice?</h2>
+<article id="duet-1"><b>→ · Move in closer</b><aside>Let them see the same robot for a few seconds without suggesting what to look for.</aside></article>
+<article id="duet-2"><b>→ · Put them side by side</b>What’s different about how these two walk?<aside>Wait for answers. Then I can talk about how floppy it looked in simulation compared with the real X2. These are independent recordings. The left side is the lab video, the right side is the same grouped run. On a phone the lab view is above.</aside></article>
+<article id="lab-1"><b>→ · Isolate one knee</b>What if I hold it up, take the floor out of the equation and just watch one knee?<aside>White is the command. Blue is what the real knee did. Orange is the simulation. This later diagnostic uses bag 002 in real time. Pause to compare points on the traces.</aside></article>
+<article id="lab-2"><b>→ · Add joints</b>Now I’ve got to get that working across the whole robot.<aside>Four traces from the supported test. The wrist and thumb are separate checks I did on how the joints were mapped.</aside></article>
+<article id="lab-3"><b>→ · Send the same commands twice</b>Both of these get the same instructions. I changed how the simulated motors responded. Watch the one on the left.<aside>Earlier A2 test, bag 001. Two one-second windows at half speed, repeated from the front. White is measured. Orange is the original simulation and blue is the fit.</aside></article>
+<article id="lab-4"><b>→ · Let the numbers build</b>Stiffness changes how hard a joint pulls towards the target. Damping changes how hard it resists motion. I kept adjusting both and measuring how far off I was.<aside>These are real settings for 31 joints and 431 logged trials from the later Force fit. Click either comparison for a closer look. S or click the shoulder test to compare 18.3°, 9.2°, 4.6° and 0.9° of shoulder roll at the same speed command. I was trying to bring the arms closer to the body. Esc returns. Next I’m going back to what made me try this.</aside></article>
+<details><summary>Reading the comparisons</summary><p>The larger A2 clip compares original and fitted gains. The smaller one compares the earlier hand-tuned settings with the same fitted ones. Across those two short fitting windows the 31-joint RMS differences were 23.72° original, 6.99° hand-tuned and 2.08° fitted. The original kept accumulating error after failing its height or tilt check.</p><p>Those are earlier acceleration drives. The scrolling values show a separate Force-drive fit. The suspended replay is its own diagnostic. The real measurements came from a robot walking on the ground.</p></details>
+</section>
+<section id="s6">
+<div class="kicker">06 · The turning point</div><h2>Same walk, different joints</h2>
+<article id="gains-0"><b>→ · Give it a second to fall</b>This is the test that made it click for me. Same steps, same amount of training. I made the joints much stiffer on the right and adjusted the damping. Look how long it stays up.<aside>C opens TensorBoard. Around 200 updates in, one lasted about a second on average. The other hit my ten-second limit. C or Esc returns. → takes me to the later walk, with the calibrated model.</aside></article>
+<article id="assist-0"><b>→ · Let it walk</b>It was finally walking in simulation.<aside>The centre is checkpoint 199 following the mathematical reference. The surrounding clips show different parts of the open-hand training view. Click the centre for a clear walk, then → to carry it straight into the fade test. Esc restores the collage.</aside></article>
+<details><summary>Stiffness experiment and fitting</summary><p>In November I compared step 4,800 with the same seed, walking plan and reward settings. Limb stiffness went up to 64× stock with damping tuned by joint group. Across updates 180–199, average episode length went from 47.8 control ticks to 500 at 50 Hz. The runs trained for different total lengths. I’m comparing that same early window.</p><p>The earlier calibration replays are on slide 5. The later Force fit used command replay at 200 Hz against 31 joint angles at 50 Hz. On eight half-second fitting windows the RMS error fell from 3.35° to 2.51°. Results differed by window length. The December open-hand policy here is checkpoint 199.</p></details>
+</section>
+<section id="s7">
+<div class="kicker">07 · Take away the example</div><h2>Does it still work?</h2>
+<article id="assist-1"><b>→ · Same walk, gauge at 100%</b>At this point it’s still getting points for copying the example. What happens if I take that away?</article>
+<article id="assist-2"><b>→ · Let it fade to zero</b>I gradually took those points away and stopped giving it a head start halfway through a step. <aside>The gauge compresses training into 3.6 seconds. I hold the last assisted frame at zero so the next press reveals the actual test.</aside></article>
+<article id="free-0"><b>→ · Reference off</b>Now I haven’t even loaded the walk. It’s still going. I kept a rhythm for it though, a bit like a metronome.</article>
+<details><summary>What reached zero</summary><p>Over 2,880 ticks, or 120 of 160 updates, I faded eight imitation terms, 26 critic features and the chance of a reference-pose reset. The actor still chose all 17 targets and kept a 42-tick, 0.84 s phase clock. This is checkpoint 159.</p></details>
+</section>
+<section id="s8">
+<div class="kicker">08 · Change the pace</div><h2>Which is fastest?</h2>
+<article id="pace-0"><b>→ · No labels yet</b>These are all the same policy. Which one’s trying to go fastest? How can you tell?</article>
+<article id="pace-1"><b>→ · Reveal the commands</b>I tested it from 0.20 through to 0.80 metres a second in simulation. Those numbers are what I asked for. What I got was close.</article>
+<article id="velocities-0"><b>→ · Pick a speed</b>Which part changes most as I turn the speed up? Look at the length of the steps.<aside>Click a walk to see the speed I asked for, then Esc. The five studio replays all use the same checkpoint, 239. The crowd in the background is an earlier training view with mixed commands.</aside></article>
+<details><summary>How I counted 80 passes</summary><p>These three replays measured 0.229, 0.490 and 0.729 m/s. I tested five commands in 0.15 m/s increments, 16 starts each. All 80 avoided a reset over eight seconds, switched support at least three times and met the speed tolerance after 0.8 s of settling. Allowed error was the smaller of 0.15 and 0.045 + 0.21 × target, in m/s. My group threshold was 75%.</p></details>
+</section>
+<section id="s9">
+<div class="kicker">09 · The walk I kept</div><h2>What would you change?</h2>
+<article id="smooth-0"><b>→ · Watch the variable-speed walk</b>I’d got it walking at different speeds. If you wanted to smooth this out, what would you change first?<aside>Let a few strides go by. We’re asking for half a metre a second. The next press keeps this same walk going.</aside></article>
+<article id="smooth-1"><b>→ · Smooth the joint targets</b>I took points off for sudden changes in how fast the targets moved. I also gave it control of the shoulders and elbows, with a penalty for straying from their resting pose. What do you expect to see?<aside>Wait for a prediction. The six extra actions brought the total to 23.</aside></article>
+<article id="smooth-2"><b>→ · Watch the chest</b>Look at it from the front. Can you see how much it rocks from side to side? What could I penalise to steady it?<aside>This is the result of the first change and the starting point for the next question. Wait here. The next press keeps this run playing.</aside></article>
+<article id="smooth-3"><b>→ · Add two penalties</b>I took points off for leaning too far sideways and for drifting off the line. Will that fix both?<aside>The torso and centre-line costs each went from zero to −0.25. I allowed five degrees of roll and five centimetres of drift. Let them guess before pressing again.</aside></article>
+<article id="smooth-4"><b>→ · Less sway, still drifting</b>The torso’s steadier, but where’s the line by the end? Look at the gap between its feet. What could we change?<aside>Across the matched tests, torso roll RMS fell from 10.87° to 7.16°. Mean absolute drift still reached 1.32 m. Click a smaller trial to talk through the other things I tried. The next press keeps this run playing.</aside></article>
+<article id="smooth-5"><b>→ · Give the feet some room</b>What if we took off two points whenever its feet landed less than 20 centimetres apart?<aside>I also doubled the torso roll penalty and rewarded opposite arm swing. Give the audience time to predict what’ll happen, then press again to show the trial.</aside></article>
+<article id="smooth-6"><b>→ · Watch the gap between its feet</b>Watch where each foot lands. Is it giving itself enough room? What would you try next?<aside>Watch from the front for a few steps. The next press changes just the landing penalty.</aside></article>
+<article id="smooth-7"><b>→ · Double the landing penalty</b>I doubled it. Do you reckon both feet will land wider?<aside>Let them choose. This run stays on screen until the next press.</aside></article>
+<article id="smooth-8"><b>→ · Compare left and right</b>The left foot landed wider. The right one actually came in closer.<aside>At 0.50 m/s, median landing width went from 11.0 to 7.4 cm on the right and 19.7 to 23.8 cm on the left across the test starts. Click the first run above to compare. Esc returns here. The next press opens the 4,700 showcase.</aside></article>
+<article id="multiply-0"><b>→ · Checkpoint 4,700</b>This is the walk I kept.<aside>Watch the five X2s start together. Give them a few strides to spread out. Click the lanes for a closer look, or the crowd to show four directions crossing. The side view at the top shows one complete walk. Esc brings the other cameras back.</aside></article>
+<article id="history-0"><b>→ · Come back to one</b>That was 4,700. I let the same training run go all the way to 30,000 updates. How do you reckon it finished?<aside>Give the side view a few strides. It’s the clearest look at the walk I chose.</aside></article>
+<article id="history-1"><b>→ · Wind back to 200</b>It already knew how to walk at different speeds before I started smoothing it.<aside>Click any checkpoint for a front view. The blue line stays put. Esc returns to the timeline. The main clips use a 0.50 m/s command. The numbers below count simulated hours across all the robots in this run.</aside></article>
+<article id="history-2"><b>→ · 1,400</b>Watch the arms from here on.<aside>The background shows the formation and speed tests from this checkpoint. You can also click 700 for its own recordings.</aside></article>
+<article id="history-3"><b>→ · 4,700</b>This is the one I liked. Keep an eye on where the hands are relative to the hips.<aside>Click for the front view. The waist moved 7.4 cm sideways over this six-second sample compared with 86 cm at 100. These are two individual runs. Esc returns to the same timeline.</aside></article>
+<article id="history-4"><b>→ · 20,000</b>What’s happening to its shoulders?<aside>Click 24,000 for a later look. Like 200, these checkpoints have just the comparison recording, so the background clears.</aside></article>
+<article id="history-5"><b>→ · 29,999</b>Somehow this scored higher. Does it remind you of anyone?<aside>Wait. The next arrow brings the penguin in. The final checkpoint is 29,999 because the run started at zero.</aside></article>
+<article id="history-6"><b>→ · Let the comparison play</b><aside>The first five seconds of the Short show the flippers held back. The local penguin clip takes over if the player is unavailable. P, Esc or ← goes back. → returns to the walk I kept.</aside></article>
+<article id="finale-0"><b>→ · Back to one</b>That’s the walk I kept. Getting it onto the real X2 is the next job.<aside>4,700 loops here. End jumps straight to this view. Home goes back to the photo.</aside></article>
+<details><summary>How the smoothing comparisons work</summary>
+<p>These are separate starts from the variable-speed policy at checkpoint 239. The short smoothing replays show update 299 at 0.50 m/s. The first comparison adds shoulder and elbow control as well as two costs. The target penalty measures the squared second difference in joint targets. The arm posture term covers shoulder roll, shoulder yaw and elbow angle.</p>
+<p>The smoothing trials used 3 for speed tracking and −0.25 for foot slip. The 9.3 and 9.5 settings differ only in the centre-line and torso-roll costs. At 9.5a the torso roll penalty goes from −0.25 to −0.5, opposite arm swing earns +0.1 and the touchdown width penalty starts at −2. Other settings also changed between 9.5 and 9.6, including lateral speed. In the matched 9.6 and 9.8 pair, only the touchdown width penalty changed, from −2 to −4. I measured lateral separation between the centres of the soles at contact. The arm swing gain was 0.9 in both. The distances I quote are evaluation medians across starts.</p>
+<p>Supporting clips on 9.3 cover <a href="./#slide-9-step-3/clip-4" target="_blank" rel="noopener">loosening the shoulders</a>, <a href="./#slide-9-step-3/clip-5" target="_blank" rel="noopener">limiting twist</a> and <a href="./#slide-9-step-3/clip-6" target="_blank" rel="noopener">swinging the arm opposite the leg</a>. The first removed the extra inward stop, changed neutral shoulder roll and added a mirror loss. In the second the yaw momentum RMS actually rose from 0.535 to 0.782 kg·m²/s. Lateral cost and environment count also changed. The arm experiment targeted shoulder pitch velocity opposite the same-side hip with a gain of 0.4.</p>
+</details>
+<details><summary>Where the eight 4,700 shots came from</summary>
+<p>Each camera uses the December Control <code>2026-12-09_15-54-06_control/model_4700.pt</code> actor with the X2 Ultra, OmniHand and fitted force drives. Isaac Sim 5.1 ran PhysX at 200 Hz and evaluated the 23-action policy at 50 Hz. The RTX cameras replay the recorded transforms of all 69 links at 25 fps, at normal speed. These walks are simulated.</p>
+<p>I rebuilt the sunlit test area and camera moves from the earlier showcases. The full-body track, head-on view, feet and shoulders share one 0.50 m/s walk. The front camera stays on the painted centre line.</p>
+<p><a href="./#slide-9-step-9/clip-5" target="_blank" rel="noopener">Five speeds</a> shows five separate runs from the same starting line. The colours mark target speeds of 0.20, 0.35, 0.50, 0.65 and 0.80 m/s. I used the same starting phases as the earlier speed tests. Over the clip they averaged 0.196, 0.346, 0.496, 0.649 and 0.785 m/s.</p>
+<p><a href="./#slide-9-step-9/clip-7" target="_blank" rel="noopener">Crossing paths</a>, the <a href="./#slide-9-step-9/clip-1" target="_blank" rel="noopener">flyover</a> and the <a href="./#slide-9-step-9/clip-6" target="_blank" rel="noopener">ground camera</a> show one 64 × 64 formation. I recorded 50 walks on flat ground and replayed them with different starting frames. Each of the 4,096 robots gets a unique combination of walk and start frame. I shuffled the headings, with 1,024 travelling each way. They pass through one another because the walks were simulated separately.</p>
+<p>The timeline uses the same crowd footage at 4,700. The large comparison keeps the original matched camera and trial. Other checkpoints keep their own footage. <a href="media/traffic-4700.json" target="_blank" rel="noopener">Speed trials and crowd assignments</a> · <a href="media/control-4700.json" target="_blank" rel="noopener">Single-robot camera sources</a>.</p>
+</details>
+<details><summary>Why the later one could score higher</summary><p>The 100-update average rose from 26.76 to 27.37. Both averaged close to 0.50 m/s across 16 starts. Mean rearward shoulder pitch went from 19.75° to 85.89°. I rewarded shoulder pitch velocity near −0.9 × same-side hip pitch velocity, capped at ±1.5 rad/s. The posture term covered shoulder roll, yaw and elbow angle. That leaves room for a rearward offset. It’s a plausible explanation, and I haven’t isolated it in a retraining test.</p><p>Hours count the updates in this run, including the first one, labelled 0. Each update adds 4,096 × 24 × 0.02 ÷ 3,600 robot-hours. At 4,700 that’s 2,567.37 h. At 29,999 it’s 16,384 h. Previous training is excluded.</p><p>The front and side cameras use the same saved poses. The front camera follows forward travel, with the centre stripe at world Y = 0. These are Isaac Sim replays from Control checkpoints 100, 200, 300, 700, 1,400, 4,700, 10,000, 20,000, 24,000 and 29,999. The robot, camera angle and speed command are held constant. The figures above come from the separate 16-start evaluation.</p><p>Primary comparison from <a href="https://www.youtube.com/shorts/yRUcU43q5YY" target="_blank" rel="noopener">Only One, Penguin Walks 30 Miles</a>. <a href="https://www.youtube.com/watch?v=No_uEZAlpTU" target="_blank" rel="noopener">Group walk on YouTube</a>. Offline footage by <a href="https://www.pexels.com/video/a-penguin-walking-on-the-shore-9140347/" target="_blank" rel="noopener">Taryn Elliott on Pexels</a>. The excerpt is cropped and silent, at its original speed.</p></details>
+</section>
+<details id="index">
+<summary>Run IDs for questions after the talk</summary>
+<h2>Trial and error</h2>
+<p><strong>Time on one foot</strong><br><code>2026-05-18_15-49-24_vvweak_air_6 / step 27000</code></p>
+<p><strong>Double the points</strong><br><code>2026-05-18_15-49-43_vvweak_air_12 / step 27000</code></p>
+<p><strong>Target 0.15–0.50 m/s</strong><br><code>2026-05-14_13-29-14_hip_m0p05_ankle_m0p025 / step 66000</code></p>
+<p><strong>Target 1.2–1.8 m/s</strong><br><code>2026-05-15_14-55-45_vvweak_cmd_1p2_1p8 / step 66000</code></p>
+<p><strong>First attempts</strong><br><code>2026-05-13_16-37-24_cmd_0p5_1p0_air_8p0 / step 0</code></p>
+<p><strong>Staying upright</strong><br><code>2026-05-13_10-32-54_term_m200_baseline / step 22000</code></p>
+<p><strong>Hip and ankle posture</strong><br><code>2026-05-08_09-42-39_posture_strong / step 30000</code></p>
+<p><strong>Matching the speed</strong><br><code>2026-05-11_12-32-51_action_rate_m0p001_track_vel_1p5 / step 110000</code></p>
+<p><strong>Foot slip penalty</strong><br><code>2026-05-08_09-38-26_slide_m0p5 / step 110000</code></p>
+<p><strong>Double the slip penalty</strong><br><code>2026-05-08_09-39-23_slide_m1p0 / step 110000</code></p>
+<h2>Imitation</h2>
+<p><strong>Copying a G1 walk</strong><br><code>2026-06-01_17-16-41_A2_Reference_Imitation_mujufirstwalk</code></p>
+<p><strong>G1 · Stronger tracking</strong><br><code>2026-06-03_14-35-04_A2_Reference_Imitation</code></p>
+<p><strong>X2 · Scoring each limb</strong><br><code>2026-07-01_12-05-05_A2_Reference_Imitation_leg_body_arm_grouped</code></p>
+<p><strong>G1 · Example on the X2</strong><br><code>2026-06-17_14-43-14_x2_mujoco_g1_walk_002_kinematic</code></p>
+<p><strong>X2 · Recorded walk replay</strong><br><code>2026-06-17_14-43-20_x2_walk_raw_full_002_kinematic</code></p>
+<p><strong>X2 · Lighter arm tracking</strong><br><code>2026-05-27_17-24-07_A2_Reference_Imitation</code></p>
+<p><strong>X2 · Tighter arm tracking</strong><br><code>2026-05-27_17-53-43_A2_Reference_Imitation</code></p>
+<p><strong>X2 · Early grouped run</strong><br><code>2026-07-01_12-05-05_A2_Reference_Imitation_leg_body_arm_grouped</code></p>
+<p><strong>Synthetic · Timed steps</strong><br><code>2026-11-20_20-02-43-142735_0p50mps_mathimitation</code></p>
+<p><strong>Synthetic · Different starts</strong><br><code>2026-11-20_22-44-08-438158_0p50mps_mathimitation</code></p>
+<h2>Joint gains</h2>
+<p><strong>Original</strong><br><code>2026-11-20_20-02-43-142735_0p50mps_mathimitation</code></p>
+<p><strong>Stiffer limbs</strong><br><code>2026-11-23_14-46-56-519415_0p50mps_tuned_limb_gains</code></p>
+<h2>Force Walking</h2>
+<p><strong>Open-hand imitation</strong><br><code>2026-12-07_15-06-26_open_hands_trial1</code> · 199</p>
+<p><strong>Fade</strong><br><code>2026-12-07_15-19-32_fade_trial1</code> · 159</p>
+<p><strong>Variable speed</strong><br><code>2026-12-07_15-31-32_speed_trial1</code> · 239</p>
+<p><strong>Smooth the joint targets</strong><br><code>2026-12-09_09-23-36_normal_smooth_baseline</code> · 299</p>
+<p><strong>Steady the torso</strong><br><code>2026-12-09_09-56-52_a_rewards_default</code> · 299</p>
+<p><strong>Loosen the shoulders</strong><br><code>2026-12-09_11-01-37_torso_roll_mirror_shoulders_2p3</code> · 299</p>
+<p><strong>Reduce twisting</strong><br><code>2026-12-09_11-32-01_yaw_momentum_lateral_4096</code> · 299</p>
+<p><strong>Swing the opposite arm</strong><br><code>2026-12-09_14-33-47_arm_leg_swing_g040_w010_4096</code> · 299</p>
+<p><strong>Give the feet some room</strong><br><code>2026-12-09_15-12-10_touchdown_width_20cm_arm_leg_g090_1024</code> · 299</p>
+<p><strong>Double the penalty</strong><br><code>2026-12-09_15-24-14_touchdown_width_20cm_w400_arm_leg_g090_1024</code> · 299</p>
+<p><strong>Control</strong><br><code>2026-12-09_15-54-06_control</code> · 4,700 for the showcase, 100–29,999 for the timeline. Each smoothing experiment started from variable-speed checkpoint 239.</p>
+</details>
+<script src="cue-numbers.js"></script>
+<script>
+// Match the numbers in the presentation URL without putting controls on stage.
+document.querySelectorAll('section[id^="s"]').forEach(section=>{
+    const slide=section.id.slice(1);
+    section.querySelectorAll('article').forEach((article,index)=>{
+        const step=x2CueNumber(slide,index);
+        const link=document.createElement('a');
+        link.href='./#slide-'+slide+'-step-'+step;
+        link.target='_blank';
+        link.rel='noopener';
+        link.textContent=slide+'.'+step;
+        link.title='Open slide '+slide+', step '+step;
+        link.setAttribute('aria-label',link.title+' in a new tab');
+        article.querySelector('b').prepend(link,'  ');
+    });
+});
+const follow=document.querySelector('#follow');
+const channel='BroadcastChannel' in window ? new BroadcastChannel('x2-live-cues') : null;
+let last;
+function mark(beat) {
+    if(!beat || !follow.checked)return;
+    const next=document.getElementById(beat.beat);
+    if(!next)return;
+    document.querySelectorAll('.active,.lit').forEach(el=>el.classList.remove('active','lit'));
+    next.classList.add('active');
+    document.querySelector('nav a[href="#s'+beat.slide+'"]').classList.add('lit');
+    next.scrollIntoView({block:'center'});
+}
+if(channel){
+    channel.onmessage=e=>{if(e.data?.beat)mark(last=e.data)};
+    channel.postMessage('ready');
+}
+follow.onchange=()=>mark(last);
+document.querySelector('nav').addEventListener('click',e=>{if(e.target.matches('a'))follow.checked=false;});
+</script>
+</body>
+</html>

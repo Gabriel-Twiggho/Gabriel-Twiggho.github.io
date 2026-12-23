@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="theme-color" content="#000000">
+    <title>Teaching the X2 Ultra to Walk · Gabriel Twigg-Ho</title>
+    <link rel="icon" href="../favicon.png">
+    <link rel="stylesheet" href="../go2-sar-presentation/lib/fonts/fonts.css">
+    <link rel="stylesheet" href="film.css">
+    <link rel="stylesheet" href="stage.css">
+    <script src="encore.js" defer></script>
+    <script src="media/experiments.js" defer></script>
+    <script src="network.js" defer></script>
+    <script src="studies.js" defer></script>
+    <script src="cue-numbers.js" defer></script>
+    <script src="talk.js" defer></script>
+</head>
+<body>
+<main id="show" aria-label="Teaching the X2 Ultra to Walk">
+    <section id="open" class="shot current" aria-label="The real X2 and its digital twin">
+        <div id="reel">
+            <video data-src="white-orbit" muted playsinline aria-label="Isaac Sim camera pulling back from the standing X2"></video>
+            <video data-src="white-hold" muted playsinline loop aria-label="Orbit around the X2 at rest"></video>
+            <p class="eyebrow">Digital twin · Isaac Sim</p>
+        </div>
+        <div id="photo"><img fetchpriority="high" src="media/real.jpg" alt="The physical X2 Ultra suspended in the lab"></div>
+        <div class="shade"></div>
+        <div class="shutter"></div>
+    </section>
+    <section id="studio" class="shot field" aria-label="Anatomy of the standing X2"></section>
+
+    <section id="learning" class="shot" aria-label="How the robot learns">
+        <div class="net-stage">
+            <div class="blueprint"></div>
+            <video id="actorRobot" data-src="flex" muted playsinline loop aria-label="X2 point cloud demonstrating knee flexion"></video>
+        </div>
+        <canvas id="network" aria-label="Actor and critic networks. Both have 830 inputs, then 512, 256 and 128 hidden units. The actor outputs 23 targets, the critic one estimate."></canvas>
+    </section>
+    <section id="parallel" class="shot field" aria-label="Parallel training attempts">
+        <div class="scale-readout">
+            <p class="number"><b>4,096</b> X2s trying at once</p>
+            <div class="rollout">
+                <p class="eyebrow">One training iteration</p>
+                <div class="rollout-values">
+                    <p><strong>4,096</strong>robots</p>
+                    <span>×</span><p><strong>24</strong>steps per robot</p>
+                </div>
+                <div class="ticks" aria-hidden="true"></div>
+                <div class="per-robot"><span>24 steps at 50 Hz</span><span aria-hidden="true">→</span><b>0.48 s per robot</b></div>
+            </div>
+            <div class="experience">
+                <p class="eyebrow">One training iteration</p>
+                <p class="mathline">4,096 robots × 0.48 s</p>
+                <p><strong>32.8 <small>min</small></strong>combined simulated experience</p>
+                <p><strong>2.95 <small>s</small></strong>average elapsed time</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="pure" class="shot field" aria-label="Reward experiments">
+        <div class="words">
+            <p>Move forward</p>
+            <p>Stay upright</p>
+            <p>Don’t slide</p>
+            <p>Time on one foot</p>
+            <p>Fall over <span>→ penalty + reset</span></p>
+        </div>
+        <div class="points" data-round="balance" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Tilt too far</dt><dd>−1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−0.25</dd></div>
+                <div class="gain adjust"><dt>Time on one foot</dt><dd><span>+6</span><span>→ +12</span></dd></div>
+                <div><dt>Fall over</dt><dd>−200</dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="grip" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Tilt too far</dt><dd>−1</dd></div>
+                <div class="adjust long"><dt>Slide a foot</dt><dd><span>−0.25</span><span>→ −0.5</span></dd></div>
+                <div class="gain"><dt>Time on one foot</dt><dd>+12</dd></div>
+                <div><dt>Fall over</dt><dd>−200</dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="slip" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Tilt too far</dt><dd>−1</dd></div>
+                <div class="adjust"><dt>Slide a foot</dt><dd><span>−0.5</span><span>→ −1</span></dd></div>
+                <div class="gain"><dt>Time on one foot</dt><dd>+12</dd></div>
+                <div><dt>Fall over</dt><dd>−200</dd></div>
+            </dl>
+        </div>
+        <div class="lesson">
+            <p class="whisper">How would you teach<br>a toddler to walk?</p>
+            <svg class="branch" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M190 5 C161 74 47 26 17 110 M5 87 L17 111 L41 97"/>
+            </svg>
+            <p class="rules"><span>Rewards</span>/<span>Penalties</span></p>
+            <svg class="branch copy" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M190 5 C161 74 47 26 17 110 M5 87 L17 111 L41 97"/>
+            </svg>
+            <p class="mimic">Mimic</p>
+        </div>
+    </section>
+    <section id="imitation" class="shot field" aria-label="Reference walks and imitation training">
+        <div class="points" data-round="copy" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Tilt too far</dt><dd>−1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div class="gain"><dt>Time on one foot</dt><dd>+12</dd></div>
+                <div><dt>Fall over</dt><dd>−200</dd></div>
+            </dl>
+            <p class="eyebrow">Imitation</p>
+            <dl>
+                <div class="gain adjust"><dt>Match joint angles</dt><dd><span>+5</span><span>→ +7</span></dd></div>
+                <div class="gain adjust"><dt>Match joint speeds</dt><dd><span>+1</span><span>→ +2</span></dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="relax" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Tilt too far</dt><dd>−1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div class="gain"><dt>Time on one foot</dt><dd>+12</dd></div>
+                <div><dt>Fall over</dt><dd>−200</dd></div>
+            </dl>
+            <p class="eyebrow">Imitation</p>
+            <dl>
+                <div class="gain adjust"><dt>Match joint angles</dt><dd><span>+7</span><span>→ +3</span></dd></div>
+                <div class="gain adjust long"><dt>Match joint speeds</dt><dd><span>+2</span><span>→ +0.75</span></dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="arms" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div class="gain"><dt>Match joint angles</dt><dd>+3</dd></div>
+                <div class="gain"><dt>Match joint speeds</dt><dd>+0.75</dd></div>
+            </dl>
+            <p class="eyebrow">Imitation · Joint weights</p>
+            <dl>
+                <div class="gain"><dt>Legs</dt><dd>×1</dd></div>
+                <div class="gain adjust long"><dt>Waist &amp; head</dt><dd><span>×0.3</span><span>→ ×0.5</span></dd></div>
+                <div class="gain adjust long"><dt>Arms</dt><dd><span>×0.3</span><span>→ ×0.7</span></dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="groups" class="shot field" aria-label="One whole-body score plus five joint groups">
+        <div class="group-model">
+            <video data-src="groups" muted playsinline loop aria-label="The X2’s arm, leg and upper-body joint groups"></video>
+            <svg aria-hidden="true" viewBox="0 0 960 1200" fill="none">
+                <path class="body-line" d="M160 188 H52 L0 130 H-90"/>
+                <path class="arm-line" d="M225 392 L155 459 H-90 M734 392 L805 459 H1050"/>
+                <path class="leg-line" d="M367 853 L286 940 H-90 M593 853 L674 940 H1050"/>
+            </svg>
+            <span class="torso">Upper body</span>
+            <span class="arm right">Right arm</span><span class="arm left">Left arm</span>
+            <span class="leg right">Right leg</span><span class="leg left">Left leg</span>
+        </div>
+    </section>
+    <section id="duet" class="shot field" aria-label="A training run and the physical X2">
+        <p class="eyebrow trial-id">Grouped imitation · Step 124,800</p>
+        <div class="two-views eyebrow"><span>Physical X2</span><span>Simulation</span></div>
+    </section>
+    <section id="lab" class="shot field" aria-label="Learning how the physical X2 responds">
+        <div class="lab-photo"></div>
+        <canvas id="scope" width="1760" height="990" aria-hidden="true"></canvas>
+        <p class="lab-tag eyebrow"></p>
+    </section>
+    <section id="gains" class="shot full duel" aria-label="One walking plan with two sets of limb gains">
+        <video data-src="../Pictures/x2/gains.mp4" muted playsinline loop aria-label="Matched attempts around 200 training updates, original and stiffer"></video>
+        <div class="straps"><span>Original</span><span>Stiffer joints</span></div>
+        <div id="chart">
+            <div class="readouts"><p>Original <strong>0.96 s</strong></p><p>Tuned <strong>10.00 s</strong></p></div>
+            <div class="graph"><img src="../Pictures/x2/episode-chart.png" alt="TensorBoard episode lengths. The shaded band indicates the early comparison window."><i></i></div>
+            <p class="eyebrow">Mean episode length · Updates 180–199</p>
+        </div>
+    </section>
+    <section id="assist" class="shot field" aria-label="Open-hand training and the walk with a mathematical reference">
+        <div class="fade-cue"><p class="eyebrow">Imitation reward</p><div class="gauge"><i></i></div><strong>100%</strong></div>
+    </section>
+    <section id="free" class="shot full result" aria-label="Policy walking with the reference unloaded">
+        <video data-src="unassisted" muted playsinline loop aria-label="X2 walking with its reference unloaded"></video>
+        <p class="eyebrow corner">Reference off</p>
+    </section>
+    <section id="pace" class="shot" aria-label="Variable speed test">
+        <div class="pace-plane">
+            <video data-src="../Pictures/x2/film/speed.mp4" muted playsinline loop aria-label="Matched simulation trials at three commanded speeds"></video>
+            <div class="straps"><span>0.20 m/s</span><span>0.50 m/s</span><span>0.80 m/s</span></div>
+        </div>
+    </section>
+
+    <section id="velocities" class="shot field" aria-label="Five speed commands, one walking policy"></section>
+    <section id="smooth" class="shot field" aria-label="Experiments to smooth the walk">
+        <div class="points" data-round="targets" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div class="adjust long"><dt>Jerky targets</dt><dd><span>0</span><span>→ −0.2</span></dd></div>
+                <div class="adjust long"><dt>Arm posture</dt><dd><span>0</span><span>→ −0.05</span></dd></div>
+                <div><dt>Drift off line</dt><dd>0</dd></div>
+                <div><dt>Torso roll</dt><dd>0</dd></div>
+                <div class="gain"><dt>Opposite arm swing</dt><dd>0</dd></div>
+                <div><dt>Land &lt;20 cm apart</dt><dd>0</dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="sway" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div><dt>Jerky targets</dt><dd>−0.2</dd></div>
+                <div><dt>Arm posture</dt><dd>−0.05</dd></div>
+                <div class="adjust long"><dt>Drift off line</dt><dd><span>0</span><span>→ −0.25</span></dd></div>
+                <div class="adjust long"><dt>Torso roll</dt><dd><span>0</span><span>→ −0.25</span></dd></div>
+                <div class="gain"><dt>Opposite arm swing</dt><dd>0</dd></div>
+                <div><dt>Land &lt;20 cm apart</dt><dd>0</dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="landing" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div><dt>Jerky targets</dt><dd>−0.2</dd></div>
+                <div><dt>Arm posture</dt><dd>−0.05</dd></div>
+                <div><dt>Drift off line</dt><dd>−0.25</dd></div>
+                <div class="adjust long"><dt>Torso roll</dt><dd><span>−0.25</span><span>→ −0.5</span></dd></div>
+                <div class="gain adjust long"><dt>Opposite arm swing</dt><dd><span>0</span><span>→ +0.1</span></dd></div>
+                <div class="adjust"><dt>Land &lt;20 cm apart</dt><dd><span>0</span><span>→ −2</span></dd></div>
+            </dl>
+        </div>
+        <div class="points" data-round="touch" hidden aria-hidden="true">
+            <dl>
+                <div class="gain"><dt>Move forward</dt><dd>+1</dd></div>
+                <div><dt>Slide a foot</dt><dd>−1</dd></div>
+                <div><dt>Jerky targets</dt><dd>−0.2</dd></div>
+                <div><dt>Arm posture</dt><dd>−0.05</dd></div>
+                <div><dt>Drift off line</dt><dd>−0.25</dd></div>
+                <div><dt>Torso roll</dt><dd>−0.5</dd></div>
+                <div class="gain"><dt>Opposite arm swing</dt><dd>+0.1</dd></div>
+                <div class="adjust"><dt>Land &lt;20 cm apart</dt><dd><span>−2</span><span>→ −4</span></dd></div>
+            </dl>
+        </div>
+    </section>
+    <section id="multiply" class="shot field" aria-label="Checkpoint 4,700 from different angles">
+        <p class="eyebrow take-id">Checkpoint 4,700</p>
+    </section>
+    <section id="history" class="shot field" aria-label="Saved checkpoints from a single training run">
+        <p class="eyebrow keeper-tag">Checkpoint 4,700</p>
+        <div class="ruler"></div>
+        <div class="timeline-title eyebrow">Checkpoint <b></b><span>Combined simulated hours <strong></strong></span></div>
+        <div class="punchline eyebrow"><span>Checkpoint 29,999</span><span>Penguin</span></div>
+    </section>
+    <section id="finale" class="shot full" aria-label="The walk I kept">
+        <video data-src="solo-hold" muted playsinline loop aria-label="The chosen simulated walk, checkpoint 4,700"></video>
+        <div class="corner"><p class="eyebrow">Checkpoint 4,700 · Simulation</p><h2>The walk I kept.</h2></div>
+    </section>
+    <p class="sr" role="status" id="status"></p>
+</main>
+</body>
+</html>
