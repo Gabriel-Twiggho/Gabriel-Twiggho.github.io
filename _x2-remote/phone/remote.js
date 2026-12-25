@@ -2,8 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const store='x2-controller';
-const ticket=location.hash.slice(1);
-if(ticket)history.replaceState(null,'',location.pathname);
+const code=location.hash.slice(1);
+if(code)history.replaceState(null,'',location.pathname);
 let auth,ws,state,ready=false,busy=false,lastSeen,retry,heartbeat,ack,attempt=0,ended=false;
 function save(){
     try {
@@ -11,11 +11,13 @@ function save(){
         else sessionStorage.removeItem(store);
     } catch {} // A tab without storage can still pair for its lifetime.
 }
-if(/^[\w-]{32}$/.test(ticket)){
+const pairing=/^(?:([a-f0-9]{64})\.)?([\w-]{32})$/.exec(code);
+if(pairing){
+    const [,room,ticket]=pairing;
     const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-    auth={ticket,secret};
+    auth={room,ticket,secret};
     save();
-}else if(!ticket){
+}else if(!code){
     try {auth=JSON.parse(sessionStorage.getItem(store))} catch {}
 }
 function controls(){
@@ -56,7 +58,9 @@ function image(el,key){
     if(images.has(key)){display(images.get(key));return;}
     el.hidden=true;
     if(!pending.has(key)){
-        pending.set(key,fetch('/stills/'+key+'.jpg',{headers:{Authorization:'Bearer '+auth.secret}})
+        const headers={Authorization:'Bearer '+auth.secret};
+        if(auth.room)headers['X-X2-Room']=auth.room;
+        pending.set(key,fetch('/stills/'+key+'.jpg',{headers})
             .then(r=>{if(!r.ok)throw Error('Still unavailable');return r.blob()})
             .then(blob=>{
                 if(ended)return;
@@ -120,7 +124,8 @@ function connect(){
     clearTimeout(retry);
     if(!navigator.onLine){disconnect(false);return}
     status('offline',state?'Reconnecting…':'Connecting…');
-    const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/phone');
+    const route=auth.room?'/phone/'+auth.room:'/phone';
+    const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+route);
     ws=socket;lastSeen=Date.now();
     socket.onopen=()=>{if(ws===socket)socket.send(JSON.stringify({type:'join',...auth}))};
     socket.onclose=e=>{

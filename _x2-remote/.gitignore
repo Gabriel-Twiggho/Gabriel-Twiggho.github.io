@@ -2,3 +2,7 @@ node_modules/
 .tools/
 .test-output/
 .env
+.env.*
+.dev.vars*
+.wrangler/
+.assets/

@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "x2-ultra-remote",
+  "main": "cloud/worker.mjs",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "STAGE_ORIGIN": "https://gabriel-twiggho.github.io" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "PresentationRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PresentationRoom"] }],
+  "build": { "command": "node cloud/assets.cjs" },
+  "assets": {
+    "directory": "./.assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}

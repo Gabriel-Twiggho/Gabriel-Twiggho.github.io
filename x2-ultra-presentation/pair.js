@@ -1,10 +1,13 @@
 // Optional. The slides never open a connection until the presenter presses Q.
 window.x2Pair=function(snapshot,control){
     'use strict';
+    const local=['localhost','127.0.0.1'].includes(location.hostname);
+    const relay='https://x2-ultra-remote.x2-remote.workers.dev';
+    const stage=local?'ws://127.0.0.1:8831/stage':relay.replace(/^http/,'ws')+'/stage';
     const panel=document.getElementById('pair');
     const [title,hint,qr,end,action,dismiss]=['pairTitle','pairHint','pairQR','pairEnd','pairAction','pairDismiss']
         .map(id=>document.getElementById(id));
-    let socket,paired=false,connected=false,revision=0,clock,confirmation;
+    let socket,paired=false,connected=false,revision=0,clock,confirmation,heartbeat;
     function sync(){
         if(socket?.readyState!==WebSocket.OPEN)return;
         socket.send(JSON.stringify({type:'state',revision:++revision,...snapshot()}));
@@ -27,6 +30,7 @@ window.x2Pair=function(snapshot,control){
         const old=socket;
         socket=null;paired=false;connected=false;
         blank();
+        clearInterval(heartbeat);
         old?.close();
     }
     function hide(){
@@ -38,8 +42,22 @@ window.x2Pair=function(snapshot,control){
         stop();
         title.textContent=expired?'Code expired':'Relay unavailable';
         hint.textContent=expired?'Create a new code to pair your phone.':
+            !local?'Check the internet connection and try again. You can still use the keyboard or mouse.':
             'Start the X2 remote on the laptop and open the local deck. You can still present with the keyboard or mouse.';
         action.textContent=expired?'New code':'Try again';
+    }
+    // Draw the QR here. The ticket stays in a fragment, out of HTTP requests.
+    async function showCode(ws,msg){
+        if(!local){
+            const {default:QR}=await import('./qr-code.js');
+            if(socket!==ws||paired)return;
+            const code=QR(0,'M');
+            code.addData(relay+'/#'+msg.room+'.'+msg.ticket);
+            code.make();
+            msg.qr='data:image/svg+xml;base64,'+btoa(code.createSvgTag(8,32));
+        }
+        clearTimeout(clock);
+        invite(msg);
     }
     function invite({qr:src,expires,local}){
         title.textContent=local?'Local rehearsal':'Scan to pair';
@@ -56,22 +74,30 @@ window.x2Pair=function(snapshot,control){
         stop();
         title.textContent='Phone remote';
         hint.textContent='Getting a pairing code…';
-        if(!['localhost','127.0.0.1'].includes(location.hostname)){fail();return;}
         let ws;
-        try { ws=new WebSocket('ws://127.0.0.1:8831/stage'); } catch {fail();return}
+        try { ws=new WebSocket(stage); } catch {fail();return}
         socket=ws;
-        clock=setTimeout(()=>fail(),7000);
-        ws.onopen=()=>{if(socket===ws)sync()};
+        clock=setTimeout(()=>fail(),12000);
+        ws.onopen=()=>{
+            if(socket!==ws)return;
+            if(local)sync();
+            else heartbeat=setInterval(()=>{
+                if(ws.readyState===WebSocket.OPEN)ws.send('{"type":"ping"}');
+            },20000);
+        };
         ws.onclose=e=>{if(socket===ws)fail(e.reason==='expired')};
         ws.onmessage=e=>{
             if(socket!==ws)return;
             const msg=JSON.parse(e.data);
             if(msg.type==='invite'){
-                clearTimeout(clock);invite(msg);
+                showCode(ws,msg).catch(()=>{if(socket===ws)fail()});
             }else if(msg.type==='connected'){
                 const first=!paired;
                 paired=connected=true;status();
+                if(!local)sync();
                 if(first&&panel.open)confirmation=setTimeout(hide,2300);
+            }else if(msg.type==='refresh'){
+                sync();
             }else if(msg.type==='disconnected'){
                 connected=false;status();
             }else if(msg.type==='control'){

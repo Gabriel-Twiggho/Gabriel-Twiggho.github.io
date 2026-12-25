@@ -6,8 +6,11 @@ const {start}=require('../relay.cjs'),{tunnel,waitForPhone}=require('../server.c
 const out=path.join(__dirname,'..','.test-output');
 fs.mkdirSync(out,{recursive:true});
 const external=process.argv.includes('--tunnel');
+const dev=process.argv.includes('--worker');
+const preview=process.argv.includes('--preview');
+const online=preview||process.argv.includes('--live');
 async function main(){
-    const service=await start();
+    const service=online?null:await start();
     let browser,cloud;
     try{
         if(external){
@@ -24,11 +27,25 @@ async function main(){
         const a=await desktop.newPage(),b=await phone.newPage();
         const errors=[];
         for(const page of [a,b]){
-            page.setDefaultTimeout(9500);
+            page.setDefaultTimeout(online?25000:12000);
             page.on('pageerror',e=>errors.push(e.message));
             page.on('console',msg=>{if(msg.type()==='error')console.log('browser:',msg.text().split('#')[0].slice(0,150))});
         }
-        const root=service.stageURL+'/x2-ultra-presentation/';
+        const root=(online?'https://gabriel-twiggho.github.io':service.stageURL)+'/x2-ultra-presentation/';
+        const source=path.resolve(__dirname,'../../x2-ultra-presentation');
+        if(preview){
+            // Exercise the candidate client with the real portfolio origin and production relay.
+            for(const name of ['pair.js','qr-code.js'])await a.route(root+name,r=>r.fulfill({
+                path:path.join(source,name),contentType:'text/javascript'
+            }));
+        }else if(dev){
+            const client=fs.readFileSync(path.join(source,'pair.js'),'utf8')
+                .replace(/const local=.*?;/,'const local=false;')
+                .replace(/const relay=.*?;/,"const relay='http://127.0.0.1:8787';");
+            await a.route(root+'pair.js',r=>r.fulfill({body:client,contentType:'text/javascript'}));
+        }
+        const sockets=[];
+        a.on('websocket',ws=>sockets.push(new URL(ws.url()).pathname));
         const slide=root+'#slide-3-step-';
         const shot=async name=>b.screenshot({path:path.join(out,name+'.png')});
         const ready=async()=>b.locator('body[data-status="ready"]').waitFor();
@@ -48,14 +65,16 @@ async function main(){
             assert(code,'Could not scan the displayed QR code');
             return code.data;
         };
-        await a.goto(slide+'6');
+        await a.goto(slide+'6',{waitUntil:'domcontentloaded'});
         await a.waitForSelector('#show[data-slide="3"]');
         assert(!await a.locator('#pair').isVisible());
         await a.keyboard.press('f');
         await a.waitForFunction(()=>document.fullscreenElement!==null);
+        assert.deepEqual(sockets,[],'no relay before Q');
         const link=await qrLink();
-        assert.equal(link.startsWith('https://'),external);
-        assert.equal(new URL(link).hash.length,33);
+        assert.deepEqual(sockets,['/stage']);
+        assert.equal(link.startsWith('https://'),external||online);
+        assert.equal(new URL(link).hash.length,online||dev?98:33);
         await b.goto(link,{waitUntil:'domcontentloaded'});
         await ready();await sync(6);await waitPictures();
         assert.equal(new URL(b.url()).hash,'');
@@ -117,7 +136,7 @@ async function main(){
         await b.locator('#return').waitFor();await waitPictures();await tap('return');
         await a.waitForURL(root+'#slide-9-step-11');
         console.log('Mouse, reconnect without advance, portrait/landscape, deep links and timeline passed.');
-        if(!external){
+        if(!external&&!online){
             const notes=await desktop.newPage();
             await notes.goto(root+'notes.html');
             const links=await notes.locator('article b a').evaluateAll(els=>els.map(el=>el.href));
@@ -152,7 +171,7 @@ async function main(){
         await b.waitForSelector('body[data-status="ended"]');
         await empty();await a.waitForURL(slide+'11');
         await a.keyboard.press('ArrowRight');await a.waitForURL(root+'#slide-4-step-1');
-        if(!external){
+        if(!external&&!online&&!dev){
             service.offline();
             await a.keyboard.press('q');
             await a.getByText('Relay unavailable',{exact:true}).waitFor();
@@ -173,6 +192,6 @@ async function main(){
             }catch{}
         }
         throw e;
-    }finally{cloud?.kill();await browser?.close();service.close()}
+    }finally{cloud?.kill();await browser?.close();service?.close()}
 }
-main().catch(e=>{console.error(String(e.stack).replace(/#[\w-]{32}\b/g,'#…'));process.exitCode=1});
+main().catch(e=>{console.error(String(e.stack).replace(/#(?:[a-f0-9]{64}\.)?[\w-]{32}\b/g,'#…'));process.exitCode=1});
