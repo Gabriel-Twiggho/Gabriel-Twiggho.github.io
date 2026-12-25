@@ -106,7 +106,22 @@ async function main(){
         await a.keyboard.press('ArrowLeft');await sync('8b');
         await b.reload();await sync('8b');await waitPictures();
         console.log('Single use, reward reveals, two clips, return, back, keyboard sync and reload passed.');
-        const empty=()=>a.mouse.click(55,380);
+        // The background clips drift, so a fixed coordinate can become a video.
+        const empty=async()=>{
+            const point=await a.evaluate(()=>{
+                function clear(x,y){
+                    const el=document.elementFromPoint(x,y);
+                    return el?.closest('#show')&&!el.closest('button,label,a,input,select,textarea');
+                }
+                for(let y=40;y<innerHeight-32;y+=48){
+                    for(let x=40;x<innerWidth-32;x+=48){
+                        if([0,-26,26].every(dx=>[0,-26,26].every(dy=>clear(x+dx,y+dy))))return {x,y};
+                    }
+                }
+            });
+            assert(point,'No empty space on stage for the mouse fallback');
+            await a.mouse.click(point.x,point.y);
+        };
         const back=()=>a.mouse.click(720,400,{button:'right'});
         await empty();await sync('8c');
         await a.waitForTimeout(1100);
