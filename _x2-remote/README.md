@@ -5,7 +5,7 @@
 1. Open the [X2 Ultra presentation](https://gabriel-twiggho.github.io/x2-ultra-presentation/) in Brave on your laptop. The [presenter notes](https://gabriel-twiggho.github.io/x2-ultra-presentation/notes.html) can stay on a second screen. The deck starts the relay connection only when you press **Q**.
 2. Before anyone else can scan the code, press **Q** on the laptop. Scan the QR with your phone camera and open the link in the phone browser. The first phone to redeem the code takes control. A code expires in two minutes.
 3. Wait for **Connected**. The QR disappears immediately. Press **Q** or **Done** to dismiss the confirmation, or wait two seconds. Press **F** for fullscreen and mirror the HDMI display.
-4. **Next** and **Back** follow the existing arrow-key reveals. Tap a thumbnail to enlarge a shot. **Return to collage** closes it at the same cue. The preview is a still of the current cue.
+4. **Next** and **Back** follow the existing arrow-key reveals. Tap a thumbnail to enlarge a shot. **Return to collage** closes it at the same cue. The large preview shows what the next press will reveal. **Now** and the clip buttons follow the projector.
 5. **Left-click** empty stage space to advance or a clip to enlarge it. **Right-click** closes an enlarged clip or goes back.
 6. When finished, press **Q** and choose **End session**.
 

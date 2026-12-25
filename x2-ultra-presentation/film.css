@@ -55,7 +55,16 @@ h1, h2, .title, .big {
 #show.paused .question > * { animation: none; }
 
 /* The centre of the faceplate is the optical centre of both opening shots. */
-#open { --face-x: 45.5%; --face-y: 33.4%; background: #06080b; }
+#open { --face-x: max(23%, 50% - 47vh); --face-y: 33.4%; background: #06080b; }
+#open::before { content: none; }
+#open .space { pointer-events: none; transition: background .4s; }
+#open .plane:not(.on) { transition: opacity .36s, visibility .36s; }
+#open .plane:not(.large) .screening {
+    mask-image: linear-gradient(90deg, transparent, #000 13%, #000 85%, transparent);
+}
+#open .physical video { filter: contrast(1.1) brightness(.9) saturate(.82); }
+#open.inspect .space { background: #030508; }
+#open .caption { display: none; }
 #photo {
     position: absolute;
     height: 111%; aspect-ratio: 3 / 4;
@@ -440,8 +449,14 @@ h1, h2, .title, .big {
 #show.idle .plane:not(.large){cursor:none}
 
 @media (max-aspect-ratio: 107/100) {
-    #open{--face-x:48%;--face-y:32%}
-    #photo{height:108%;mask-image:linear-gradient(0deg,transparent,#000 18%)}
+    #open{--face-x:calc(50% - 4vh);--face-y:18%}
+    #photo{height:60%;--seam:0deg}
+    #open .plane:not(.large) .screening{--seam:180deg}
+    #photo, #open .plane:not(.large) .screening {
+        mask-image:linear-gradient(var(--seam),transparent,#000 12%),
+                   linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+        mask-composite:intersect;
+    }
     #reel p,.eyebrow,.caption {font-size:clamp(.71rem,2.5vw,1.2rem);letter-spacing:.045em}
     #parallel .number{bottom:10%}
 

@@ -176,9 +176,11 @@ fill('multiply',[
     ['sun-walk','4,700 · Full stride · 0.50 m/s',16/9,'full-stride']
 ]);
 
+const realWalk=['lab-walk','Physical X2',864/896,'physical'];
+const openingWalk=take('open',...realWalk);
 const paired=fill('duet',[
     ['group-124800','Grouped imitation · Step 124,800',16/9,'trained'],
-    ['lab-walk','Physical X2',864/896,'physical']
+    realWalk
 ]);
 fill('assist',[
     ['guided','Open hands · Checkpoint 199',16/9,'main-walk'],
@@ -364,6 +366,12 @@ const labLand=[
 function positions(id,step) {
     const tall=innerWidth/innerHeight<1.07;
     const r=innerWidth/innerHeight;
+    if(id==='open'){
+        if(step)return [];
+        // Keep the full stride visible beside the portrait, or below it on a phone.
+        return r<=1.07 ? [[50,75,widthOf(openingWalk.aspect,110,50),10]]
+            : [[50+Math.min(25,42/r),50,widthOf(openingWalk.aspect,100,100),10]];
+    }
     if(id==='duet') {
         if(step===0)return [[50,47,widthOf(16/9,98,89),10]];
         if(step===1)return [[50,50,widthOf(16/9,tall?158:100,100),10]];
@@ -460,7 +468,8 @@ function arrange() {
         const reveal=live && !p.last;
         p.last=live;
         if(!live) {
-            b.style.transform='translate(-50%,-50%) scale(.015)';
+            // Let the lab walk fade in place as the camera moves into the photo.
+            if(id!=='open')b.style.transform='translate(-50%,-50%) scale(.015)';
             b.style.opacity=0;
             b.style.transitionDelay='0s';
             return;
@@ -471,7 +480,8 @@ function arrange() {
         const backstage=selected && !front;
         const far=depth<=4;
         p.depth=depth;
-        if(front) {x=50;y=47.8;w=zoom;}
+        if(front&&id==='open'){x=y=50;w=widthOf(p.aspect,100,100);}
+        else if(front) {x=50;y=47.8;w=zoom;}
         else if(backstage){x=50+(x-50)*1.27;y=50+(y-50)*1.23;w*=.8;}
         b.style.zIndex=front?90:depth;
         b.style.transitionDelay=(!reduced.matches&&reveal)?((i*7)%6)*.038+'s':'0s';
@@ -481,7 +491,7 @@ function arrange() {
         labelAt(p,named&&!front?p.label:'');
         b.classList.toggle('rear',!front&&far);
         b.classList.toggle('prior',node.classList.contains('scoring')&&depth===11);
-        if(reveal && !reduced.matches && !paused && !['history','duet','smooth'].includes(id)) {
+        if(reveal && !reduced.matches && !paused && !['open','history','duet','smooth'].includes(id)) {
             const start=id==='multiply'
                 ? 'translate(-50%,-50%) translate3d('+((x-50)*1.43)+'vw,'+((y-50)*1.45)+'vh,0) scale('+(w*.005)+')'
                 : 'translate(-50%,-50%) translate3d('+((x-50)*.18)+'vw,'+((y-50)*.18)+'vh,0) scale(.008)';
@@ -494,7 +504,7 @@ function arrange() {
 function poseField() {
     const f=fieldAt();if(!f)return;
     const {id,step}=current;
-    const motion=['parallel','duet','history'].includes(id)?0:
+    const motion=['open','parallel','duet','history'].includes(id)?0:
         id==='pure'||id==='velocities'||(id==='imitation'&&step>=3)?1:.37;
     f.planes.forEach(p=>{
         if(!p.enabled)return;
@@ -541,6 +551,7 @@ function load(v) {
 }
 function used(v) {
     if(!current.node.contains(v))return false;
+    if(current.id==='open' && v!==openingWalk.video && !current.step)return false;
     if(v.parentNode.classList.contains('wings'))return v.parentNode.classList.contains('in-view');
     const plane=planeFor.get(v);
     if(plane)return plane.enabled && v===activeFilm(plane);
@@ -548,7 +559,7 @@ function used(v) {
 }
 function wanted(v) {
     if(!used(v))return false;
-    if(current.id==='open') return current.step && opening.classList.contains('revealed') &&
+    if(current.id==='open' && current.step) return opening.classList.contains('revealed') &&
         ((v===orbit)!==opening.classList.contains('standing'));
 
     if(chartOn)return false;
@@ -616,7 +627,7 @@ function portraitPush() {
     const photo=$('#photo');
     photo.style.left='calc(var(--face-x) * '+(1-z)+' + '+(50.3*z)+'%)';
     photo.style.top='calc(var(--face-y) * '+(1-z)+' + '+(52.3*z)+'%)';
-    photo.style.transform='translate(-40.5%,-38.8%) scale('+Math.pow(innerWidth/innerHeight<1.07?8.68:6.4,z)+')';
+    photo.style.transform='translate(-40.5%,-38.8%) scale('+Math.pow(innerWidth/innerHeight<=1.07?15.6:6.4,z)+')';
     $('#open .shade').style.opacity=clamp(1-a*1.52);
     shutters.style.opacity=clamp(1-Math.abs(age-1.42)*6.2);
     if(a===1 && !opening.classList.contains('revealed')) {
@@ -671,6 +682,7 @@ function go(to,replay=false) {
         el.inert=el!==node;el.setAttribute('aria-hidden',String(el!==node));el.classList.toggle('current',el===node);
     });
     if(id==='open') {
+        opening.setAttribute('aria-label',step?'Digital twin · Isaac Sim':'The real X2 Ultra');
         opening.classList.remove('revealed','standing');
         if(step && (calm()||(!replay && old?.id==='studio'))) {
             opening.classList.add('standing');age=2;
@@ -779,14 +791,24 @@ function escape() {
     if(current.id==='history'&&current.step===6){go(index-1);return true;}
     return false;
 }
-function advance(sign) {
-    if(sign>0 && selected && current.node.classList.contains('scoring') &&
-            selected.n===primary(current.id,current.step)){go(index+1);return;}
-    if(sign>0 && (chartOn || selected && (current.id==='duet'||current.id==='history'&&current.step===5||current.id==='assist'&&current.step===0&&selected.n===0))){
-        go(index+1);return;
+// Use the same destination for playback and the phone's next-frame preview.
+// An enlarged supporting clip returns to its cue. Featured trials continue the story.
+function nextCue() {
+    if(selected&&!chartOn){
+        const {id,step,node}=current;
+        const continues=(node.classList.contains('scoring')&&selected.n===primary(id,step)) ||
+            id==='duet'||(id==='history'&&step===5)||(id==='assist'&&step===0&&selected.n===0);
+        if(!continues)return current;
     }
-    if(selected||chartOn){escape();return;}
-    go(index+sign);
+    return seq[index+1];
+}
+function advance(sign) {
+    if(sign>0){
+        const next=nextCue();
+        if(next===current)escape();
+        else if(next)go(index+1);
+    }else if(selected||chartOn)escape();
+    else go(index-1);
 }
 function replay() {
     if(paused)setPause(false);
@@ -818,9 +840,11 @@ const phone=window.x2Pair?.(function snapshot(){
     const focus=selected ? selected.n+1 : null;
     const preview=chartOn?'chart':selected?.front&&step<6?'front-'+focus:
         selected?id+'-'+focus:hash.slice(1);
-    return {slide,step:number,preview,clips,focus,chart:chartOn,paused,
+    const target=nextCue();
+    const upcoming=target?{slide:target.slide,step:target.number,preview:target.hash.slice(1),returning:target===current}:null;
+    return {slide,step:number,preview,upcoming,clips,focus,chart:chartOn,paused,
         title:id==='pure'&&step===0?'Blackout':node.getAttribute('aria-label'),
-        back:index>0||!!selected||chartOn,next:index<seq.length-1||!!selected||chartOn};
+        back:index>0||!!selected||chartOn,next:!!target};
 },function command({action,clip}){
     if(action==='next')advance(1);
     if(action==='back')advance(-1);

@@ -40,7 +40,7 @@ function finish(){
     ended=true;auth=null;save();
     clearTimeout(retry);clearInterval(heartbeat);clearTimeout(ack);
     status('ended',state?'Session ended':'Not paired');
-    $('position').textContent='Pair your phone';
+    $('current').hidden=$('frame').hidden=$('label').hidden=true;
     $('caption').textContent='Press Q on the laptop, then scan the new code with your camera.';
     $('preview').hidden=true;$('paused').hidden=true;
     $('choices').hidden=true;$('return').hidden=true;
@@ -71,22 +71,40 @@ function image(el,key){
     }
     pending.get(key).then(display).catch(()=>{if(el.dataset.key===key)delete el.dataset.key});
 }
+function position(el,slide,step){
+    const slash=document.createElement('span');slash.textContent='/';
+    el.replaceChildren('Slide '+slide,slash,'Step '+step);
+}
 function render(next){
     const different=!state||state.slide!==next.slide||state.step!==next.step;
     state=next;
-    if(different){
-        const slash=document.createElement('span');slash.textContent='/';
-        $('position').replaceChildren('Slide '+state.slide,slash,'Step '+state.step);
-    }
-    const selected=state.clips.find(c=>c.id===state.focus);
-    $('caption').textContent=selected?.label||(state.chart?'Training graph':state.title);
+    if(different)position($('position'),state.slide,state.step);
+    $('current').hidden=false;
     $('paused').hidden=!state.paused;
+    const returnLabel=state.chart||state.clips.length===1?'Return to slide':'Return to collage';
     $('return').hidden=!state.focus&&!state.chart;
-    $('return').querySelector('span').textContent=state.chart?'Return to slide':'Return to collage';
-    image($('preview'),state.preview);
+    $('return').querySelector('span').textContent=returnLabel;
+
+    const nextView=state.upcoming;
+    $('frame').hidden=$('label').hidden=nextView===null;
+    if(nextView===null){
+        $('caption').textContent='End of presentation';
+        $('preview').hidden=true;
+        delete $('preview').dataset.key;
+    }else if(nextView){
+        $('label').textContent='Next';
+        if(nextView.returning)$('caption').textContent=returnLabel;
+        else position($('caption'),nextView.slide,nextView.step);
+        image($('preview'),nextView.preview);
+    }else{
+        // Presenting tabs opened before this update only send a current still.
+        $('label').textContent='On screen';
+        $('caption').textContent=state.title;
+        image($('preview'),state.preview);
+    }
     $('heading').hidden=!state.clips.length;
     $('count').textContent=state.clips.length;
-    $('notice').textContent=state.clips.length?'':state.back?'':'Press Next to start the presentation.';
+    $('notice').textContent=state.clips.length||state.back?'':'Press Next to start the presentation.';
     if(different){
         $('choices').scrollTop=0;
         $('clips').replaceChildren(...state.clips.map(clip=>{

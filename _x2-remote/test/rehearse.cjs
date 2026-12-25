@@ -35,8 +35,8 @@ async function main(){
         const source=path.resolve(__dirname,'../../x2-ultra-presentation');
         if(preview){
             // Exercise the candidate client with the real portfolio origin and production relay.
-            for(const name of ['pair.js','qr-code.js'])await a.route(root+name,r=>r.fulfill({
-                path:path.join(source,name),contentType:'text/javascript'
+            for(const name of ['','film.css','talk.js','pair.js','qr-code.js'])await a.route(root+name,r=>r.fulfill({
+                path:path.join(source,name||'index.html')
             }));
         }else if(dev){
             const client=fs.readFileSync(path.join(source,'pair.js'),'utf8')
@@ -55,7 +55,16 @@ async function main(){
             await ready();
         };
         const tap=async key=>b.locator('#'+key).tap();
-        const waitPictures=()=>b.waitForFunction(()=>[...document.images].every(img=>!img.hidden&&img.naturalWidth>0));
+        const waitPictures=()=>b.waitForFunction(()=>[...document.images].every(img=>
+            img.closest('#frame[hidden]')||(!img.hidden&&img.naturalWidth>0)));
+        const expectNext=async key=>{
+            await b.waitForFunction(k=>{
+                const img=document.getElementById('preview');
+                return k ? img.dataset.key===k&&!img.hidden&&img.naturalWidth>0 :
+                    document.getElementById('frame').hidden&&document.getElementById('next').disabled;
+            },key);
+            if(!key)assert.equal(await b.locator('#caption').textContent(),'End of presentation');
+        };
         const qrLink=async()=>{
             await a.keyboard.press('q');
             await a.locator('#pairQR').waitFor({state:'visible'});
@@ -76,7 +85,7 @@ async function main(){
         assert.equal(link.startsWith('https://'),external||online);
         assert.equal(new URL(link).hash.length,online||dev?98:33);
         await b.goto(link,{waitUntil:'domcontentloaded'});
-        await ready();await sync(6);await waitPictures();
+        await ready();await sync(6);await waitPictures();await expectNext('slide-3-step-7');
         assert.equal(new URL(b.url()).hash,'');
         assert(!await a.locator('#pairQR').isVisible());
         if(await a.locator('#pair').isVisible())await a.keyboard.press('Escape');
@@ -96,8 +105,11 @@ async function main(){
         // One of the other experiments, rather than the already featured trial.
         const other=b.locator('[data-clip="3"]');
         await other.tap();await a.waitForURL(slide+'8b/clip-3');
-        await b.locator('#return').waitFor();await waitPictures();await shot('focused');
+        await b.locator('#return').waitFor();await waitPictures();await expectNext('slide-3-step-8b');
+        assert.equal(await b.locator('#caption').textContent(),'Return to collage');
+        await shot('focused');
         await tap('return');await sync('8b');await b.locator('#return').waitFor({state:'hidden'});
+        await expectNext('slide-3-step-8c');
         await tap('next');await sync('8c');
         await tap('next');await sync('8d');
         const foot=b.getByRole('button',{name:'Foot slip penalty',exact:true});
@@ -134,7 +146,7 @@ async function main(){
         await b.waitForSelector('body[data-status="offline"]');
         assert(await b.locator('#next').isDisabled());
         await empty();await a.waitForURL(slide+'8c');
-        await phone.setOffline(false);await sync('8c');await waitPictures();
+        await phone.setOffline(false);await sync('8c');await waitPictures();await expectNext('slide-3-step-8d');
         await b.waitForTimeout(500);
         assert.equal(a.url(),slide+'8c');
         await tap('next');await sync('8d');await waitPictures();
@@ -151,6 +163,16 @@ async function main(){
         await b.locator('#return').waitFor();await waitPictures();await tap('return');
         await a.waitForURL(root+'#slide-9-step-11');
         console.log('Mouse, reconnect without advance, portrait/landscape, deep links and timeline passed.');
+        await a.goto(root+'#slide-1-step-1');await b.getByRole('heading',{name:/Slide 1.*Step 1$/}).waitFor();
+        await expectNext('slide-1-step-2');
+        await b.getByRole('button',{name:'Physical X2',exact:true}).tap();
+        await a.waitForURL(root+'#slide-1-step-1/clip-1');
+        await expectNext('slide-1-step-1');await tap('return');await expectNext('slide-1-step-2');
+        await tap('next');await a.waitForURL(root+'#slide-1-step-2');await expectNext('slide-1-step-3');
+        await tap('next');await a.waitForURL(root+'#slide-1-step-3');await expectNext('slide-2-step-1');
+        await a.goto(root+'#slide-9-step-17');await expectNext(null);await shot('end');
+        await tap('back');await a.waitForURL(root+'#slide-9-step-16');await expectNext('slide-9-step-17');
+        console.log('Opening walk, preview across slide boundaries and final cue passed.');
         if(!external&&!online){
             const notes=await desktop.newPage();
             await notes.goto(root+'notes.html');
@@ -160,21 +182,23 @@ async function main(){
             // Don't make the third-party penguin player a condition of this offline test.
             await a.context().setOffline(false);
             await a.route('https://**',r=>r.abort());
-            for(const url of links){
+            for(const [i,url] of links.entries()){
                 await a.goto(url,{waitUntil:'commit'});
                 const hash=url.split('#')[1];
                 const id=hash.replace(/^slide-(\d+)-step-/,'Slide $1/Step ');
                 await b.waitForFunction(id=>document.querySelector('#position').textContent===id,id);
                 await waitPictures();
+                await expectNext(links[i+1]?.split('#')[1]||null);
                 const live=await a.locator('section.current .plane.on').count();
                 assert.equal(await b.locator('#clips button').count(),live,hash);
                 if(hash==='slide-1-step-1')await shot('opening');
                 if(hash==='slide-6-step-1'){
                     await a.keyboard.press('c');await b.locator('#return').waitFor();await waitPictures();
+                    await expectNext('slide-6-step-2');
                     await tap('return');await b.locator('#return').waitFor({state:'hidden'});
                 }
             }
-            console.log('Synced all',links.length,'steps, actual selectable clips and the training graph.');
+            console.log('Synced all',links.length,'steps, next previews, actual selectable clips and the training graph.');
         }
         await a.goto(slide+'8b');await sync('8b');
         await phone.setOffline(true);

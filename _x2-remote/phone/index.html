@@ -21,15 +21,19 @@
         </div>
         <div id="status" role="status">Connecting</div>
     </header>
-    <section id="screen" aria-label="On the projector">
-        <div class="cue">
-            <h1 id="position" aria-live="polite">Phone remote</h1>
+    <section id="screen" aria-label="Presentation preview">
+        <figure>
+            <figcaption aria-live="polite">
+                <span class="tag" id="label" hidden>Next</span>
+                <span id="caption">Waiting for the laptop…</span>
+            </figcaption>
+            <div id="frame" class="frame" hidden><img id="preview" alt="" hidden></div>
+        </figure>
+        <div class="cue" id="current" hidden>
+            <span class="tag">Now</span>
+            <h1 id="position"></h1>
             <span id="paused" hidden>Paused</span>
         </div>
-        <figure>
-            <div class="frame"><img id="preview" alt="" hidden></div>
-            <figcaption id="caption">Waiting for the laptop…</figcaption>
-        </figure>
     </section>
     <section id="choices" aria-labelledby="heading">
         <h2 id="heading">Clips <span id="count"></span></h2>
