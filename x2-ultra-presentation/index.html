@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="../go2-sar-presentation/lib/fonts/fonts.css">
     <link rel="stylesheet" href="film.css">
     <link rel="stylesheet" href="stage.css">
-    <link rel="stylesheet" href="pair.css">
+    <link rel="stylesheet" href="pair.css?v=2">
     <script src="encore.js" defer></script>
     <script src="media/experiments.js" defer></script>
     <script src="network.js" defer></script>
@@ -30,7 +30,6 @@
         <div id="photo"><img fetchpriority="high" src="media/real.jpg" alt="The physical X2 Ultra suspended in the lab"></div>
         <div class="shade"></div>
         <div class="shutter"></div>
-        <p id="pairShortcut">Press <kbd>Q</kbd> for QR code</p>
     </section>
     <section id="studio" class="shot field" aria-label="Anatomy of the standing X2"></section>
 
@@ -264,6 +263,7 @@
     </section>
     <p class="sr" role="status" id="status"></p>
 </main>
+<p id="pairShortcut">Press <kbd>Q</kbd> for QR code</p>
 <dialog id="pair" aria-labelledby="pairTitle" aria-describedby="pairHint">
     <header><span>X2 Ultra</span><button type="button" id="pairDismiss" aria-label="Dismiss pairing window">×</button></header>
     <h2 id="pairTitle" aria-live="polite">Phone remote</h2>
