@@ -1,0 +1,23 @@
+{
+  "name": "x2-remote",
+  "private": true,
+  "description": "Local X2 presenter and isolated phone relay",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "present": "node server.cjs --tunnel",
+    "stills": "node test/stills.cjs",
+    "test": "node --test test/relay.test.cjs && node test/rehearse.cjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}

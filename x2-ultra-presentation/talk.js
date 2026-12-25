@@ -46,6 +46,7 @@ function saveAddress(replace=false) {
     const view=selected?'/clip-'+(selected.n+1):chartOn?'/chart':'';
     const hash=current.hash+view;
     document.title='Slide '+current.slide+' · Step '+current.number+' · '+pageTitle;
+    phone?.sync();
     if(location.hash===hash)return;
     if(replace)history.replaceState(null,'',hash);
     else history.pushState(null,'',hash);
@@ -607,6 +608,7 @@ function setPause(value) {
     paused=value;
     sync();
     $('#status').textContent=paused?'Paused':'Playing';
+    phone?.sync();
 }
 function portraitPush() {
     const a=Math.min(1,age/1.42);
@@ -806,9 +808,46 @@ async function fullscreen() {
 document.addEventListener('fullscreenchange',()=>{
     if(!document.fullscreenElement){navigator.keyboard?.unlock();if(selected||chartOn)escape();}
 });
+// Both controllers use the same cue, visible planes and focus logic as the keys.
+// No remote action can choose an arbitrary URL or reveal a future experiment.
+const phone=window.x2Pair?.(function snapshot(){
+    const {id,slide,number,hash,node,step}=current;
+    const clips=(fieldAt()?.planes||[]).filter(p=>p.enabled).map(p=>({
+        id:p.n+1, label:p.label, image:id+'-'+(p.n+1)
+    }));
+    const focus=selected ? selected.n+1 : null;
+    const preview=chartOn?'chart':selected?.front&&step<6?'front-'+focus:
+        selected?id+'-'+focus:hash.slice(1);
+    return {slide,step:number,preview,clips,focus,chart:chartOn,paused,
+        title:id==='pure'&&step===0?'Blackout':node.getAttribute('aria-label'),
+        back:index>0||!!selected||chartOn,next:index<seq.length-1||!!selected||chartOn};
+},function command({action,clip}){
+    if(action==='next')advance(1);
+    if(action==='back')advance(-1);
+    if(action==='return'&&(selected||chartOn))escape();
+    if(action==='open'&&Number.isInteger(clip)){
+        const plane=fieldAt()?.planes[clip-1];
+        if(plane?.enabled&&plane!==selected)focusTake(plane);
+    }
+});
+show.addEventListener('click',e=>{
+    if(e.button!==0||e.defaultPrevented||e.target.closest('button,label,a,input,select,textarea'))return;
+    if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
+    advance(1);
+});
+show.addEventListener('contextmenu',e=>{
+    if(e.pointerType==='touch')return;
+    e.preventDefault();
+    advance(-1);
+});
 window.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
     const k=e.key.toLowerCase();
+    if(k==='q'&&phone){e.preventDefault();phone.toggle();return;}
+    if(phone?.open){
+        if(k==='escape'){e.preventDefault();phone.toggle();}
+        return;
+    }
     if(k==='tab')show.classList.add('keyboard');
     if(k!=='tab'&&!show.classList.contains('keyboard')&&document.activeElement.matches('button'))document.activeElement.blur();
     if(k==='arrowright'||k==='pagedown')advance(1);

@@ -1,0 +1,178 @@
+// The phone has a separate cookie jar. It gets its URL only by reading the QR pixels.
+const assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs');
+const {PNG}=require('pngjs'), decode=require('jsqr');
+const {start}=require('../relay.cjs'),{tunnel,waitForPhone}=require('../server.cjs'),launch=require('./browser.cjs');
+const out=path.join(__dirname,'..','.test-output');
+fs.mkdirSync(out,{recursive:true});
+const external=process.argv.includes('--tunnel');
+async function main(){
+    const service=await start();
+    let browser,cloud;
+    try{
+        if(external){
+            const c=tunnel(service.phoneURL);
+            cloud=c.child;
+            const origin=await c.ready;
+            service.setOrigin(origin);
+            console.log('Temporary HTTPS endpoint started for the phone only.');
+            await waitForPhone(origin);
+        }
+        browser=await launch();
+        const desktop=await browser.newContext({viewport:{width:1440,height:810}});
+        const phone=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+        const a=await desktop.newPage(),b=await phone.newPage();
+        const errors=[];
+        for(const page of [a,b]){
+            page.setDefaultTimeout(9500);
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('console',msg=>{if(msg.type()==='error')console.log('browser:',msg.text().split('#')[0].slice(0,150))});
+        }
+        const root=service.stageURL+'/x2-ultra-presentation/';
+        const slide=root+'#slide-3-step-';
+        const shot=async name=>b.screenshot({path:path.join(out,name+'.png')});
+        const ready=async()=>b.locator('body[data-status="ready"]').waitFor();
+        const sync=async step=>{
+            await a.waitForURL(slide+step);
+            await b.getByRole('heading',{name:new RegExp('Step '+step+'$')}).waitFor();
+            await ready();
+        };
+        const tap=async key=>b.locator('#'+key).tap();
+        const waitPictures=()=>b.waitForFunction(()=>[...document.images].every(img=>!img.hidden&&img.naturalWidth>0));
+        const qrLink=async()=>{
+            await a.keyboard.press('q');
+            await a.locator('#pairQR').waitFor({state:'visible'});
+            await a.waitForFunction(()=>document.querySelector('#pairQR').naturalWidth>0);
+            const q=PNG.sync.read(await a.locator('#pairQR').screenshot());
+            const code=decode(new Uint8ClampedArray(q.data),q.width,q.height);
+            assert(code,'Could not scan the displayed QR code');
+            return code.data;
+        };
+        await a.goto(slide+'6');
+        await a.waitForSelector('#show[data-slide="3"]');
+        assert(!await a.locator('#pair').isVisible());
+        await a.keyboard.press('f');
+        await a.waitForFunction(()=>document.fullscreenElement!==null);
+        const link=await qrLink();
+        assert.equal(link.startsWith('https://'),external);
+        assert.equal(new URL(link).hash.length,33);
+        await b.goto(link,{waitUntil:'domcontentloaded'});
+        await ready();await sync(6);await waitPictures();
+        assert.equal(new URL(b.url()).hash,'');
+        assert(!await a.locator('#pairQR').isVisible());
+        if(await a.locator('#pair').isVisible())await a.keyboard.press('Escape');
+        assert(!await a.locator('#pair').isVisible());
+        assert(await a.evaluate(()=>!!document.fullscreenElement));
+        console.log('Scanned QR, paired in a separate mobile browser, fullscreen preserved.');
+        const outsider=await browser.newPage();
+        await outsider.goto(link);
+        await outsider.getByText('Not paired',{exact:true}).waitFor({timeout:7500});
+        await outsider.close();
+        await ready();
+        await tap('next');await sync(7);await waitPictures();await shot('reward');
+        await tap('next');await sync(8);
+        await tap('next');await sync('8a');
+        await tap('next');await sync('8b');await waitPictures();await shot('slip');
+        assert.equal(await b.locator('[data-clip="10"]').count(),0);
+        // One of the other experiments, rather than the already featured trial.
+        const other=b.locator('[data-clip="3"]');
+        await other.tap();await a.waitForURL(slide+'8b/clip-3');
+        await b.locator('#return').waitFor();await waitPictures();await shot('focused');
+        await tap('return');await sync('8b');await b.locator('#return').waitFor({state:'hidden'});
+        await tap('next');await sync('8c');
+        await tap('next');await sync('8d');
+        const foot=b.getByRole('button',{name:'Foot slip penalty',exact:true});
+        await foot.tap();await a.waitForURL(slide+'8d/clip-9');
+        await tap('return');await sync('8d');await tap('back');await sync('8c');
+        await a.keyboard.press('ArrowLeft');await sync('8b');
+        await b.reload();await sync('8b');await waitPictures();
+        console.log('Single use, reward reveals, two clips, return, back, keyboard sync and reload passed.');
+        const empty=()=>a.mouse.click(55,380);
+        const back=()=>a.mouse.click(720,400,{button:'right'});
+        await empty();await sync('8c');
+        await a.waitForTimeout(1100);
+        await a.locator('.current .hero .lens').click();
+        await b.locator('#return').waitFor();
+        assert(a.url().endsWith('8c/clip-9'));
+        await back();await sync('8c');await b.locator('#return').waitFor({state:'hidden'});
+        await back();await sync('8b');
+        await phone.setOffline(true);
+        await b.waitForSelector('body[data-status="offline"]');
+        assert(await b.locator('#next').isDisabled());
+        await empty();await a.waitForURL(slide+'8c');
+        await phone.setOffline(false);await sync('8c');await waitPictures();
+        await b.waitForTimeout(500);
+        assert.equal(a.url(),slide+'8c');
+        await tap('next');await sync('8d');await waitPictures();
+        for(const [width,height] of [[320,568],[390,844],[844,390],[768,1024]]){
+            await b.setViewportSize({width,height});await b.waitForTimeout(120);
+            assert(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#next').getBoundingClientRect().bottom<=innerHeight+1),'controls clipped at '+width);
+            await shot('remote-'+width);
+        }
+        await b.setViewportSize({width:390,height:844});
+        await a.goto(root+'#slide-9-step-5a');await b.getByText('Step 5a',{exact:false}).first().waitFor();await waitPictures();await shot('landing');
+        await a.goto(root+'#slide-9-step-11');await b.getByRole('heading',{name:/Step 11/}).waitFor();await waitPictures();
+        await b.locator('[data-clip="6"]').tap();
+        await a.waitForURL(root+'#slide-9-step-11/clip-6');
+        await b.locator('#return').waitFor();await waitPictures();await tap('return');
+        await a.waitForURL(root+'#slide-9-step-11');
+        console.log('Mouse, reconnect without advance, portrait/landscape, deep links and timeline passed.');
+        if(!external){
+            const notes=await desktop.newPage();
+            await notes.goto(root+'notes.html');
+            const links=await notes.locator('article b a').evaluateAll(els=>els.map(el=>el.href));
+            await notes.close();
+            await a.bringToFront();
+            // Don't make the third-party penguin player a condition of this offline test.
+            await a.context().setOffline(false);
+            await a.route('https://**',r=>r.abort());
+            for(const url of links){
+                await a.goto(url,{waitUntil:'commit'});
+                const hash=url.split('#')[1];
+                const id=hash.replace(/^slide-(\d+)-step-/,'Slide $1/Step ');
+                await b.waitForFunction(id=>document.querySelector('#position').textContent===id,id);
+                await waitPictures();
+                const live=await a.locator('section.current .plane.on').count();
+                assert.equal(await b.locator('#clips button').count(),live,hash);
+                if(hash==='slide-1-step-1')await shot('opening');
+                if(hash==='slide-6-step-1'){
+                    await a.keyboard.press('c');await b.locator('#return').waitFor();await waitPictures();
+                    await tap('return');await b.locator('#return').waitFor({state:'hidden'});
+                }
+            }
+            console.log('Synced all',links.length,'steps, actual selectable clips and the training graph.');
+        }
+        await a.goto(slide+'8b');await sync('8b');
+        await phone.setOffline(true);
+        await b.waitForSelector('body[data-status="offline"]');
+        for(const s of ['8c','8d',9,10,11]){await empty();await a.waitForURL(slide+s)}
+        await back();await a.waitForURL(slide+'10');
+        await phone.setOffline(false);await sync(10);
+        await a.keyboard.press('q');await a.locator('#pairEnd').click();
+        await b.waitForSelector('body[data-status="ended"]');
+        await empty();await a.waitForURL(slide+'11');
+        await a.keyboard.press('ArrowRight');await a.waitForURL(root+'#slide-4-step-1');
+        if(!external){
+            service.offline();
+            await a.keyboard.press('q');
+            await a.getByText('Relay unavailable',{exact:true}).waitFor();
+            await a.keyboard.press('q');
+            await a.goto(slide+'6');
+            await a.keyboard.press('ArrowRight');await a.waitForURL(slide+'7');
+            await empty();await a.waitForURL(slide+'8');
+            await back();await a.waitForURL(slide+'7');
+            console.log('Keyboard and mouse work with the relay unavailable.');
+        }
+        assert.deepEqual(errors,[]);
+        console.log('Finished Slide 3 by mouse with phone offline. Ended the session. PASS.');
+    }catch(e){
+        if(browser)for(const [i,ctx] of browser.contexts().entries()){
+            try{const p=ctx.pages()[0];if(!p)continue;
+                console.error('context',i,await p.evaluate(()=>[document.title,document.body?.innerText?.slice(0,185)]));
+                if(i===1)await p.screenshot({path:path.join(out,'error.png'),timeout:1500});
+            }catch{}
+        }
+        throw e;
+    }finally{cloud?.kill();await browser?.close();service.close()}
+}
+main().catch(e=>{console.error(String(e.stack).replace(/#[\w-]{32}\b/g,'#…'));process.exitCode=1});

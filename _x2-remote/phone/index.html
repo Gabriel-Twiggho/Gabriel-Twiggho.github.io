@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#081018">
+    <meta name="robots" content="noindex,nofollow">
+    <title>X2 Ultra · Remote</title>
+    <link rel="stylesheet" href="/remote.css">
+    <script defer src="/remote.js"></script>
+</head>
+<body>
+<main>
+    <header>
+        <div class="brand">
+            <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 4h16v11H4zM12 15v5m-4 0h8M10 7l4 2.5L10 12z"/>
+            </svg>
+            X2 Ultra
+        </div>
+        <div id="status" role="status">Connecting</div>
+    </header>
+    <section id="screen" aria-label="On the projector">
+        <div class="cue">
+            <h1 id="position" aria-live="polite">Phone remote</h1>
+            <span id="paused" hidden>Paused</span>
+        </div>
+        <figure>
+            <div class="frame"><img id="preview" alt="" hidden></div>
+            <figcaption id="caption">Waiting for the laptop…</figcaption>
+        </figure>
+    </section>
+    <section id="choices" aria-labelledby="heading">
+        <h2 id="heading">Clips <span id="count"></span></h2>
+        <div id="clips"></div>
+        <p id="notice" role="status"></p>
+    </section>
+    <nav aria-label="Presentation controls">
+        <button type="button" data-action="return" id="return" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+            <span>Return to collage</span>
+        </button>
+        <button type="button" data-action="back" id="back" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back
+        </button>
+        <button type="button" data-action="next" id="next" disabled>
+            Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+    </nav>
+</main>
+</body>
+</html>

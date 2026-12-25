@@ -10,11 +10,13 @@
     <link rel="stylesheet" href="../go2-sar-presentation/lib/fonts/fonts.css">
     <link rel="stylesheet" href="film.css">
     <link rel="stylesheet" href="stage.css">
+    <link rel="stylesheet" href="pair.css">
     <script src="encore.js" defer></script>
     <script src="media/experiments.js" defer></script>
     <script src="network.js" defer></script>
     <script src="studies.js" defer></script>
     <script src="cue-numbers.js" defer></script>
+    <script src="pair.js" defer></script>
     <script src="talk.js" defer></script>
 </head>
 <body>
@@ -261,5 +263,15 @@
     </section>
     <p class="sr" role="status" id="status"></p>
 </main>
+<dialog id="pair" aria-labelledby="pairTitle" aria-describedby="pairHint">
+    <header><span>X2 Ultra</span><button type="button" id="pairDismiss" aria-label="Dismiss pairing window">×</button></header>
+    <h2 id="pairTitle" aria-live="polite">Phone remote</h2>
+    <img id="pairQR" alt="Scan to pair your phone with this presentation" hidden>
+    <p id="pairHint"></p>
+    <div class="pair-actions">
+        <button type="button" id="pairEnd" hidden>End session</button>
+        <button type="button" id="pairAction">Close</button>
+    </div>
+</dialog>
 </body>
 </html>
