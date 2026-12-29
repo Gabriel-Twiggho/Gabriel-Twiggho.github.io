@@ -55,6 +55,7 @@ async function main(){
             await ready();
         };
         const tap=async key=>b.locator('#'+key).tap();
+        const clipOrder=()=>b.locator('#clips button').evaluateAll(btns=>btns.map(el=>Number(el.dataset.clip)));
         const waitPictures=()=>b.waitForFunction(()=>[...document.images].every(img=>
             img.closest('#frame[hidden]')||(!img.hidden&&img.naturalWidth>0)));
         const expectNext=async key=>{
@@ -86,6 +87,7 @@ async function main(){
         assert.equal(new URL(link).hash.length,online||dev?98:33);
         await b.goto(link,{waitUntil:'domcontentloaded'});
         await ready();await sync(6);await waitPictures();await expectNext('slide-3-step-7');
+        assert.deepEqual(await clipOrder(),[1,5,3,8,6,7,4]);
         assert.equal(new URL(b.url()).hash,'');
         assert(!await a.locator('#pairQR').isVisible());
         if(await a.locator('#pair').isVisible())await a.keyboard.press('Escape');
@@ -99,13 +101,19 @@ async function main(){
         await ready();
         await tap('next');await sync(7);await waitPictures();await shot('reward');
         await tap('next');await sync(8);
+        assert.deepEqual(await clipOrder(),[2,5,3,1,8,6,7,4]);
+        await b.locator('#clips button').first().tap();await a.waitForURL(slide+'8/clip-2');
+        await tap('return');await sync(8);
         await tap('next');await sync('8a');
         await tap('next');await sync('8b');await waitPictures();await shot('slip');
         assert.equal(await b.locator('[data-clip="10"]').count(),0);
         // One of the other experiments, rather than the already featured trial.
-        const other=b.locator('[data-clip="3"]');
+        const collage=[9,5,3,2,8,6,7,4];
+        assert.deepEqual(await clipOrder(),collage);
+        const other=b.locator('#clips button').nth(2);
         await other.tap();await a.waitForURL(slide+'8b/clip-3');
         await b.locator('#return').waitFor();await waitPictures();await expectNext('slide-3-step-8b');
+        assert.deepEqual(await clipOrder(),collage);
         assert.equal(await b.locator('#caption').textContent(),'Return to collage');
         await shot('focused');
         await tap('return');await sync('8b');await b.locator('#return').waitFor({state:'hidden'});
@@ -156,6 +164,14 @@ async function main(){
             await shot('remote-'+width);
         }
         await b.setViewportSize({width:390,height:844});
+        if(!online&&!external&&!dev){
+            await a.setViewportSize({width:768,height:1024});
+            await b.locator('#clips button:nth-child(2)[data-clip="3"]').waitFor();
+            assert.deepEqual(await clipOrder(),[10,3,4,9,5,6,7,8]);
+            await a.setViewportSize({width:1440,height:810});
+            await b.locator('#clips button:nth-child(2)[data-clip="5"]').waitFor();
+            assert.deepEqual(await clipOrder(),[10,5,3,9,8,6,7,4]);
+        }
         await a.goto(root+'#slide-9-step-5a');await b.getByText('Step 5a',{exact:false}).first().waitFor();await waitPictures();await shot('landing');
         await a.goto(root+'#slide-9-step-11');await b.getByRole('heading',{name:/Step 11/}).waitFor();await waitPictures();
         await b.locator('[data-clip="6"]').tap();
@@ -189,8 +205,12 @@ async function main(){
                 await b.waitForFunction(id=>document.querySelector('#position').textContent===id,id);
                 await waitPictures();
                 await expectNext(links[i+1]?.split('#')[1]||null);
-                const live=await a.locator('section.current .plane.on').count();
-                assert.equal(await b.locator('#clips button').count(),live,hash);
+                const live=await a.locator('section.current .plane').evaluateAll(planes=>
+                    planes.map((p,i)=>({id:i+1,hero:p.matches('.hero'),on:p.matches('.on')})).filter(p=>p.on));
+                const order=await clipOrder(),hero=live.find(p=>p.hero);
+                if(hero)assert.equal(order[0],hero.id,hash);
+                assert.deepEqual([...order].sort((a,b)=>a-b),live.map(p=>p.id),hash);
+                if(hash==='slide-9-step-9')assert.deepEqual(order,[5,6,3,8,7,1,2,4]);
                 if(hash==='slide-1-step-1')await shot('opening');
                 if(hash==='slide-6-step-1'){
                     await a.keyboard.press('c');await b.locator('#return').waitFor();await waitPictures();

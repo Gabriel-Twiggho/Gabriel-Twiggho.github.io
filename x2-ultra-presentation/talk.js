@@ -457,6 +457,28 @@ function positions(id,step) {
     return scoreWall(id,step,tall,r);
 }
 
+// Use the projector's resting layout, so drift and zoom never move a phone button.
+// Keep the original plane numbers for taps, direct links and the presenter notes.
+function phoneOrder(planes,slots,main) {
+    const {id,step}=current;
+    // These collages have a visual lead without the stage's hero styling.
+    if(id==='studio')main=0;
+    if(id==='lab')main=step<3?1:5;
+    if(id==='pure'&&step>=13)main=4;
+    const result=slots[main]?[planes[main]]:[];
+    const rest=planes.filter(p=>slots[p.n]&&p.n!==main);
+    const x=p=>slots[p.n][0],y=p=>slots[p.n][1];
+    rest.sort((a,b)=>y(a)-y(b));
+    // Staggered neighbours read as one row. Anchor each band to its topmost centre.
+    for(let i=0;i<rest.length;){
+        let end=i+1;
+        while(end<rest.length&&y(rest[end])-y(rest[i])<=15)end++;
+        result.push(...rest.slice(i,end).sort((a,b)=>x(a)-x(b)));
+        i=end;
+    }
+    return result;
+}
+
 // Move one continuous collection of footage, including focus and the return trip.
 function arrange() {
     const field=fieldAt();if(!field)return;
@@ -467,6 +489,7 @@ function arrange() {
         ? 'Front view · '+formatter.format(checkpoints[selected.n])+' · '+robotHours(checkpoints[selected.n])+' h'
         : selected?.label||'';
     const main=primary(id,step);
+    field.phonePlanes=phoneOrder(field.planes,list,main);
     if(node.classList.contains('scoring'))curves.place(field.planes[main],list[main],!!selected);
     if(id==='history')curves.controlAt(checkpoints[selected?.n]??checkpoints[main]);
     if(id==='multiply')curves.controlAt(4700);
@@ -858,7 +881,7 @@ document.addEventListener('fullscreenchange',()=>{
 // No remote action can choose an arbitrary URL or reveal a future experiment.
 const phone=window.x2Pair?.(function snapshot(){
     const {id,slide,number,hash,node,step}=current;
-    const clips=(fieldAt()?.planes||[]).filter(p=>p.enabled).map(p=>({
+    const clips=(fieldAt()?.phonePlanes||[]).map(p=>({
         id:p.n+1, label:p.label, image:id+'-'+(p.n+1)
     }));
     const focus=selected ? selected.n+1 : null;
@@ -942,7 +965,12 @@ motionQuery.addEventListener('change',e=>{
     if(reducedMotion)setPause(true);
     arrange();redraw();
 });
-addEventListener('resize',()=>{arrange();redraw();});
+addEventListener('resize',()=>{
+    const before=fieldAt()?.phonePlanes;
+    arrange();redraw();
+    const after=fieldAt()?.phonePlanes;
+    if(before&&(before.length!==after.length||before.some((p,i)=>p!==after[i])))phone?.sync();
+});
 function frame(now) {
     const dt=clamp((now-prevTime)/1000,0,.2);prevTime=now;
     if(!paused&&visible) {

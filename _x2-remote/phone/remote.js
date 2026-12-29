@@ -76,7 +76,8 @@ function position(el,slide,step){
     el.replaceChildren('Slide '+slide,slash,'Step '+step);
 }
 function render(next){
-    const different=!state||state.slide!==next.slide||state.step!==next.step;
+    const different=!state||state.slide!==next.slide||state.step!==next.step||
+        state.clips.length!==next.clips.length||next.clips.some((clip,i)=>clip.id!==state.clips[i].id);
     state=next;
     if(different)position($('position'),state.slide,state.step);
     $('current').hidden=false;
