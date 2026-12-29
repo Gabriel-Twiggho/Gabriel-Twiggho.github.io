@@ -1,0 +1,138 @@
+/* The strip shares the featured video's width and leaves the footage unobstructed. */
+#runStrip[hidden],#runDetail:not([open]){display:none}
+#runStrip{
+    position:absolute;z-index:2;transform:translateX(-50%);height:clamp(42px,9.5vh,12vw);
+    display:flex;align-items:center;cursor:zoom-in;
+    font-size:clamp(12px,min(1.3vw,2.25vh),2.2rem);text-align:left;
+    color:#a4b7c4;--signal:#8fb4c6;
+}
+#runStrip::before{content:"";position:absolute;inset:0 -8% -32%;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 34%,#03080c99 24%,transparent 74%)}
+.trace-reel{flex:1;position:relative;min-width:0;height:100%;overflow:hidden;pointer-events:none}
+.trace-face{position:absolute;inset:0 .55em;display:flex;align-items:center;gap:.6em}
+.trace-stat{flex:none;width:8.7em;display:grid;gap:.22em;line-height:1.1;text-shadow:0 1px 4px #000}
+.trace-stat span{font-size:max(10px,.79em);letter-spacing:-.015em;white-space:nowrap}
+.trace-stat strong{font:400 .94em/1.12 var(--mono);color:#c5d7df;letter-spacing:-.035em}
+#show:not(.idle) .scoring:not(.inspect) .hero:hover .screening{transform:none}
+.trace-plot{position:relative;flex:1;min-width:0;height:62%;color:var(--signal);pointer-events:none}
+.trace-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.trace-raw,.trace-line{stroke:currentColor;fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.trace-raw{stroke-width:1;opacity:.23}
+.trace-line{stroke-width:clamp(1.5px,.13vw,3px)}
+.trace-plot i{
+    position:absolute;left:var(--x,100%);top:var(--y);transform:translate(-50%,-50%);
+    width:.42em;aspect-ratio:1;border-radius:50%;background:currentColor;box-shadow:0 0 .6em currentColor;
+}
+#runStrip .trace-plot{height:54%}
+#runStrip .trace-line{stroke-width:clamp(1.15px,.086vw,2px);opacity:.8}
+#runStrip .trace-raw{opacity:.13}
+
+/* The checkpoint views share one plot. Leave the lower right free for the QR hint. */
+.control-run #runStrip{
+    left:3vw;bottom:0;transform:none;width:calc(94vw - clamp(10.5rem,12vw,13rem));
+    height:8.6vh;font-size:clamp(12px,min(1.25vw,2.15vh),2rem);
+}
+.control-run #runStrip::before{background:none}
+.control-run[data-beat="multiply-0"] #runStrip::before{
+    inset:-72% auto 0 -3vw;width:100vw;background:linear-gradient(transparent,#02070ceb 56%,#02070c);
+}
+.control-run[data-beat="finale-0"] #runStrip::before{
+    inset:-15% auto 0 -3vw;width:100vw;background:linear-gradient(transparent,#02070c 47%);
+}
+.control-run #runStrip .trace-plot::after{
+    content:"";position:absolute;inset:-.23em auto -.23em var(--x);border-left:1px solid;opacity:.4;
+}
+.control-run #runStrip .trace-plot i{width:.38em;box-shadow:0 0 .38em currentColor}
+.control-run #history .ruler{top:80%}
+.control-run #history .keeper-tag,.control-run #history .punchline,.control-run .field.inspect .caption{bottom:10.7%}
+.control-run #history .shore{top:43%;height:min(78vh,49vw)}
+.control-run #finale .corner{bottom:12%}
+@media(min-aspect-ratio:107/100){
+    .control-run #finale video{transform:translateY(-4.8vh)}
+}
+
+/* Enlarged chart. The underlying cue and all of its video clocks stay put. */
+#runDetail{
+    margin:auto;inset:0;width:min(90vw,154vh);height:min(84vh,84vw);max-height:100%;max-width:100%;
+    color:#f6fbff;background:transparent;border:none;padding:0;overflow:visible;
+    display:flex;flex-direction:column;gap:clamp(.7rem,3.5vh,5vw);
+    font-size:clamp(.82rem,min(1.54vw,2.75vh),3rem);font-family:var(--body);
+}
+#runDetail::backdrop{background:#03080efc}
+#runDetail header{display:flex;align-items:center;justify-content:space-between;gap:1em}
+#traceSource{font-size:.76em;color:var(--ice);margin-bottom:.45em}
+#traceTitle{font:700 2.05em/1.04 var(--display);letter-spacing:-.045em;text-wrap:balance}
+#traceClose{
+    height:max(44px,2.4em);aspect-ratio:1;flex:none;border:1px solid #afddff45;
+    display:grid;place-items:center;border-radius:50%;background:#101c29;
+}
+#traceClose svg{width:1.2em;height:1.2em}
+#traceClose:hover{border-color:var(--ice)}
+#traceMetrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#traceSelect{display:none}
+#traceMetrics button{
+    min-width:0;min-height:2.6em;color:#abbac6;font-size:.82em;letter-spacing:-.02em;
+    border-bottom:2px solid #9cd8fa26;padding:.55em .2em;transition:color .2s;
+}
+.control-run #runDetail{gap:2.4vh}
+.control-run #traceTitle{font-size:1.65em}
+.control-run #traceMetrics button{font-size:.74em}
+.control-run #traceGraph{margin-left:6em}
+#traceMetrics button:hover{color:white}
+#traceMetrics [aria-pressed=true]{color:var(--signal);border-color:currentColor}
+#traceGraph{
+    position:relative;flex:1;margin:1em 1.5em 2.35em 5.25em;min-height:0;
+    font:400 .8em/1 var(--mono);color:#93acbf;
+}
+.trace-grid,.trace-v,.trace-h,#traceGraph .trace-plot,#traceTime{position:absolute;inset:0}
+#traceGraph .trace-plot{height:100%}
+#traceGraph .trace-plot::after{content:"";position:absolute;top:0;bottom:0;left:var(--x);border-left:1px dashed currentColor;opacity:.55}
+#traceGraph .trace-plot i{width:.7em}
+#traceGraph .trace-line{stroke-width:clamp(2px,.2vw,5px)}
+.trace-h{bottom:auto;height:0;border-top:1px solid #aacbe825}
+.trace-h span{position:absolute;right:calc(100% + .75em);white-space:nowrap;line-height:0}
+.trace-v{right:auto;width:0;border-left:1px solid #aacbe813}
+.trace-v span{position:absolute;bottom:-1.45em;transform:translateX(-50%);line-height:0}
+#traceTime{margin:0;width:100%;height:100%;opacity:0;cursor:crosshair;touch-action:none;appearance:none}
+#traceTime::-webkit-slider-thumb{appearance:none;width:1px;height:1px}
+#traceTime::-moz-range-thumb{width:1px;height:1px}
+#traceGraph:has(:focus-visible){outline:2px solid var(--ice);outline-offset:.45em}
+.trace-legend{display:flex;align-items:center;justify-content:space-between;gap:.6em;color:#a5bcca;font-size:.9em}
+.trace-legend b{font:500 1.1em var(--mono);margin-left:.4em;color:#f6fbff;white-space:nowrap}
+.trace-legend #traceMean{color:var(--signal)}
+.trace-legend span+span::before{content:"";display:inline-block;width:1.3em;margin-right:.5em;vertical-align:middle;border-top:.15em solid var(--signal)}
+.trace-legend span:last-child::before{opacity:.4}
+@media(max-aspect-ratio:107/100){
+    #runStrip{height:7.6vh;font-size:clamp(11px,min(3.3vw,1.88vh),1.55rem)}
+    .control-run #runStrip{width:94vw;bottom:max(2.8rem,env(safe-area-inset-bottom));height:7vh;font-size:clamp(11px,2.95vw,1.3rem)}
+    .control-run[data-beat] #runStrip::before{bottom:-120%}
+    .control-run #history .ruler{top:58.5%;row-gap:10.1vh}
+    .control-run #history .ruler .now label::after{top:-10.3vh}
+    .control-run #history .shore{top:62%;height:min(34vh,79vw);min-width:0}
+    .control-run #history .punchline span{top:38vh}
+    .control-run #history .punchline span+span{top:80vh}
+    .control-run #history .keeper-tag,.control-run .field.inspect .caption,.control-run #finale .corner{bottom:17%}
+    #runDetail{height:min(80vh,132vw);font-size:clamp(.8rem,min(3.65vw,2.1vh),1.75rem)}
+    #traceTitle{font-size:1.65em}
+    #traceMetrics button{min-height:44px}
+    .trace-legend b{display:block;margin:.35em 0 0}
+    .trace-legend span+span::before{width:.7em}
+}
+@media(max-width:900px),(max-height:540px),(max-aspect-ratio:107/100){
+    #traceMetrics{display:none}
+    #traceSelect{
+        display:block;color:var(--signal);background:var(--night);border:none;
+        border-bottom:1px solid #9cd8fa55;padding:.6em 0;font:inherit;
+    }
+    body:has(.control-run) #pairShortcut{bottom:max(.45rem,env(safe-area-inset-bottom));right:.55rem;font-size:clamp(10px,2.4vw,13px)}
+}
+@media(max-height:500px) and (min-aspect-ratio:107/100) {
+    #runStrip{height:10.5vh;font-size:clamp(10.5px,2.75vh,12px)}
+    #runDetail{height:92vh;gap:1.8vh;font-size:clamp(.65rem,3vh,.88rem)}
+    #traceTitle{font-size:1.5em}
+    #traceSource{margin-bottom:.2em}
+    .control-run #runStrip{font-size:clamp(10px,2.65vh,12px);height:9.2vh}
+}
+@media(prefers-reduced-motion:reduce){
+    #traceMetrics button{transition:none}
+}

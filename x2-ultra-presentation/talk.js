@@ -4,7 +4,8 @@
 'use strict';
 const $=(s,root=document)=>root.querySelector(s);
 const many=(s,root=document)=>Array.from(root.querySelectorAll(s));
-const show=$('#show'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const show=$('#show'), motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion=motionQuery.matches;
 const cues=[
     ['open','open','studio'],
     [...Array(4).fill('learning'), ...Array(4).fill('parallel')],
@@ -28,10 +29,11 @@ cues.forEach((list,index)=>list.forEach((id,position)=>{
 const jumps=n=>seq.findIndex(t=>t.slide===n);
 const broadcast=window.BroadcastChannel ? new BroadcastChannel('x2-live-cues') : null;
 let index=-1,current,age=0,t=0,prevTime=performance.now();
-let paused=reduced.matches,visible=!document.hidden,selected=null;
+let paused=reducedMotion,visible=!document.hidden,selected=null;
 let chartOn=false;
+const calm=()=>reducedMotion||paused||!visible;
+const curves=x2RunCharts(showChart,calm);
 let mx=0,my=0,dx=0,dy=0,lastMouse=0,holdPointer=false;
-const calm=()=>reduced.matches||paused||!visible;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const opening=$('#open'), orbit=$('#reel video');
 const parade=makePenguinScene($('#history'));
@@ -43,7 +45,7 @@ if(broadcast)broadcast.onmessage=e=>{if(e.data==='ready')note()};
 
 const pageTitle=document.title;
 function saveAddress(replace=false) {
-    const view=selected?'/clip-'+(selected.n+1):chartOn?'/chart':'';
+    const view=(selected?'/clip-'+(selected.n+1):'')+(chartOn?'/chart':'');
     const hash=current.hash+view;
     document.title='Slide '+current.slide+' · Step '+current.number+' · '+pageTitle;
     phone?.sync();
@@ -52,7 +54,7 @@ function saveAddress(replace=false) {
     else history.pushState(null,'',hash);
 }
 function restoreAddress() {
-    let [hash,view]=location.hash.split('/');
+    let [hash,view,overlay]=location.hash.split('/');
     // Old Mimic links still work. A link explicitly requesting a later experiment
     // opens at its new outcome cue rather than revealing it during the question.
     if(hash==='#slide-3-step-12')hash='#slide-3-step-11';
@@ -74,11 +76,14 @@ function restoreAddress() {
     }
     const to=Math.max(0,seq.findIndex(cue=>cue.hash===hash));
     if(to!==index)go(to);
-    else if(selected||chartOn)escape();
+    else{
+        if(chartOn)showChart(false);
+        if(selected)focusTake(null);
+    }
     const clip=/^clip-([1-9]\d*)$/.exec(view);
     const plane=clip && fieldAt()?.planes[Number(clip[1])-1];
     if(plane?.enabled)focusTake(plane);
-    else if(view==='chart' && current.id==='gains')showChart(true);
+    if((view==='chart'||(selected&&overlay==='chart'))&&(current.id==='gains'||curves.available))showChart(true);
     saveAddress(true);
 }
 
@@ -274,16 +279,16 @@ function primary(id,step) {
 function filmstrip(step,tall,r) {
     const active=stops[step],slots=[];
     if(step===0) {
-        slots[active]=[50,46,widthOf(16/9,100,89),10];
+        slots[active]=[50,42,widthOf(16/9,100,81),10];
     } else if(step===6) {
         // Crop only the empty wings. Both subjects now share a floor line.
-        const size=tall?Math.min(79,39/r):Math.min(49,84/r);
-        slots[active]=[tall?50:25,tall?25:48,size*16/9,12];
-        slots[10]=[tall?50:75,tall?73:48,size,12];
+        const size=tall?Math.min(79,34/r):Math.min(49,78/r);
+        slots[active]=[tall?50:25,tall?20:43,size*16/9,12];
+        slots[10]=[tall?50:75,tall?62:43,size,12];
     } else checkpoints.forEach((n,i)=>{
-        slots[i]=i===active?[50,tall?31:36.5,widthOf(16/9,tall?97:70,tall?40:63),12]:
-            tall?[12+(i%5)*19,61+Math.floor(i/5)*18,17.9,4]:
-            [6.8+i*9.6,75,8.96,4];
+        slots[i]=i===active?[50,tall?28:34,widthOf(16/9,tall?97:70,tall?36:60),12]:
+            tall?[12+(i%5)*19,52.5+Math.floor(i/5)*17.5,widthOf(16/9,17.9,8.35),4]:
+            [6.8+i*9.6,71.8,widthOf(16/9,8.96,10.5),4];
     });
     return slots;
 }
@@ -330,14 +335,15 @@ function scoreWall(id,step,tall,r){
     const {start,pair:[before,after],edges,previous}=exerciseAt(id,step);
     const result=step>=start+2,slots=[];
     const ratio=stageFields[id].planes[result?after:before].aspect;
-    const featured=tall?[50,Math.min(31,46-Math.min(36,92*r/ratio)/2),widthOf(ratio,92,36),14]:
-        [69.3,49,widthOf(ratio,55.2,62),14];
+    // Leave a strip below the active walk, above the next row of films or rewards.
+    const featured=tall?[50,Math.min(29,40.5-Math.min(29.5,92*r/ratio)/2),widthOf(ratio,92,29.5),14]:
+        [69.3,46.5,widthOf(ratio,55.2,55),14];
     const corner=tall?[71,5.7,widthOf(16/9,37,10),11]:[70,9,widthOf(16/9,22,17),11];
     const rim=tall?
         [[9,7,30,5],[40,4,29,4],[97,10,26,4],[2,48,16,7],
          [98,51,17,4],[17,98,32,9],[50,97,22,4],[86,97,29,6]]:
-        [[47,4,25,5],[91,91,24,9],[12,3,34,3],[4,96,22,3],
-         [51,92,23,4],[94,5,24,4],[70,97,24,6],[28,96,25,4]];
+        [[47,4,25,5],[91,95,24,9],[12,3,34,3],[4,96,22,3],
+         [51,95,23,4],[94,5,24,4],[70,97,24,6],[28,96,25,4]];
     edges.forEach((i,n)=>slots[i]=rim[n]);
     slots[before]=result?corner:featured;
     if(result)slots[after]=featured;
@@ -345,8 +351,8 @@ function scoreWall(id,step,tall,r){
     if(id==='smooth'&&step<6){
         // Other shoulder tests can be inspected without revealing either outcome.
         slots[3]=tall?[18,7,36,7]:[20,8,26,8];
-        slots[4]=tall?[21,95,35,7]:[48,91,26,8];
-        slots[5]=tall?[78,95,35,7]:[85,91,26,8];
+        slots[4]=tall?[21,95,35,7]:[48,95,26,8];
+        slots[5]=tall?[78,95,35,7]:[85,95,26,8];
     }
     return slots;
 }
@@ -456,6 +462,9 @@ function arrange() {
         ? 'Front view · '+formatter.format(checkpoints[selected.n])+' · '+robotHours(checkpoints[selected.n])+' h'
         : selected?.label||'';
     const main=primary(id,step);
+    if(node.classList.contains('scoring'))curves.place(field.planes[main],list[main],!!selected);
+    if(id==='history')curves.controlAt(checkpoints[selected?.n]??checkpoints[main]);
+    if(id==='multiply')curves.controlAt(4700);
     field.planes.forEach((p,i)=>{
         const place=list[i],live=!!place,front=selected===p;
         const b=p.b;
@@ -481,17 +490,18 @@ function arrange() {
         const far=depth<=4;
         p.depth=depth;
         if(front&&id==='open'){x=y=50;w=widthOf(p.aspect,100,100);}
+        else if(front&&show.classList.contains('control-run')){x=50;y=42;w=widthOf(p.aspect,94,76);}
         else if(front) {x=50;y=47.8;w=zoom;}
         else if(backstage){x=50+(x-50)*1.27;y=50+(y-50)*1.23;w*=.8;}
         b.style.zIndex=front?90:depth;
-        b.style.transitionDelay=(!reduced.matches&&reveal)?((i*7)%6)*.038+'s':'0s';
+        b.style.transitionDelay=(!reducedMotion&&reveal)?((i*7)%6)*.038+'s':'0s';
         b.style.transform='translate(-50%,-50%) translate3d('+(x-50)+'vw,'+(y-50)+'vh,0) scale('+w/100+')';
         b.style.opacity=backstage?.085:front||i===main?1:far?.76:.98;
         const named=id==='imitation'&&step<3 || id==='groups'&&i===0;
         labelAt(p,named&&!front?p.label:'');
         b.classList.toggle('rear',!front&&far);
         b.classList.toggle('prior',node.classList.contains('scoring')&&depth===11);
-        if(reveal && !reduced.matches && !paused && !['open','history','duet','smooth'].includes(id)) {
+        if(reveal && !reducedMotion && !paused && !['open','history','duet','smooth'].includes(id)) {
             const start=id==='multiply'
                 ? 'translate(-50%,-50%) translate3d('+((x-50)*1.43)+'vw,'+((y-50)*1.45)+'vh,0) scale('+(w*.005)+')'
                 : 'translate(-50%,-50%) translate3d('+((x-50)*.18)+'vw,'+((y-50)*.18)+'vh,0) scale(.008)';
@@ -509,7 +519,7 @@ function poseField() {
     f.planes.forEach(p=>{
         if(!p.enabled)return;
         const held=selected===p;
-        if(held||reduced.matches||motion===0||(id==='multiply'&&p.depth>=14)||
+        if(held||reducedMotion||motion===0||(id==='multiply'&&p.depth>=14)||
             (p.b.classList.contains('hero')&&f.section.classList.contains('scoring'))){
             p.lens.style.transform='none';return;
         }
@@ -528,6 +538,7 @@ function activeFilm(p){
     return p.front&&selected===p&&current.step<6 ? p.front : p.video;
 }
 function focusTake(p) {
+    if(chartOn)showChart(false);
     const before=selected;
     // Both views share the identical six seconds of motion.
     if(before?.front&&current.step<6)before.video.currentTime=before.front.currentTime;
@@ -570,7 +581,7 @@ function wanted(v) {
 }
 function sync() {
     show.classList.toggle('paused',paused||!visible);
-    parade.sync(current.id==='history'?current.step:-1,visible&&!paused&&!selected);
+    parade.sync(current.id==='history'?current.step:-1,visible&&!paused&&!selected&&!chartOn);
     for(const v of muted) {
         if(wanted(v)) {
             load(v);
@@ -640,8 +651,11 @@ orbit.addEventListener('ended',()=>{
 
 function showChart(value) {
     chartOn=value;
-    $('#gains').classList.toggle('plot',value);
-    $('#chart').setAttribute('aria-hidden',String(!value));sync();
+    if(current.id==='gains'){
+        $('#gains').classList.toggle('plot',value);
+        $('#chart').setAttribute('aria-hidden',String(!value));
+    }else curves.open(value);
+    sync();
     queueMicrotask(saveAddress);
 }
 function gauge() {
@@ -691,12 +705,17 @@ function go(to,replay=false) {
     }
 
     const exercise=exerciseAt(id,step);
+    const controlRun=id==='multiply'||id==='history'||id==='finale';
+    show.classList.toggle('control-run',controlRun);
+    if(slide===9)curves.prepare();
+    if(!exercise&&!controlRun)curves.place(null);
+    if(id==='finale')curves.controlAt(4700);
     if(rounds[id]){
         const beat=exercise?step-exercise.start:-1;
         const bridge=beat===3;
         const activeCard=bridge?exercise.bridge:exercise?.card;
         // Slide the two tracking scores up to make room for the joint breakdown.
-        const shifting=activeCard==='arms'&&beat===0&&!changed&&!reduced.matches&&
+        const shifting=activeCard==='arms'&&beat===0&&!changed&&!reducedMotion&&
             $('.points[data-round="relax"]:not([hidden])',node);
         const tops=shifting&&many('dt',shifting).map(dt=>dt.getBoundingClientRect().top);
         node.classList.toggle('scoring',!!exercise);
@@ -786,14 +805,15 @@ function go(to,replay=false) {
     queueMicrotask(saveAddress);
 }
 function escape() {
-    if(selected){focusTake(null);return true;}
     if(chartOn){showChart(false);return true;}
+    if(selected){focusTake(null);return true;}
     if(current.id==='history'&&current.step===6){go(index-1);return true;}
     return false;
 }
 // Use the same destination for playback and the phone's next-frame preview.
 // An enlarged supporting clip returns to its cue. Featured trials continue the story.
 function nextCue() {
+    if(curves.expanded)return current;
     if(selected&&!chartOn){
         const {id,step,node}=current;
         const continues=(node.classList.contains('scoring')&&selected.n===primary(id,step)) ||
@@ -838,7 +858,7 @@ const phone=window.x2Pair?.(function snapshot(){
         id:p.n+1, label:p.label, image:id+'-'+(p.n+1)
     }));
     const focus=selected ? selected.n+1 : null;
-    const preview=chartOn?'chart':selected?.front&&step<6?'front-'+focus:
+    const preview=chartOn&&id==='gains'?'chart':selected?.front&&step<6?'front-'+focus:
         selected?id+'-'+focus:hash.slice(1);
     const target=nextCue();
     const upcoming=target?{slide:target.slide,step:target.number,preview:target.hash.slice(1),returning:target===current}:null;
@@ -855,7 +875,7 @@ const phone=window.x2Pair?.(function snapshot(){
     }
 });
 show.addEventListener('click',e=>{
-    if(e.button!==0||e.defaultPrevented||e.target.closest('button,label,a,input,select,textarea'))return;
+    if(e.button!==0||e.defaultPrevented||e.target.closest('dialog,button,label,a,input,select,textarea'))return;
     if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
     advance(1);
 });
@@ -872,6 +892,9 @@ window.addEventListener('keydown',e=>{
         if(k==='escape'){e.preventDefault();phone.toggle();}
         return;
     }
+    if(e.target.id==='traceSelect'&&k!=='escape')return;
+    if(e.target.id==='traceTime'&&['arrowleft','arrowright','home','end','pagedown','pageup'].includes(k))return;
+    if((k===' '||k==='enter')&&e.target.closest?.('#runDetail button,#runStrip'))return;
     if(k==='tab')show.classList.add('keyboard');
     if(k!=='tab'&&!show.classList.contains('keyboard')&&document.activeElement.matches('button'))document.activeElement.blur();
     if(k==='arrowright'||k==='pagedown')advance(1);
@@ -884,7 +907,7 @@ window.addEventListener('keydown',e=>{
     else if(k==='end')go(seq.length-1);
     else if(k==='p'&&current.id==='history'&&current.step>=5)advance(current.step===5?1:-1);
     else if(k==='s'&&current.id==='lab'&&current.step===4)focusTake(selected?null:liveLab[7]);
-    else if(k==='c'&&current.id==='gains')showChart(!chartOn);
+    else if(k==='c'&&(current.id==='gains'||curves.available))showChart(!chartOn);
     else if(/^[1-9]$/.test(k))go(jumps(+k));
     else return;
     show.classList.add('idle');e.preventDefault();
@@ -910,12 +933,18 @@ show.addEventListener('touchend',e=>{
 document.addEventListener('visibilitychange',()=>{
     visible=!document.hidden;prevTime=performance.now();sync();
 });
-reduced.addEventListener('change',()=>{if(reduced.matches)setPause(true);arrange();redraw();});
+motionQuery.addEventListener('change',e=>{
+    reducedMotion=e.matches;
+    if(reducedMotion)setPause(true);
+    arrange();redraw();
+});
 addEventListener('resize',()=>{arrange();redraw();});
 function frame(now) {
     const dt=clamp((now-prevTime)/1000,0,.2);prevTime=now;
     if(!paused&&visible) {
         age+=dt;t+=dt;
+        // Count the full interval, but keep metric changes clear of the cue reveal.
+        if(!reducedMotion)curves.tick(dt,age>1.5);
         dx+=(mx-dx)*dt*3.9;dy+=(my-dy)*dt*3.9;
         if(current.id==='open'&&current.step===1&&age<2)portraitPush();
         if(current.id==='assist'&&current.step===2&&age<4)gauge();

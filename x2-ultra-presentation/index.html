@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="../go2-sar-presentation/lib/fonts/fonts.css">
     <link rel="stylesheet" href="film.css">
     <link rel="stylesheet" href="stage.css">
+    <link rel="stylesheet" href="training.css">
     <link rel="stylesheet" href="pair.css?v=2">
     <script src="encore.js" defer></script>
     <script src="media/experiments.js" defer></script>
@@ -17,6 +18,8 @@
     <script src="studies.js" defer></script>
     <script src="cue-numbers.js" defer></script>
     <script src="pair.js" defer></script>
+    <script src="media/training-curves.js" defer></script>
+    <script src="training.js" defer></script>
     <script src="talk.js" defer></script>
 </head>
 <body>
@@ -261,6 +264,34 @@
         <video data-src="solo-hold" muted playsinline loop aria-label="The chosen simulated walk, checkpoint 4,700"></video>
         <div class="corner"><p class="eyebrow">Checkpoint 4,700 · Simulation</p><h2>The walk I kept.</h2></div>
     </section>
+    <button type="button" id="runStrip" hidden aria-haspopup="dialog" aria-controls="runDetail" aria-keyshortcuts="C">
+        <span class="trace-reel">
+            <span class="trace-face">
+                <span class="trace-stat"><span id="traceLabel"></span><strong id="traceValue"></strong></span>
+                <span class="trace-plot" aria-hidden="true"></span>
+            </span>
+        </span>
+    </button>
+    <dialog id="runDetail" aria-labelledby="traceTitle">
+        <header>
+            <div><p class="eyebrow" id="traceSource"></p><h2 id="traceTitle"></h2></div>
+            <button type="button" id="traceClose" aria-label="Close training graph" autofocus>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+        </header>
+        <div id="traceMetrics" role="group" aria-label="Training metric"></div>
+        <select id="traceSelect" aria-label="Training metric"></select>
+        <div id="traceGraph">
+            <div class="trace-grid" aria-hidden="true"></div>
+            <div class="trace-plot" aria-hidden="true"></div>
+            <input type="range" id="traceTime" aria-label="Training iteration" min="0" step="1">
+        </div>
+        <div class="trace-legend">
+            <span>Iteration <b id="traceIteration"></b></span>
+            <span><span id="traceAverageLabel"></span> <b id="traceMean"></b></span>
+            <span>Raw <b id="traceRaw"></b></span>
+        </div>
+    </dialog>
     <p class="sr" role="status" id="status"></p>
 </main>
 <p id="pairShortcut">Press <kbd>Q</kbd> for QR code</p>
