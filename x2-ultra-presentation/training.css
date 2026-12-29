@@ -133,6 +133,7 @@
     #traceSource{margin-bottom:.2em}
     .control-run #runStrip{font-size:clamp(10px,2.65vh,12px);height:9.2vh}
 }
+.control-run #history:has(.short.large) .shore{top:42%;left:50%;height:min(76vh,167vw)}
 @media(prefers-reduced-motion:reduce){
     #traceMetrics button{transition:none}
 }

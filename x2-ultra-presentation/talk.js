@@ -110,7 +110,12 @@ function take(id,src,label,aspect,kind='') {
     const screen=document.createElement('div');screen.className='screening';
     lens.appendChild(screen);
     let video;
-    if(kind==='paper'){
+    if(kind==='short'){
+        // A frame from the same Short stays visible until the YouTube player is ready.
+        const poster=new Image();
+        poster.src='media/'+src+'.jpg';poster.alt=label;
+        screen.appendChild(poster);
+    } else if(kind==='paper'){
         const paper=document.createElement('img');
         paper.src='media/'+src+'.png';paper.alt=label;
         screen.appendChild(paper);
@@ -218,7 +223,7 @@ const formatter=new Intl.NumberFormat('en-US');
 const robotHours=n=>formatter.format(Math.round((n+1)*4096*24*(.005*4)/3600));
 const films=fill('history',[
     ...checkpoints.map(n=>['control-'+n,'Checkpoint '+formatter.format(n)+' · 0.50 m/s']),
-    ['waddle','African penguin · Taryn Elliott',1]
+    ['penguin-short','Penguin Walks 30 Miles · Only One',9/16,'short']
 ]);
 // Only run exports tied to the highlighted Control checkpoint can enter the wings.
 const sideReels=new Map();
@@ -284,7 +289,7 @@ function filmstrip(step,tall,r) {
         // Crop only the empty wings. Both subjects now share a floor line.
         const size=tall?Math.min(79,34/r):Math.min(49,78/r);
         slots[active]=[tall?50:25,tall?20:43,size*16/9,12];
-        slots[10]=[tall?50:75,tall?62:43,size,12];
+        slots[10]=[tall?50:75,tall?62:43,size*9/16,12];
     } else checkpoints.forEach((n,i)=>{
         slots[i]=i===active?[50,tall?28:34,widthOf(16/9,tall?97:70,tall?36:60),12]:
             tall?[12+(i%5)*19,52.5+Math.floor(i/5)*17.5,widthOf(16/9,17.9,8.35),4]:
@@ -581,7 +586,7 @@ function wanted(v) {
 }
 function sync() {
     show.classList.toggle('paused',paused||!visible);
-    parade.sync(current.id==='history'?current.step:-1,visible&&!paused&&!selected&&!chartOn);
+    parade.sync(current.id==='history'?current.step:-1,visible&&!paused&&(!selected||selected===films[10])&&!chartOn);
     for(const v of muted) {
         if(wanted(v)) {
             load(v);
@@ -612,7 +617,7 @@ function warmNext() {
     }
     if(id==='parallel'||id==='pure'&&step<=5)add(many('#pure video'));
     if(id==='imitation'&&step===1)add(many('#imitation video'));
-    if(id==='history' && step===0)add(films.map(p=>p.video));
+    if(id==='history' && step===0)add(films.filter(p=>p.video).map(p=>p.video));
     if(id==='history' && step<5){
         const nextReels=sideReels.get(checkpoints[stops[step+1]]);
         if(nextReels)add(many('video',nextReels));
@@ -774,7 +779,6 @@ function go(to,replay=false) {
         $('.timeline-title strong',node).textContent=robotHours(checkpoints[focus]);
         ticks.forEach((el,i)=>el.classList.toggle('now',i===focus));
         $('.ruler').style.setProperty('--cursor', (focus+.5)*10+'%');
-        if(step===6)films[10].video.currentTime=0;
     }
     if(id==='lab')$('.lab-tag').textContent=[
         'Real X2 · Joint recording replayed in Isaac Sim',

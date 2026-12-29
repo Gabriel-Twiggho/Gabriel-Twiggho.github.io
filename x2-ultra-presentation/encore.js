@@ -1,34 +1,37 @@
-/* YouTube hosts the Short. Keep the local penguin ready in case the venue is offline. */
+/* Only One's Short is the comparison. A slow connection must never change the walk. */
 function makePenguinScene(scene){
     const id='yRUcU43q5YY';
     const wrap=document.createElement('div');
     wrap.className='shore';
-    wrap.innerHTML='<div></div>';
     scene.append(wrap);
-    let step=-1,playing=false,player,ready=false,requested=false,failed=false,active=false;
+    const caption=scene.querySelector('.punchline span:last-child');
+    const link=document.createElement('a');
+    link.href='https://www.youtube.com/shorts/'+id;
+    link.target='_blank';link.rel='noopener';
+    link.textContent='Open original ↗';
+    let step=-1,playing=false,player,ready=false,requested=false,failed=false;
     let deadline,timer;
     const allowed=()=>step===6 && playing && !failed;
     function clearTimers(){
         clearTimeout(deadline);
         clearInterval(timer);
     }
-    function useLocal(){
-        active=false;
-        clearTimers();
-        scene.classList.remove('live-short','waiting-short');
-        if(ready)player.pauseVideo();
+    function offerLink(){
+        // Keep waiting for a slow player. A late start still takes over automatically.
+        if(step===6)caption.replaceChildren(link);
     }
     function miss(){
         failed=true;
-        useLocal();
+        clearTimers();
+        scene.classList.remove('live-short');
+        offerLink();
     }
     function onChange(e){
         if(!allowed())return;
         if(e.data===1){
             clearTimeout(deadline);
-            scene.classList.remove('waiting-short');
+            caption.textContent='Penguin';
             scene.classList.add('live-short');
-            active=true;
             clearInterval(timer);
             // The group of rocks at ~5.4 s cuts to a very distant angle.
             timer=setInterval(()=>{
@@ -37,9 +40,9 @@ function makePenguinScene(scene){
         }else if(e.data===0){
             player.seekTo(.15,true);
             player.playVideo();
-        }else if(e.data===3&&active){
+        }else if(e.data===3){
             clearTimeout(deadline);
-            deadline=setTimeout(miss,2000);
+            deadline=setTimeout(offerLink,8000);
         }
     }
     function prepare(){
@@ -79,30 +82,50 @@ function makePenguinScene(scene){
         s.onerror=miss;
         document.head.appendChild(s);
     }
+    function retry(){
+        if(step!==6||!playing)return;
+        clearTimers();
+        player?.destroy();
+        player=undefined;
+        ready=requested=failed=false;
+        scene.classList.remove('live-short');
+        caption.textContent='Penguin';
+        prepare();
+        if(navigator.onLine)deadline=setTimeout(offerLink,8000);
+        else offerLink();
+    }
+    window.addEventListener('online',retry);
     return {
         sync(next,play){
             const old=step;
             step=next;playing=play;
+            if(step===6 && playing && failed && old!==6){retry();return;}
             if(step>=3 && playing)prepare();
             if(step!==6){
-                if(old===6)useLocal();
+                if(old===6){
+                    clearTimers();
+                    scene.classList.remove('live-short');
+                    caption.textContent='Penguin';
+                    if(ready)player.pauseVideo();
+                }
                 return;
             }
             if(!playing){
                 clearTimers();
-                scene.classList.remove('waiting-short');
                 if(ready)player.pauseVideo();
                 return;
             }
-            if(!requested||failed)return;
-            if(!active)scene.classList.add('waiting-short');
+            if(!requested||failed){offerLink();return;}
             clearTimeout(deadline);
-            deadline=setTimeout(miss,1650);
+            deadline=setTimeout(offerLink,8000);
             if(ready){
                 if(old!==6)player.seekTo(.15,true);
                 player.playVideo();
             }
         },
-        restart(){if(allowed()&&ready){player.seekTo(.15,true);player.playVideo();}}
+        restart(){
+            if(allowed()&&ready){player.seekTo(.15,true);player.playVideo();}
+            else retry();
+        }
     };
 }

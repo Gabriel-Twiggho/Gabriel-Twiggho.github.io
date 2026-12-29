@@ -89,8 +89,11 @@
 #history .shore{position:absolute;top:48%;left:75%;height:min(82vh,49vw);aspect-ratio:9/16;z-index:5;
     opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.88);transition:opacity .36s,transform .66s var(--ease)}
 .shore iframe{display:block;width:100%;height:100%;border:none;background:black}
-#history.live-short.current[data-step="6"]:not(.inspect) .shore{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
-#history:is(.waiting-short,.live-short) .plane:nth-child(11):not(.large){visibility:hidden;opacity:0!important}
+#history.live-short.current[data-step="6"]:is(:not(.inspect),:has(.short.large)) .shore{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+#history .short img{width:100%;height:100%;object-fit:contain}
+#history.live-short .short{visibility:hidden;opacity:0!important}
+#history .punchline a{color:inherit;pointer-events:auto;text-underline-offset:.24em}
+#history.inspect .punchline a{visibility:hidden}
 #history .punchline{bottom:3.5%}
 
 @media(max-aspect-ratio:107/100){
