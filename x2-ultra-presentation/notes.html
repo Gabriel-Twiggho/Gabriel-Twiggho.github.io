@@ -39,7 +39,7 @@ summary + p{margin-top:1rem}strong{color:white}
 <header>
 <p><a href="./" target="_blank" rel="noopener">Open the presentation ↗</a> · Keep the slides focused. Put these notes on a second screen. Turn on Follow to highlight the cue as you advance. Keep both windows on the same local address.</p>
 <p><kbd>→</kbd> next beat · <kbd>←</kbd> back · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> pause or resume · <kbd>R</kbd> replay · <kbd>1–9</kbd> jump to a slide · <kbd>Home</kbd> photo · <kbd>End</kbd> keeper. Every clip is silent. With reduced motion on, start playback with <kbd>Space</kbd>. Swipe sideways on a touch screen.</p>
-<p>Click any floating clip or use <kbd>Tab</kbd> and <kbd>Enter</kbd>. I can stop on the enlarged clip with <kbd>Space</kbd> or restart it with <kbd>R</kbd>. <kbd>Esc</kbd> or another click puts it back. The positions below assume a wide screen. Each new cue waits for me.</p>
+<p>Click any floating clip or use <kbd>Tab</kbd> and <kbd>Enter</kbd>. I can stop on the enlarged clip with <kbd>Space</kbd> or restart it with <kbd>R</kbd>. <kbd>Esc</kbd> or another click puts it back. The positions below assume a wide screen. Only the calibration sequence on slide 5 advances automatically.</p>
 <p><kbd>S</kbd> shoulder angles on 5.6 · <kbd>C</kbd> training graphs on 3, 4 and 9 or the comparison on 6.1 · <kbd>P</kbd> penguin on 9.15. The next arrow at 9.15 also brings in the penguin. Each cue number below opens its exact view.</p>
 <details>
 <summary>How to read the graphs under the training videos</summary>
@@ -51,7 +51,8 @@ summary + p{margin-top:1rem}strong{color:white}
 <p>On slides 3 and 4 I kept the completed updates up to the start of each recording, at 24 control steps per update. The arm trials resumed at iteration 999. On slide 9 the short trials run through checkpoint 239 or 299. From step 9 onwards the graph covers all 30,000 updates and the dot follows the checkpoint on screen. The measurements cover the robots training together.</p>
 </details>
 </header>
-<p>Press <kbd>Q</kbd> and scan the code with your phone before the talk. When finished, press <kbd>Q</kbd> and choose <strong>End session</strong>. Click empty space to advance or a clip to enlarge it. Right-click to close a clip or go back.</p>
+<p>On the presenting laptop, press <kbd>Q</kbd>, click <strong>Warm up</strong> and scan the code with your phone while it loads. Wait for <strong>Videos and graphs ready</strong>. Keep this tab open. A refresh means warming up again. The phone remote and the YouTube clip still need internet.</p>
+<p>Click empty space to advance or a clip to enlarge it. Right-click to close a clip or go back. When finished, press <kbd>Q</kbd> and choose <strong>End session</strong>.</p>
 <nav aria-label="Slide index"><a href="#s1">1</a><a href="#s2">2</a><a href="#s3">3</a><a href="#s4">4</a><a href="#s5">5</a><a href="#s6">6</a><a href="#s7">7</a><a href="#s8">8</a><a href="#s9">9</a><label><input type="checkbox" id="follow" checked> Follow</label></nav>
 <section id="s1">
 <div class="kicker">01 · Real to simulated</div><h2>Meet the X2</h2>
@@ -123,7 +124,7 @@ summary + p{margin-top:1rem}strong{color:white}
 <section id="s5">
 <div class="kicker">05 · The model</div><h2>What do you notice?</h2>
 <article id="duet-1"><b>→ · Move in closer</b><aside>Let them see the same robot for a few seconds without suggesting what to look for.</aside></article>
-<article id="duet-2"><b>→ · Put them side by side</b>What’s different about how these two walk?<aside>Wait for answers. Then I can talk about how floppy it looked in simulation compared with the real X2. These are independent recordings. The left side is the lab video, the right side is the same grouped run. On a phone the lab view is above.</aside></article>
+<article id="duet-2"><b>→ · Put them side by side</b>What’s different about how these two walk?<aside>Wait for answers. Then I can talk about how floppy it looked in simulation compared with the real X2. These are independent recordings. The left side is the lab video, the right side is the same grouped run. On a phone the lab view is above.</aside><aside>Press Next once. Step 3 plays for 4 seconds, then steps 4 and 5 play for 3 seconds each. Step 6 waits for me. Space pauses and resumes the sequence. Stepping manually or enlarging a clip stops it.</aside></article>
 <article id="lab-1"><b>→ · Isolate one knee</b>What if I hold it up, take the floor out of the equation and just watch one knee?<aside>White is the command. Blue is what the real knee did. Orange is the simulation. This later diagnostic uses bag 002 in real time. Pause to compare points on the traces.</aside></article>
 <article id="lab-2"><b>→ · Add joints</b>Now I’ve got to get that working across the whole robot.<aside>Four traces from the supported test. The wrist and thumb are separate checks I did on how the joints were mapped.</aside></article>
 <article id="lab-3"><b>→ · Send the same commands twice</b>Both of these get the same instructions. I changed how the simulated motors responded. Watch the one on the left.<aside>Earlier A2 test, bag 001. Two one-second windows at half speed, repeated from the front. White is measured. Orange is the original simulation and blue is the fit.</aside></article>

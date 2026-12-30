@@ -35,14 +35,14 @@ async function main(){
         const source=path.resolve(__dirname,'../../x2-ultra-presentation');
         if(preview){
             // Exercise the candidate client with the real portfolio origin and production relay.
-            for(const name of ['','film.css','talk.js','pair.js','qr-code.js'])await a.route(root+name,r=>r.fulfill({
+            for(const name of ['','film.css','pair.css','talk.js','pair.js','qr-code.js','training.js','warmup.js'])await a.route(url=>url.origin+url.pathname===root+name,r=>r.fulfill({
                 path:path.join(source,name||'index.html')
             }));
         }else if(dev){
             const client=fs.readFileSync(path.join(source,'pair.js'),'utf8')
                 .replace(/const local=.*?;/,'const local=false;')
                 .replace(/const relay=.*?;/,"const relay='http://127.0.0.1:8787';");
-            await a.route(root+'pair.js',r=>r.fulfill({body:client,contentType:'text/javascript'}));
+            await a.route(root+'pair.js*',r=>r.fulfill({body:client,contentType:'text/javascript'}));
         }
         const sockets=[];
         a.on('websocket',ws=>sockets.push(new URL(ws.url()).pathname));
@@ -186,6 +186,21 @@ async function main(){
         await expectNext('slide-1-step-1');await tap('return');await expectNext('slide-1-step-2');
         await tap('next');await a.waitForURL(root+'#slide-1-step-2');await expectNext('slide-1-step-3');
         await tap('next');await a.waitForURL(root+'#slide-1-step-3');await expectNext('slide-2-step-1');
+        const lab=root+'#slide-5-step-';
+        await a.goto(lab+'2');await expectNext('slide-5-step-3');
+        await tap('next');
+        const times=[];
+        for(const step of [3,4,5,6]){
+            await a.waitForURL(lab+step);
+            times.push(Date.now());
+            await b.getByRole('heading',{name:new RegExp('Slide 5.*Step '+step+'$')}).waitFor();
+        }
+        const holds=times.slice(1).map((t,i)=>t-times[i]);
+        for(const [i,ms] of [4000,3000,3000].entries())assert(Math.abs(holds[i]-ms)<500,holds);
+        await a.waitForTimeout(3300);
+        assert.equal(a.url(),lab+'6');
+        await expectNext('slide-6-step-1');
+        console.log('One phone tap on 5.2, holds (ms)',holds,'and stop at 5.6 passed.');
         await a.goto(root+'#slide-9-step-17');await expectNext(null);await shot('end');
         await tap('back');await a.waitForURL(root+'#slide-9-step-16');await expectNext('slide-9-step-17');
         console.log('Opening walk, preview across slide boundaries and final cue passed.');

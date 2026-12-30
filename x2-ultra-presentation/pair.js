@@ -5,10 +5,14 @@ window.x2Pair=function(snapshot,control){
     const relay='https://x2-ultra-remote.x2-remote.workers.dev';
     const stage=local?'ws://127.0.0.1:8831/stage':relay.replace(/^http/,'ws')+'/stage';
     const panel=document.getElementById('pair');
+    const welcome=document.getElementById('pairWelcome');
+    let welcomed=false;
     const [title,hint,qr,end,action,dismiss]=['pairTitle','pairHint','pairQR','pairEnd','pairAction','pairDismiss']
         .map(id=>document.getElementById(id));
     let socket,paired=false,connected=false,revision=0,clock,confirmation,heartbeat;
     function sync(){
+        // A presenter can start immediately, even during the greeting.
+        welcome.hidden=true;
         if(socket?.readyState!==WebSocket.OPEN)return;
         socket.send(JSON.stringify({type:'state',revision:++revision,...snapshot()}));
     }
@@ -33,10 +37,36 @@ window.x2Pair=function(snapshot,control){
         clearInterval(heartbeat);
         old?.close();
     }
+    function greet(){
+        if(welcomed||!connected||panel.open||document.hidden||panel.dataset.warm!=='ready')return;
+        welcomed=true;
+        welcome.hidden=false;
+        const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const duration=still?2000:3100;
+        if(!still)welcome.firstElementChild.animate([
+            {transform:'scale(.98)'},{offset:.22,transform:'none'},
+            {offset:.55,transform:'none'},{transform:'scale(.91)'}
+        ],{duration,easing:'ease-in-out'});
+        welcome.animate([
+            {opacity:0},{offset:still?.06:.17,opacity:1},
+            {offset:still?.94:.55,opacity:1},{opacity:0}
+        ],duration).onfinish=()=>welcome.hidden=true;
+    }
+    function confirmSetup(){
+        clearTimeout(confirmation);
+        if(!connected)return;
+        if(!panel.open){greet();return;}
+        confirmation=setTimeout(()=>{
+            if(!panel.dataset.warm||panel.dataset.warm==='ready')hide();
+        },panel.dataset.warm==='ready'?1400:2300);
+    }
+    panel.addEventListener('warmready',confirmSetup);
+    document.addEventListener('visibilitychange',greet);
     function hide(){
         clearTimeout(confirmation);
         if(!paired)stop();
         panel.close();
+        greet();
     }
     function fail(expired=false){
         stop();
@@ -95,10 +125,11 @@ window.x2Pair=function(snapshot,control){
                 const first=!paired;
                 paired=connected=true;status();
                 if(!local)sync();
-                if(first&&panel.open)confirmation=setTimeout(hide,2300);
+                if(first||(!welcomed&&panel.dataset.warm==='ready'))confirmSetup();
             }else if(msg.type==='refresh'){
                 sync();
             }else if(msg.type==='disconnected'){
+                clearTimeout(confirmation);
                 connected=false;status();
             }else if(msg.type==='control'){
                 // An old tap that lost the race to the keyboard must not advance again.
@@ -110,6 +141,7 @@ window.x2Pair=function(snapshot,control){
     }
     function toggle(){
         if(panel.open){hide();return}
+        welcome.hidden=true;
         if(paired)status();else start();
         panel.showModal();
         action.focus();

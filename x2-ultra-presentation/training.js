@@ -14,25 +14,45 @@ function x2RunCharts(setOpen,calm) {
     const windowSize=3, cycleSeconds=3.5;
     const averageLabel=windowSize+'-update average';
     document.getElementById('traceAverageLabel').textContent=averageLabel;
-    let film, run, metric=0, elapsed=0, point=0, loading=false, pendingOpen=false;
+    let film, run, metric=0, elapsed=0, point=0, loading=null, pendingOpen=false;
 
-    // The long run lives in its own file, fetched only once the talk reaches slide 9.
+    // The optional warm-up and Slide 9 share one request for the long run.
     function prepare() {
-        if(runs.control||loading)return;
-        loading=true;
-        const script=document.createElement('script');
-        script.src='media/control-curves.js';
-        script.onload=()=>{
-            loading=false;
-            if(film!=='control')return;
-            controlAt(point);
-            if(pendingOpen)open(true);
-        };
-        script.onerror=()=>{
-            loading=false;
-            if(pendingOpen)setOpen(false);
-        };
-        document.head.appendChild(script);
+        if(runs.control)return Promise.resolve(true);
+        if(loading)return loading;
+        loading=new Promise(resolve=>{
+            const script=document.createElement('script');
+            script.src='media/control-curves.js';
+            script.onload=script.onerror=()=>{
+                loading=null;
+                resolve(!!runs.control);
+                if(!runs.control){
+                    script.remove();
+                    if(pendingOpen)setOpen(false);
+                }else if(film==='control'){
+                    controlAt(point);
+                    if(pendingOpen)open(true);
+                }
+            };
+            document.head.appendChild(script);
+        });
+        return loading;
+    }
+    async function warm(signal) {
+        if(!await prepare())throw Error('Training history unavailable');
+        // Build the same cached paths used by both chart sizes, without changing
+        // the active film, metric or rotation clock. Yield between batches.
+        let start=performance.now();
+        for(const data of Object.values(runs)){
+            for(const entry of data.metrics){
+                if(signal.aborted)return;
+                trace(entry);
+                if(performance.now()-start>8){
+                    await new Promise(resolve=>setTimeout(resolve,0));
+                    start=performance.now();
+                }
+            }
+        }
     }
     function samples(encoded) {
         const buf=new DataView(Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0)).buffer);
@@ -57,8 +77,7 @@ function x2RunCharts(setOpen,calm) {
         return d+'L'+xy(last);
     }
 
-    function trace() {
-        const entry=run.metrics[metric];
+    function trace(entry=run.metrics[metric]) {
         if(cache.has(entry))return cache.get(entry);
         const {name,tag}=entry, raw=entry.values||samples(entry.f32);
         const tint=!tag.startsWith('Episode_Reward/')?'var(--ice)':/(penalty|cost)$/.test(name)?'#ffb488':'#8ceac7';
@@ -277,7 +296,7 @@ function x2RunCharts(setOpen,calm) {
         const r=slider.getBoundingClientRect();
         read(Math.round(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*Number(slider.max)));
     };
-    return {place,controlAt,prepare,open,tick,
-        get available(){return !strip.hidden||(film==='control'&&loading);},
+    return {place,controlAt,prepare,warm,open,tick,
+        get available(){return !strip.hidden||(film==='control'&&!!loading);},
         get expanded(){return detail.open||pendingOpen;}};
 }

@@ -11,6 +11,10 @@
 
 The phone only needs internet access. If it sleeps, return to the same tab and wait for the green status. Reconnecting requests the current state without replaying commands. If you switch phones, lose the tab, reload the presenter or reach four hours, start a new pairing. Closing an unused code cancels it.
 
+### Optional warm-up
+
+In the laptop's **Q** panel, select **Warm up** before the talk. Scan the QR code while it loads, or press **Q** again after pairing. The laptop holds the videos and prepares the TensorBoard graphs in the current tab (about 202 MB). **Stop** keeps completed files for **Resume**. **Retry** requests only the missing items. Once paired and ready, the panel closes and the greeting fades away. Keep that tab open. Refreshing the page clears the warm-up. The phone remote and the original YouTube penguin clip still require internet.
+
 ## Rehearse the handoff
 
 - Open [Slide 3, Step 6](https://gabriel-twiggho.github.io/x2-ultra-presentation/#slide-3-step-6) in the presenting tab. Put your phone on cellular data and press **Q** on the laptop to pair.
@@ -41,6 +45,7 @@ This laptop has Node, Brave, local npm dependencies and a verified Windows x64 t
 - `npm.cmd start` without an origin keeps both ports on loopback. The QR only works on the laptop in this mode.
 - `npm.cmd run stills` rebuilds the cue and clip JPEGs after changing slides or footage.
 - `npm.cmd test` runs local session checks followed by a two-context Brave rehearsal. Stop the launcher first.
+- `node test/warmup.cjs` tests the opt-in download, retry, pairing and greeting, then checks the cues and TensorBoard graphs with the presenting tab offline.
 - `node test/rehearse.cjs --tunnel` repeats the core rehearsal via a temporary internet endpoint and closes it afterwards. Both browser contexts still run on one laptop.
 - To check the Worker locally, run `node cloud/assets.cjs`, then `npx wrangler dev --local --ip 127.0.0.1 --port 8787 --var STAGE_ORIGIN:http://127.0.0.1:8831`. In a second terminal run `node --test test/cloud.test.cjs` and `node test/rehearse.cjs --worker`.
 - After deploying the Worker, `node test/rehearse.cjs --preview` tests the new client from disk against the real site and relay. After publishing the site, `node test/rehearse.cjs --live` uses the public deck as served.

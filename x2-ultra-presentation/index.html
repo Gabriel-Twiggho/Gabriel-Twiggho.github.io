@@ -11,16 +11,17 @@
     <link rel="stylesheet" href="film.css">
     <link rel="stylesheet" href="stage.css?v=2">
     <link rel="stylesheet" href="training.css?v=2">
-    <link rel="stylesheet" href="pair.css?v=2">
+    <link rel="stylesheet" href="pair.css?v=3">
     <script src="encore.js?v=2" defer></script>
     <script src="media/experiments.js" defer></script>
     <script src="network.js" defer></script>
     <script src="studies.js" defer></script>
     <script src="cue-numbers.js" defer></script>
-    <script src="pair.js" defer></script>
+    <script src="pair.js?v=2" defer></script>
     <script src="media/training-curves.js" defer></script>
-    <script src="training.js" defer></script>
-    <script src="talk.js?v=3" defer></script>
+    <script src="training.js?v=2" defer></script>
+    <script src="warmup.js" defer></script>
+    <script src="talk.js?v=5" defer></script>
 </head>
 <body>
 <main id="show" aria-label="Teaching the X2 Ultra to Walk">
@@ -295,6 +296,7 @@
     <p class="sr" role="status" id="status"></p>
 </main>
 <p id="pairShortcut">Press <kbd>Q</kbd> for QR code</p>
+<p id="pairWelcome" hidden><span>Welcome, <em>Gabriel</em></span></p>
 <dialog id="pair" aria-labelledby="pairTitle" aria-describedby="pairHint">
     <header><span>X2 Ultra</span><button type="button" id="pairDismiss" aria-label="Dismiss pairing window">×</button></header>
     <h2 id="pairTitle" aria-live="polite">Phone remote</h2>
@@ -303,6 +305,14 @@
     <div class="pair-actions">
         <button type="button" id="pairEnd" hidden>End session</button>
         <button type="button" id="pairAction">Close</button>
+    </div>
+    <div class="warmup">
+        <div>
+            <strong id="warmStatus" role="status">Videos and graphs</strong>
+            <span id="warmInfo">About 202 MB · This tab only</span>
+        </div>
+        <button type="button" id="warmAction" aria-describedby="warmInfo">Warm up</button>
+        <progress id="warmProgress" aria-label="Presentation files loaded" value="0" hidden></progress>
     </div>
 </dialog>
 </body>

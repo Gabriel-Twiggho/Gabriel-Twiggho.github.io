@@ -1,4 +1,4 @@
-/* Cues are the timeline. Only an input changes the current cue.
+/* Cues are manual except for the calibration sequence started from Slide 5, Step 2.
    A take stays mounted, including its clock and focal point, throughout a move. */
 (() => {
 'use strict';
@@ -29,6 +29,8 @@ cues.forEach((list,index)=>list.forEach((id,position)=>{
 const jumps=n=>seq.findIndex(t=>t.slide===n);
 const broadcast=window.BroadcastChannel ? new BroadcastChannel('x2-live-cues') : null;
 let index=-1,current,age=0,t=0,prevTime=performance.now();
+const labHolds={3:4,4:3,5:3}; // Slide 5 step number → seconds before the next cue
+let labSecondsLeft=0;
 let paused=reducedMotion,visible=!document.hidden,selected=null;
 let chartOn=false;
 const calm=()=>reducedMotion||paused||!visible;
@@ -299,6 +301,7 @@ function filmstrip(step,tall,r) {
 }
 
 const muted=many('video');
+const videoSource=x2Warmup(muted,curves,sync);
 const shutters=$('#open .shutter');
 const planeFor=new Map();
 Object.values(stageFields).forEach(f=>f.planes.forEach(p=>{
@@ -566,6 +569,7 @@ function activeFilm(p){
     return p.front&&selected===p&&current.step<6 ? p.front : p.video;
 }
 function focusTake(p) {
+    labSecondsLeft=0;
     if(chartOn)showChart(false);
     const before=selected;
     // Both views share the identical six seconds of motion.
@@ -581,11 +585,11 @@ function focusTake(p) {
     queueMicrotask(saveAddress);
 }
 function load(v) {
-    if(v.hasAttribute('src'))return;
+    const src=videoSource(v.dataset.src);
+    if(v.getAttribute('src')===src)return;
+    const offset=v.hasAttribute('src')?v.currentTime:planeFor.get(v)?.offset;
     v.muted=true;v.preload='auto';
-    const file=v.dataset.src;
-    v.src=file.includes('/')?file:'media/'+file+'.mp4';
-    const offset=planeFor.get(v)?.offset;
+    v.src=src;
     if(offset)v.currentTime=offset;
 }
 function used(v) {
@@ -704,6 +708,7 @@ function redraw() {
 }
 function go(to,replay=false) {
     if(to<0||to>=seq.length)return;
+    labSecondsLeft=0;
     const old=current, dest=seq[to];
     const changed=old?.id!==dest.id;
     if(selected){selected.b.blur();selected=null;}
@@ -849,10 +854,16 @@ function nextCue() {
     }
     return seq[index+1];
 }
+// Only a forward press on 5.2 starts the sequence. Direct links and Back stay manual.
+function advanceLab() {
+    go(index+1);
+    labSecondsLeft=labHolds[current.number]??0;
+}
 function advance(sign) {
     if(sign>0){
         const next=nextCue();
         if(next===current)escape();
+        else if(current.slide===5&&current.number===2)advanceLab();
         else if(next)go(index+1);
     }else if(selected||chartOn)escape();
     else go(index-1);
@@ -975,6 +986,10 @@ function frame(now) {
     const dt=clamp((now-prevTime)/1000,0,.2);prevTime=now;
     if(!paused&&visible) {
         age+=dt;t+=dt;
+        if(labSecondsLeft>0&&!phone?.open){
+            labSecondsLeft-=dt;
+            if(labSecondsLeft<=0)advanceLab();
+        }
         // Count the full interval, but keep metric changes clear of the cue reveal.
         if(!reducedMotion)curves.tick(dt,age>1.5);
         dx+=(mx-dx)*dt*3.9;dy+=(my-dy)*dt*3.9;
