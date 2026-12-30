@@ -28,9 +28,12 @@ function x2Warmup(videos,curves,sync) {
     for(const file of files){
         pending.add(async signal=>{
             const response=await fetch(path(file),{signal,priority:'low'});
-            if(response.status!==200)throw Error('Incomplete video');
+            if(!response.ok)throw Error('Video unavailable');
             const blob=await response.blob();
             if(!blob.size||!blob.type.startsWith('video/'))throw Error('Invalid video');
+            // A cached range may contain the entire file. Never pin a fragment.
+            if(response.status===206&&response.headers.get('Content-Range')!=='bytes 0-'+(blob.size-1)+'/'+blob.size)
+                throw Error('Incomplete video');
             // Each URL stays available to every copy of the clip until tab unload.
             if(!signal.aborted)saved.set(file,URL.createObjectURL(blob));
         });

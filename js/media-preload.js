@@ -1,5 +1,4 @@
-// Warm only small, opt-in previews, one at a time. Native media requests are
-// browser-managed; only the speculative fetches below can be cancelled here.
+// Warm only small, opt-in previews, one at a time.
 const syncVideoPreloads = (() => {
     if (!window.IntersectionObserver || !window.AbortController || !window.fetch ||
         !['http:', 'https:'].includes(location.protocol)) return () => {};
@@ -8,6 +7,8 @@ const syncVideoPreloads = (() => {
     const visible = new Set();
     const waiting = new WeakSet();
     const completed = new Set();
+    const presenters = new Set();
+    const suspended = new Map();
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const reducedData = matchMedia('(prefers-reduced-data: reduce)');
     const connection = navigator.connection;
@@ -18,7 +19,7 @@ const syncVideoPreloads = (() => {
     let request;
 
     function sourceUrl(video) {
-        const source = video.querySelector('source')?.src || video.dataset.src;
+        const source = video.querySelector('source')?.src || suspended.get(video)?.source?.src || video.dataset.src;
         return source && new URL(source, document.baseURI).href;
     }
 
@@ -40,7 +41,7 @@ const syncVideoPreloads = (() => {
     }
 
     function canPrefetch() {
-        if (!activePage || document.hidden || !navigator.onLine || connection?.saveData ||
+        if (presenters.size || !activePage || document.hidden || !navigator.onLine || connection?.saveData ||
             reducedMotion.matches || reducedData.matches) return false;
 
         return !media.some(element => activePage.contains(element) &&
@@ -97,6 +98,46 @@ const syncVideoPreloads = (() => {
         }
     }
 
+    // A separate X2 window can be visible alongside the homepage on a laptop.
+    // Suspend automatic previews only. Never start a video that was already paused.
+    function syncPresentation() {
+        if (presenters.size) {
+            for (const video of media) {
+                if (!video.hasAttribute('data-page-video') || video.paused || video.ended) continue;
+                const entry = suspended.get(video) || { time: video.currentTime };
+                suspended.set(video, entry);
+                video.pause();
+                // Even preload="none" may keep buffering after play(). Detach the
+                // source before resetting a pending request so it cannot restart.
+                const source = video.querySelector('source');
+                if (source && video.networkState === video.NETWORK_LOADING) {
+                    entry.source = source;
+                    source.remove();
+                    video.load();
+                }
+            }
+        } else if (!document.hidden) {
+            for (const [video, { time, source }] of suspended) {
+                if (source) video.prepend(source);
+                if (!activePage?.contains(video) || !video.paused) continue;
+                if (time && source) video.currentTime = time;
+                video.play().catch(() => {});
+            }
+            suspended.clear();
+        }
+        schedule();
+    }
+    if (window.BroadcastChannel) {
+        const channel = new BroadcastChannel('x2-live-cues');
+        channel.onmessage = ({ data }) => {
+            if (!Number.isFinite(data?.stage) || typeof data.presenting !== 'boolean') return;
+            if (data.presenting) presenters.add(data.stage);
+            else presenters.delete(data.stage);
+            syncPresentation();
+        };
+        window.addEventListener('pageshow', () => channel.postMessage('stage-status'));
+        channel.postMessage('stage-status');
+    }
     const observer = new IntersectionObserver(entries => {
         for (const { target, isIntersecting } of entries) {
             if (isIntersecting) visible.add(target);
@@ -116,11 +157,12 @@ const syncVideoPreloads = (() => {
                 schedule();
             });
         }
-        for (const event of ['play', 'progress', 'timeupdate', 'seeking', 'seeked', 'ratechange', 'error']) {
+        element.addEventListener('play', syncPresentation);
+        for (const event of ['progress', 'timeupdate', 'seeking', 'seeked', 'ratechange', 'error']) {
             element.addEventListener(event, schedule, true);
         }
     }
-    document.addEventListener('visibilitychange', schedule);
+    document.addEventListener('visibilitychange', syncPresentation);
     window.addEventListener('online', schedule);
     window.addEventListener('offline', schedule);
     connection?.addEventListener?.('change', schedule);

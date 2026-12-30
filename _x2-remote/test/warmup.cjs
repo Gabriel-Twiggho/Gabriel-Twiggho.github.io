@@ -29,15 +29,27 @@ async function main(){
         const link=decode(new Uint8ClampedArray(png.data),png.width,png.height).data;
         assert.equal(downloads.length,0,'Q alone must not start the large download');
         const count=await stage.evaluate(()=>new Set([...document.querySelectorAll('video')].map(v=>v.dataset.src)).size);
-        // Reject one substituted HTML response. Only that file should be retried.
-        await stage.route('**/traffic-five.mp4',r=>r.fulfill({contentType:'text/html',body:'Unavailable'}),{times:1});
+        // A cached 206 can be a complete clip. Retry only the fragment and HTML.
+        const simulateRanges=async route=>{
+            const url=route.request().url();
+            if(url.endsWith('traffic-five.mp4'))return route.fulfill({contentType:'text/html',body:'Unavailable'});
+            if(url.endsWith('sun-walk.mp4'))return route.fulfill({status:206,contentType:'video/mp4',
+                headers:{'Content-Range':'bytes 0-2/999'},body:'bad'});
+            const response=await route.fetch(),body=await response.body();
+            return route.fulfill({status:206,contentType:'video/mp4',
+                headers:{'Content-Range':'bytes 0-'+(body.length-1)+'/'+body.length},body});
+        };
+        const affected=/\/(traffic-five|traffic-cross|sun-walk)\.mp4$/;
+        await stage.route(affected,simulateRanges);
         await button.click();
         await state('partial');
+        await stage.unroute(affected,simulateRanges);
         assert.equal(downloads.length,count);
         assert.equal(await button.textContent(),'Retry');
         await button.click();await state('ready');
-        assert.equal(downloads.length,count+1);
-        assert(downloads.at(-1).endsWith('traffic-five.mp4'));
+        assert.equal(downloads.length,count+2);
+        assert.deepEqual(downloads.slice(-2).map(url=>url.split('/').at(-1)).sort(),
+            ['sun-walk.mp4','traffic-five.mp4']);
         assert(await welcome.isHidden());
         await phone.goto(link);
         await phone.waitForSelector('body[data-status="ready"]');

@@ -43,7 +43,19 @@ const stageFields={};
 function note() {
     if(current) broadcast?.postMessage({slide:current.slide,beat:current.id+'-'+current.step});
 }
-if(broadcast)broadcast.onmessage=e=>{if(e.data==='ready')note()};
+if(broadcast){
+    // A portfolio tab may still be showing previews on the other display.
+    const stage=performance.timeOrigin;
+    const report=()=>broadcast.postMessage({stage,presenting:!document.hidden});
+    broadcast.onmessage=e=>{
+        if(e.data==='ready')note();
+        if(e.data==='stage-status')report();
+    };
+    document.addEventListener('visibilitychange',report);
+    window.addEventListener('pagehide',()=>broadcast.postMessage({stage,presenting:false}));
+    window.addEventListener('pageshow',report);
+    report();
+}
 
 const pageTitle=document.title;
 function saveAddress(replace=false) {
